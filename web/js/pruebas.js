@@ -1,0 +1,116 @@
+// Pruebas físicas de agente, turno libre (Decreto 179/2021, anexo V; DOGV núm. 9218, 18/11/2021).
+// Marcas verificadas el 14/12/2026. Para agente no hay tramos de edad.
+// tipo 'tiempo': menos es mejor (valor en segundos). tipo 'distancia': más es mejor (valor en metros).
+
+export const PRUEBAS = [
+  {
+    id: 'p60', nombre: '60 metros', corto: '60 m', tipo: 'tiempo', formato: 'seg',
+    minima: { H: 10.0, M: 12.0 },
+    mide: 'Velocidad explosiva',
+    intentos: 'Dos intentos.',
+    reglas: [
+      'Pista de atletismo; salida de pie detrás de la línea, a la voz de «listos - ya» o señal sonora.',
+      'Se para el tiempo cuando el pecho rebasa la línea de meta.',
+      'Nulo: salir antes de la señal. Dos nulos eliminan.',
+      'Elimina: obstaculizar o empujar, abandonar la pista, usar calzado con clavos o material que dé ventaja.',
+    ],
+    tecnica: [
+      'Practica la salida de pie: pie adelantado, peso delante, reacción a la voz.',
+      'Aceleraciones de 20–30 m y series de 60–80 m con recuperación completa.',
+      'Entrena con zapatillas sin clavos, como en el examen.',
+    ],
+  },
+  {
+    id: 'balon', nombre: 'Lanzamiento de balón medicinal', corto: 'Balón', tipo: 'distancia', formato: 'm',
+    minima: { H: 5.90, M: 5.90 }, peso: { H: '4 kg', M: '3 kg' },
+    mide: 'Fuerza explosiva',
+    intentos: 'Un intento; segundo solo si el primero es nulo.',
+    reglas: [
+      'Hacia delante y por encima de la cabeza, con las dos manos de forma simétrica.',
+      'Pies paralelos, separados a la anchura de los hombros y con las puntas a la misma distancia de la línea.',
+      'Nulo: pisar la línea o tocar el suelo por delante, adelantar un pie, saltar o despegar un pie, lanzar con una mano o de forma asimétrica, caer fuera del sector.',
+      'Elimina: dos nulos, guantes o productos que cambien el agarre.',
+      'Se mide en metros con dos decimales hasta la marca más cercana en el foso de arena.',
+    ],
+    tecnica: [
+      'Lanzamientos técnicos con el peso del examen y algo más ligero.',
+      'Core, press por encima de la cabeza y pull-over.',
+      'Cuida no despegar los pies: se permite elevar los talones.',
+    ],
+  },
+  {
+    id: 'p1000', nombre: '1.000 metros', corto: '1.000 m', tipo: 'tiempo', formato: 'min',
+    minima: { H: 230, M: 250 },
+    mide: 'Resistencia',
+    intentos: 'Un intento; segundo solo si la salida es nula.',
+    reglas: [
+      'Pista de atletismo; salida de pie a la voz de «listos - ya» o señal sonora; calle libre.',
+      'Nulo: salir antes de la señal. Dos nulos eliminan.',
+      'Elimina: obstaculizar o empujar, abandonar la pista, calzado con clavos.',
+    ],
+    tecnica: [
+      'Series de 200–400 m a ritmo de examen o algo más rápido.',
+      'Test de 1.000 m cada 2–3 semanas para ver la evolución.',
+      'Reparte el esfuerzo: parciales parecidos en cada vuelta.',
+    ],
+  },
+  {
+    id: 'nado', nombre: '50 metros nado libre', corto: '50 m nado', tipo: 'tiempo', formato: 'seg',
+    minima: { H: 55.0, M: 58.0 },
+    mide: 'Capacidad natatoria',
+    intentos: 'Un intento; segundo solo si el primero es nulo (al final de todas las series).',
+    reglas: [
+      'Piscina de 25 o 50 m; salida desde la plataforma o dentro del agua tocando la pared.',
+      'En piscina de 25 m hay que tocar la pared en el viraje.',
+      'Gorro obligatorio; gafas permitidas.',
+      'Nulo: apoyarse en corcheras, bordes o fondo; más de la mitad en inmersión; cambiar de calle; salir antes; perder las gafas.',
+      'Elimina: dos nulos, palas, aletas, neopreno o cualquier ayuda.',
+    ],
+    tecnica: [
+      'Técnica de crol y respiración; series de 25 y 50 m.',
+      'Practica el viraje tocando la pared y la salida que vayas a usar.',
+      'Ajusta bien las gafas: perderlas es nulo.',
+    ],
+  },
+];
+
+export const pruebaPorId = id => PRUEBAS.find(p => p.id === id);
+
+// Convierte el texto que escribe el usuario a número. Acepta "10,3", "10.3", "3:55", "3'55", "3'55''".
+export function parsearMarca(prueba, texto) {
+  if (texto == null) return NaN;
+  let s = String(texto).trim().replace(/''|"|″/g, '').replace(/[´`’]/g, "'");
+  if (!s) return NaN;
+  if (prueba.formato === 'min' || /[:']/.test(s)) {
+    const m = s.match(/^(\d+)\s*[:']\s*(\d{1,2}(?:[.,]\d+)?)$/);
+    if (m) return Number(m[1]) * 60 + Number(m[2].replace(',', '.'));
+    const sec = Number(s.replace(',', '.'));
+    if (!isNaN(sec)) return prueba.formato === 'min' && sec < 20 ? sec * 60 : sec;
+    return NaN;
+  }
+  return Number(s.replace(',', '.'));
+}
+
+export function formatearMarca(prueba, v) {
+  if (v == null || isNaN(v)) return '—';
+  if (prueba.formato === 'min') {
+    const m = Math.floor(v / 60), s = v - m * 60;
+    const ss = s.toFixed(s % 1 ? 1 : 0).replace('.', ',');
+    return `${m}'${s < 10 ? '0' : ''}${ss}''`;
+  }
+  if (prueba.tipo === 'distancia') return v.toFixed(2).replace('.', ',') + ' m';
+  const dec = Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? 1 : 2;
+  return v.toFixed(dec).replace('.', ',') + ' s';
+}
+
+// ¿Supera la mínima? y estado del semáforo: 'bad' (no llega), 'warn' (llega con poco margen), 'good'.
+export function estadoMarca(prueba, v, minima, margenPct) {
+  if (v == null || isNaN(v)) return 'none';
+  const pasa = prueba.tipo === 'tiempo' ? v <= minima : v >= minima;
+  if (!pasa) return 'bad';
+  const margen = prueba.tipo === 'tiempo' ? (minima - v) / minima : (v - minima) / minima;
+  return margen * 100 < margenPct ? 'warn' : 'good';
+}
+
+export const mejorDe = (prueba, valores) =>
+  valores.length ? (prueba.tipo === 'tiempo' ? Math.min(...valores) : Math.max(...valores)) : null;

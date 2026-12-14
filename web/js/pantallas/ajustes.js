@@ -1,0 +1,180 @@
+// Ajustes y primer arranque
+import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO } from '../db.js';
+import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia } from '../util.js';
+import { PRUEBAS, formatearMarca, parsearMarca } from '../pruebas.js';
+
+const TAMANOS = [[90, 'Pequeño'], [100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']];
+const MODOS = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro'], ['contraste', 'Alto contraste']];
+const ACENTOS = [['azul', 'Azul', '#1F5FBF'], ['verde', 'Verde', '#1E7B34'], ['granate', 'Granate', '#8C1D2C'], ['naranja', 'Naranja', '#B44D00']];
+
+function bloqueApariencia(a) {
+  const i = TAMANOS.findIndex(t => t[0] === a.tamano);
+  return `
+    <h3>Tamaño del texto</h3>
+    <div class="fila">
+      <button class="btn" id="menos" aria-label="Reducir tamaño" ${i <= 0 ? 'disabled' : ''}>A−</button>
+      <strong style="min-width:9rem;text-align:center" aria-live="polite">${TAMANOS[i]?.[1] || 'Normal'} · ${a.tamano} %</strong>
+      <button class="btn" id="mas" aria-label="Aumentar tamaño" ${i >= TAMANOS.length - 1 ? 'disabled' : ''}>A+</button>
+    </div>
+    <p class="peq">También respeta el tamaño de letra del sistema y el zoom del navegador (Ctrl + / Ctrl −).</p>
+    <h3>Modo de color</h3>
+    <div class="chips" role="group" aria-label="Modo de color">${MODOS.map(([k, v]) => `<button class="chip" data-modo="${k}" aria-pressed="${a.modo === k}">${v}</button>`).join('')}</div>
+    <h3>Color principal</h3>
+    <div class="chips" role="group" aria-label="Color principal">${ACENTOS.map(([k, v, c]) => `<button class="chip" data-acento="${k}" aria-pressed="${a.acento === k}"><span aria-hidden="true" style="display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:${c};margin-right:.35rem"></span>${v}</button>`).join('')}</div>
+    <label class="fila" style="margin-top:.8rem"><input type="checkbox" id="anim" ${a.reducirAnimaciones ? 'checked' : ''}> Reducir animaciones</label>
+    <div class="tarjeta" style="margin-top:.8rem;background:var(--fondo)" aria-label="Vista previa">
+      <p class="peq" style="margin-top:0">Vista previa</p>
+      <div class="fila"><span class="sema good" aria-hidden="true"></span><strong>60 m</strong> · 9,6 s <span class="espacio"></span><span class="estado repasado">Repasado</span></div>
+      <button class="btn principal" style="margin-top:.5rem" tabindex="-1">Botón principal</button>
+    </div>`;
+}
+
+function enlazarApariencia(cont, repintar) {
+  const a = estado.ajustes;
+  const i = TAMANOS.findIndex(t => t[0] === a.tamano);
+  cont.querySelector('#menos').onclick = async () => { await cambiarAjustes({ tamano: TAMANOS[Math.max(0, i - 1)][0] }); repintar(); };
+  cont.querySelector('#mas').onclick = async () => { await cambiarAjustes({ tamano: TAMANOS[Math.min(TAMANOS.length - 1, i + 1)][0] }); repintar(); };
+  cont.querySelectorAll('[data-modo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ modo: b.dataset.modo }); repintar(); });
+  cont.querySelectorAll('[data-acento]').forEach(b => b.onclick = async () => { await cambiarAjustes({ acento: b.dataset.acento }); repintar(); });
+  cont.querySelector('#anim').onchange = async e => { await cambiarAjustes({ reducirAnimaciones: e.target.checked }); };
+}
+
+// ======================= Primer arranque =======================
+export async function bienvenida(main) {
+  const a = estado.ajustes;
+  main.innerHTML = `
+    <h1>Bienvenido</h1>
+    <p class="sub">Tres datos para empezar. Todo se guarda solo en este dispositivo y se puede cambiar luego en Ajustes.</p>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">1. Marcas mínimas</h2>
+      <p>Las marcas de las pruebas físicas cambian según el sexo:</p>
+      <div class="chips" role="group" aria-label="Marcas de">
+        <button class="chip" data-sexo="H" aria-pressed="${a.sexo === 'H'}">Hombres</button>
+        <button class="chip" data-sexo="M" aria-pressed="${a.sexo === 'M'}">Mujeres</button></div>
+      <p class="peq" id="resumen-min"></p>
+    </section>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">2. Fecha del examen</h2>
+      <label class="campo"><span>Fecha aproximada (la cambiarás cuando se publique)</span><input type="date" id="fecha" value="${a.fechaExamen}" min="${hoyISO()}"></label>
+      <label class="campo"><span>Horas de estudio a la semana</span><input type="number" id="horas" min="1" max="60" value="${a.horasSemana}"></label>
+    </section>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">3. Cómo quieres verla</h2>
+      <div id="apariencia"></div>
+    </section>
+    <button class="btn principal ancho" id="empezar">Empezar</button>
+    <p class="peq" style="text-align:center;margin-top:1rem">¿Ya la usabas en otro dispositivo? <button class="btn-txt" id="restaurar">Restaurar una copia</button></p>`;
+
+  const pintarMin = () => {
+    main.querySelector('#resumen-min').textContent = PRUEBAS.map(p => `${p.corto}: ${formatearMarca(p, p.minima[estado.ajustes.sexo])}`).join(' · ');
+    main.querySelectorAll('[data-sexo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sexo === estado.ajustes.sexo));
+  };
+  const pintarAp = () => { const c = main.querySelector('#apariencia'); c.innerHTML = bloqueApariencia(estado.ajustes); enlazarApariencia(c, pintarAp); };
+  pintarMin(); pintarAp();
+  main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); pintarMin(); });
+  main.querySelector('#empezar').onclick = async () => {
+    await cambiarAjustes({ fechaExamen: main.querySelector('#fecha').value, horasSemana: Number(main.querySelector('#horas').value) || 10, configurado: true });
+    location.hash = '#hoy';
+  };
+  main.querySelector('#restaurar').onclick = restaurar;
+}
+
+// ======================= Ajustes =======================
+export async function pantalla(main) {
+  const a = estado.ajustes;
+  const n = { marcas: (await db.todos('marcas')).length, preguntas: (await db.todos('preguntas')).length, intentos: (await db.todos('intentos')).length, bloques: (await db.todos('bloques')).length };
+  main.innerHTML = `
+    <h1>Ajustes</h1>
+    <p class="sub">Todo se guarda solo en este dispositivo. No hay cuentas ni contraseñas.</p>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">Perfil</h2>
+      <span class="peq">Marcas mínimas de</span>
+      <div class="chips" role="group" aria-label="Marcas de" style="margin:.3rem 0">
+        <button class="chip" data-sexo="H" aria-pressed="${a.sexo === 'H'}">Hombres</button>
+        <button class="chip" data-sexo="M" aria-pressed="${a.sexo === 'M'}">Mujeres</button></div>
+      <div class="fila">
+        <label class="campo" style="flex:1 1 12rem"><span>Fecha del examen</span><input type="date" id="fecha" value="${a.fechaExamen}"></label>
+        <label class="campo" style="flex:1 1 9rem"><span>Horas de estudio a la semana</span><input type="number" id="horas" min="1" max="60" value="${a.horasSemana}"></label>
+      </div>
+    </section>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">Pruebas físicas</h2>
+      <label class="campo"><span>Semáforo ámbar si pasas la mínima por menos de</span>
+        <div class="fila"><input type="number" id="margen" min="0" max="30" value="${a.margenSemaforo}" style="max-width:6rem"> %</div></label>
+      <details><summary style="cursor:pointer">Marcas mínimas (por si cambian en una convocatoria)</summary>
+        <table class="tabla" style="margin-top:.5rem"><thead><tr><th>Prueba</th><th>Hombres</th><th>Mujeres</th></tr></thead><tbody>
+        ${PRUEBAS.map(p => { const m = (a.minimas && a.minimas[p.id]) || p.minima; return `<tr><td>${esc(p.corto)}</td>
+          <td><input data-min="${p.id}" data-s="H" value="${esc(formatearMarca(p, m.H).replace(/ (s|m)$/, ''))}" inputmode="decimal"></td>
+          <td><input data-min="${p.id}" data-s="M" value="${esc(formatearMarca(p, m.M).replace(/ (s|m)$/, ''))}" inputmode="decimal"></td></tr>`; }).join('')}
+        </tbody></table>
+        <div class="fila" style="margin-top:.5rem"><button class="btn" id="guardar-min">Guardar mínimas</button><button class="btn-txt" id="oficiales">Volver a las oficiales</button></div>
+        <p class="peq">Oficiales: Decreto 179/2021, anexo V, verificadas con las bases de València (BOP núm. 204, 23/10/2026).</p>
+      </details>
+    </section>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">Pantalla</h2>
+      <div id="apariencia"></div>
+    </section>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">Copia de seguridad</h2>
+      <p>${n.marcas} marcas · ${n.preguntas} preguntas · ${n.intentos} tests · ${n.bloques} bloques de calendario.</p>
+      <p class="peq">${a.ultimaCopia ? `Última copia: ${a.ultimaCopia}.` : 'Aún no has hecho ninguna copia.'} Para pasar los datos del PC al móvil (o al revés): haz una copia en uno y restáurala en el otro.</p>
+      <div class="fila"><button class="btn principal" id="exportar">Hacer copia</button><button class="btn" id="restaurar">Restaurar copia</button></div>
+    </section>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">Zona de peligro</h2>
+      <button class="btn peligro" id="borrar-todo">Borrar todos los datos</button>
+    </section>
+    <p class="peq">Oposición PL · versión 1 · los datos oficiales se revisaron el 14/12/2026.</p>`;
+
+  const pintarAp = () => { const c = main.querySelector('#apariencia'); c.innerHTML = bloqueApariencia(estado.ajustes); enlazarApariencia(c, pintarAp); };
+  pintarAp();
+  main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); avisar('Guardado'); pantalla(main); });
+  main.querySelector('#fecha').onchange = async e => { await cambiarAjustes({ fechaExamen: e.target.value }); avisar('Fecha guardada'); };
+  main.querySelector('#horas').onchange = async e => { await cambiarAjustes({ horasSemana: Number(e.target.value) || 10 }); avisar('Guardado'); };
+  main.querySelector('#margen').onchange = async e => { await cambiarAjustes({ margenSemaforo: Math.max(0, Number(e.target.value) || 0) }); avisar('Guardado'); };
+  main.querySelector('#guardar-min').onclick = async () => {
+    const minimas = {};
+    for (const p of PRUEBAS) {
+      const v = s => parsearMarca(p, main.querySelector(`[data-min="${p.id}"][data-s="${s}"]`).value);
+      const H = v('H'), M = v('M');
+      if (isNaN(H) || isNaN(M)) { avisar(`Revisa la marca de ${p.corto}`); return; }
+      minimas[p.id] = { H, M };
+    }
+    await cambiarAjustes({ minimas }); avisar('Marcas mínimas guardadas');
+  };
+  main.querySelector('#oficiales').onclick = async () => { await cambiarAjustes({ minimas: null }); avisar('Marcas oficiales restauradas'); pantalla(main); };
+  main.querySelector('#exportar').onclick = async () => {
+    const datos = await exportarTodo();
+    descargar(`oposicion-pl-copia-${hoyISO()}.json`, JSON.stringify(datos, null, 1));
+    await cambiarAjustes({ ultimaCopia: fechaCorta(hoyISO()) });
+    avisar('Copia descargada'); pantalla(main);
+  };
+  main.querySelector('#restaurar').onclick = restaurar;
+  main.querySelector('#borrar-todo').onclick = async () => {
+    if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas.', 'Borrar todo'))) return;
+    for (const s of ['marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'ajustes']) await db.vaciar(s);
+    estado.ajustes = { ...AJUSTES_DEFECTO };
+    aplicarApariencia();
+    location.hash = '#bienvenida';
+  };
+}
+
+async function restaurar() {
+  const f = await elegirArchivo('.json,application/json');
+  if (!f) return;
+  let datos;
+  try { datos = JSON.parse(await f.text()); } catch { avisar('El archivo no es una copia válida'); return; }
+  if (datos.app !== 'oposicion-pl') { avisar('El archivo no es una copia de esta app'); return; }
+  const fecha = datos.fecha ? fechaCorta(datos.fecha.slice(0, 10)) : '¿?';
+  if (!(await confirmar(`Copia del ${fecha}: ${datos.marcas?.length || 0} marcas, ${datos.preguntas?.length || 0} preguntas, ${datos.intentos?.length || 0} tests. Sustituirá TODO lo que hay ahora en este dispositivo.`, 'Restaurar'))) return;
+  try {
+    await importarTodo(datos);
+    await cargarAjustes();
+    if (!estado.ajustes.configurado) await cambiarAjustes({ configurado: true });
+    aplicarApariencia();
+    avisar('Copia restaurada');
+    location.hash = '#hoy';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  } catch (e) { avisar('No se ha podido restaurar: ' + e.message); }
+}

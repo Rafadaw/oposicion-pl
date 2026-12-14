@@ -1,0 +1,141 @@
+// Teoría: temario por grupos y detalle de cada tema (en escritorio, lista y detalle a la vez)
+import { db } from '../db.js';
+import { esc, avisar, abrirDialogo, fechaCorta, hoyISO } from '../util.js';
+import { GRUPOS } from '../temario.js';
+import { temasConDatos, guardarTema, ESTADOS_TEMA, nombreEstado, preguntasEsperadas, grupoDeTema } from '../datos.js';
+import { nuevoBloque } from './calendario.js';
+
+const filtro = { estado: 'todos', texto: '', abiertos: new Set() };
+
+export async function temario(main, params) {
+  const sel = params[0] ? Number(params[0]) : null;
+  const temas = await temasConDatos();
+  const ancho = matchMedia('(min-width: 1100px)').matches;
+  if (sel) filtro.abiertos.add(grupoDeTema(sel)?.id);
+
+  // En el móvil, el detalle de un tema ocupa la pantalla entera
+  if (sel && !ancho) { await detalleTema(main, temas.find(t => t.n === sel)); return; }
+
+  const dominados = temas.filter(t => t.estado === 'dominado').length;
+  main.innerHTML = `
+    <div class="fila entre"><h1>Teoría</h1>
+      <div class="fila"><a class="btn" href="#banco">Banco de preguntas</a><a class="btn principal" href="#test">Hacer un test</a></div></div>
+    <p class="sub">${dominados} de 40 temas dominados · temario oficial de agente (Decreto 179/2021, anexo III)</p>
+    <div class="${ancho ? 'dos-col' : ''}">
+      <div class="col-lista">
+        <div class="tarjeta">
+          <input type="search" id="buscar" placeholder="Buscar tema…" value="${esc(filtro.texto)}" aria-label="Buscar tema">
+          <div class="chips" style="margin-top:.6rem" role="group" aria-label="Filtrar por estado">
+            ${[{ id: 'todos', nombre: 'Todos' }, ...ESTADOS_TEMA].map(e => `<button class="chip" data-f="${e.id}" aria-pressed="${filtro.estado === e.id}">${e.nombre}</button>`).join('')}
+          </div>
+        </div>
+        <div id="grupos"></div>
+      </div>
+      ${ancho ? '<div id="detalle"></div>' : ''}
+    </div>`;
+
+  const pintarGrupos = () => {
+    const txt = filtro.texto.toLowerCase();
+    const visibles = temas.filter(t => (filtro.estado === 'todos' || t.estado === filtro.estado)
+      && (!txt || `${t.n} ${t.corto} ${t.titulo}`.toLowerCase().includes(txt)));
+    main.querySelector('#grupos').innerHTML = GRUPOS.map(g => {
+      const delGrupo = temas.filter(t => t.n >= g.desde && t.n <= g.hasta);
+      const vis = visibles.filter(t => t.n >= g.desde && t.n <= g.hasta);
+      if (!vis.length) return '';
+      const dom = delGrupo.filter(t => t.estado === 'dominado').length;
+      const abierto = filtro.abiertos.has(g.id) || txt || filtro.estado !== 'todos';
+      return `<details class="tarjeta" data-g="${g.id}" ${abierto ? 'open' : ''}>
+        <summary style="cursor:pointer;list-style:none">
+          <div class="fila entre"><strong>${g.id}. ${esc(g.nombre)}</strong><span class="peq">${dom}/${delGrupo.length}</span></div>
+          <div class="barra" style="margin:.4rem 0"><i style="width:${dom / delGrupo.length * 100}%"></i></div>
+          <span class="peq">Temas ${g.desde}–${g.hasta} · unas ${Math.round(preguntasEsperadas(g))} preguntas de 50 en el test</span>
+        </summary>
+        <ul class="lista" style="margin-top:.4rem">${vis.map(t => `<li><a href="#tema/${t.n}" class="${t.n === sel ? 'sel' : ''}">
+          <span class="espacio"><strong>${t.n}</strong> ${esc(t.corto)}</span>
+          ${t.stats.total ? `<span class="peq">${Math.round(t.stats.aciertos / t.stats.total * 100)} %</span>` : ''}
+          <span class="estado ${t.estado}">${nombreEstado(t.estado)}</span></a></li>`).join('')}</ul>
+      </details>`;
+    }).join('') || '<p class="vacio">Ningún tema coincide.</p>';
+    main.querySelectorAll('details[data-g]').forEach(d => d.ontoggle = () => {
+      d.open ? filtro.abiertos.add(d.dataset.g) : filtro.abiertos.delete(d.dataset.g);
+    });
+  };
+  pintarGrupos();
+  main.querySelector('#buscar').oninput = e => { filtro.texto = e.target.value; pintarGrupos(); };
+  main.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+    filtro.estado = b.dataset.f;
+    main.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    pintarGrupos();
+  });
+
+  if (ancho) {
+    const det = main.querySelector('#detalle');
+    if (sel) await detalleTema(det, temas.find(t => t.n === sel), true);
+    else det.innerHTML = '<div class="tarjeta vacio">Elige un tema de la lista para ver sus apuntes.</div>';
+  }
+}
+
+async function detalleTema(cont, t, enPanel = false) {
+  if (!t) { location.hash = '#teoria'; return; }
+  const g = grupoDeTema(t.n);
+  const bloques = (await db.todos('bloques')).filter(b => b.tema === t.n && b.fecha >= hoyISO()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  cont.innerHTML = `
+    ${enPanel ? '' : '<p><a href="#teoria">‹ Temario</a></p>'}
+    <section class="tarjeta">
+      <p class="peq">Tema ${t.n} · Grupo ${g.id} · ${esc(g.nombre)}</p>
+      <h1 style="font-size:1.3rem">${esc(t.corto)}</h1>
+      <p>${esc(t.titulo)}</p>
+      <div class="chips" role="group" aria-label="Estado del tema" style="margin-top:.7rem">
+        ${ESTADOS_TEMA.map(e => `<button class="chip" data-e="${e.id}" aria-pressed="${t.estado === e.id}">${e.nombre}</button>`).join('')}
+      </div>
+    </section>
+    <section class="tarjeta">
+      <div class="fila entre"><h2 style="margin:0">Apuntes</h2><span class="peq" id="guardado"></span></div>
+      <textarea id="apuntes" placeholder="Ideas clave, artículos, esquemas… Se guarda solo." aria-label="Apuntes del tema">${esc(t.apuntes)}</textarea>
+    </section>
+    <section class="tarjeta">
+      <h2>Enlaces</h2>
+      <ul class="lista" id="enlaces">${t.enlaces.map((e, i) => `<li><div class="item"><span class="espacio">↗ <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.titulo || e.url)}</a></span>
+        <button class="btn-txt" data-quitar="${i}" aria-label="Quitar enlace">Quitar</button></div></li>`).join('') || '<li class="peq">Sin enlaces. Añade la ley en el BOE o tu PDF del tema.</li>'}</ul>
+      <div class="fila" style="margin-top:.5rem">
+        <input id="en-t" placeholder="Título (p. ej. LO 2/1986 en el BOE)" style="flex:1 1 12rem">
+        <input id="en-u" placeholder="https://…" type="url" style="flex:2 1 14rem">
+        <button class="btn" id="en-add">Añadir</button></div>
+    </section>
+    <section class="tarjeta">
+      <h2>Progreso</h2>
+      <p>${t.stats.total ? `Acierto medio <strong>${Math.round(t.stats.aciertos / t.stats.total * 100)} %</strong> en ${t.stats.total} preguntas respondidas.` : 'Aún no has respondido preguntas de este tema.'}</p>
+      <p>${bloques.length ? `Próximo estudio: <strong>${fechaCorta(bloques[0].fecha)}</strong>` : 'Sin estudio programado.'}</p>
+      <div class="fila"><a class="btn principal" href="#test/tema/${t.n}">Hacer test del tema</a><button class="btn" id="programar">Programar estudio</button></div>
+    </section>`;
+
+  const guardar = async (msg) => { await guardarTema(t); if (msg) avisar(msg); };
+  cont.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => {
+    t.estado = b.dataset.e;
+    cont.querySelectorAll('[data-e]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    await guardar('Estado: ' + nombreEstado(t.estado));
+    if (enPanel) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  let tempo;
+  cont.querySelector('#apuntes').oninput = e => {
+    t.apuntes = e.target.value;
+    cont.querySelector('#guardado').textContent = 'Guardando…';
+    clearTimeout(tempo);
+    tempo = setTimeout(async () => { await guardar(); cont.querySelector('#guardado').textContent = 'Guardado'; }, 600);
+  };
+  cont.querySelector('#en-add').onclick = async () => {
+    const url = cont.querySelector('#en-u').value.trim(), titulo = cont.querySelector('#en-t').value.trim();
+    if (!/^https?:\/\//i.test(url)) { avisar('Escribe una dirección que empiece por https://'); return; }
+    t.enlaces = [...t.enlaces, { titulo, url }];
+    await guardar('Enlace añadido');
+    detalleTema(cont, t, enPanel);
+  };
+  cont.querySelectorAll('[data-quitar]').forEach(b => b.onclick = async () => {
+    const i = Number(b.dataset.quitar), quitado = t.enlaces[i];
+    t.enlaces = t.enlaces.filter((_, j) => j !== i);
+    await guardar();
+    detalleTema(cont, t, enPanel);
+    avisar('Enlace quitado', async () => { t.enlaces.splice(i, 0, quitado); await guardar(); detalleTema(cont, t, enPanel); });
+  });
+  cont.querySelector('#programar').onclick = async () => { if (await nuevoBloque({ tema: t.n })) detalleTema(cont, t, enPanel); };
+}

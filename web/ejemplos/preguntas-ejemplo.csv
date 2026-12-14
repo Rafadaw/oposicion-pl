@@ -1,0 +1,10 @@
+tema;enunciado;a;b;c;d;correcta;explicacion;fuente
+1;¿Cuántos artículos tiene la Constitución Española de 1978?;159;169;179;196;b;La CE tiene 169 artículos, además de las disposiciones adicionales, transitorias, derogatoria y final.;CE 1978
+3;¿Entre cuántos diputados está compuesto el Congreso según la Constitución?;Mínimo 300 y máximo 400;Mínimo 350 y máximo 400;Exactamente 350;Mínimo 250 y máximo 350;a;El art. 68.1 CE fija un mínimo de 300 y un máximo de 400 diputados; la ley electoral fija 350.;CE art. 68.1
+5;¿Cuántos miembros componen el Tribunal Constitucional?;10;12;15;9;b;Doce miembros nombrados por el Rey.;CE art. 159.1
+7;¿Cuánto tiempo máximo puede durar la detención preventiva antes de poner al detenido en libertad o a disposición judicial?;24 horas;48 horas;72 horas;96 horas;c;Plazo máximo de 72 horas.;CE art. 17.2
+20;¿Qué ley orgánica regula el procedimiento de habeas corpus?;LO 6/1984;LO 2/1986;LO 4/2015;LO 10/1995;a;Ley Orgánica 6/1984, de 24 de mayo.;LO 6/1984
+28;¿Cuál es la fecha de la Ley Orgánica 2/1986 de Fuerzas y Cuerpos de Seguridad?;13 de marzo;30 de marzo;22 de marzo;24 de mayo;a;LO 2/1986, de 13 de marzo.;LO 2/1986
+27;¿Cuál es la fecha de la Ley Orgánica 4/2015 de protección de la seguridad ciudadana?;13 de marzo;30 de marzo;22 de marzo;1 de octubre;b;LO 4/2015, de 30 de marzo.;LO 4/2015
+39;¿Cuál es la fecha de la Ley Orgánica 3/2007 para la igualdad efectiva de mujeres y hombres?;22 de marzo;30 de marzo;28 de diciembre;13 de diciembre;a;LO 3/2007, de 22 de marzo.;LO 3/2007
+29;¿Cuál es la fecha de la Ley 17/2017 de coordinación de policías locales de la Comunitat Valenciana?;13 de diciembre;22 de marzo;30 de marzo;18 de noviembre;a;Ley 17/2017, de 13 de diciembre, de la Generalitat.;Ley 17/2017

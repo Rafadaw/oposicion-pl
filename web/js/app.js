@@ -1,0 +1,74 @@
+// Arranque y navegación por #rutas
+import { cargarAjustes, aplicarApariencia, estado, diasHasta } from './util.js';
+import * as hoy from './pantallas/hoy.js';
+import * as fisico from './pantallas/fisico.js';
+import * as teoria from './pantallas/teoria.js';
+import * as calendario from './pantallas/calendario.js';
+import * as tests from './pantallas/tests.js';
+import * as ajustes from './pantallas/ajustes.js';
+
+const RUTAS = {
+  hoy: [hoy.pantalla, 'hoy'],
+  fisico: [fisico.lista, 'fisico'],
+  prueba: [fisico.detalle, 'fisico'],
+  teoria: [teoria.temario, 'teoria'],
+  tema: [teoria.temario, 'teoria'],
+  calendario: [calendario.pantalla, 'calendario'],
+  banco: [tests.banco, 'teoria'],
+  test: [tests.preparar, 'teoria'],
+  examen: [tests.examen, 'teoria'],
+  resultado: [tests.resultado, 'teoria'],
+  ajustes: [ajustes.pantalla, 'ajustes'],
+  bienvenida: [ajustes.bienvenida, ''],
+};
+
+const main = document.getElementById('contenido');
+let rutaAnterior = '';
+
+async function navegar() {
+  const [nombre, ...params] = (location.hash.slice(1) || 'hoy').split('/').map(decodeURIComponent);
+  if (!estado.ajustes.configurado && nombre !== 'bienvenida') { location.replace('#bienvenida'); return; }
+  if (tests.hayExamenEnCurso() && nombre !== 'examen' && rutaAnterior === 'examen' && !tests.salirPermitido()) {
+    history.replaceState(null, '', '#examen');
+    return;
+  }
+  const [fn, seccion] = RUTAS[nombre] || RUTAS.hoy;
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('activo', a.dataset.nav === seccion));
+  document.querySelector('.nav').classList.toggle('oculto', nombre === 'bienvenida' || nombre === 'examen');
+  main.innerHTML = '';
+  try {
+    await fn(main, params);
+  } catch (e) {
+    console.error(e);
+    main.innerHTML = `<div class="aviso-caja mal">Algo ha fallado al abrir esta pantalla: ${e.message}</div>`;
+  }
+  if (nombre !== rutaAnterior) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  rutaAnterior = nombre;
+  pieNav();
+}
+
+function pieNav() {
+  const d = diasHasta(estado.ajustes.fechaExamen);
+  const pie = document.getElementById('nav-pie');
+  pie.textContent = d == null ? 'Sin fecha de examen' : d >= 0 ? `Faltan ${d} días` : 'Examen pasado';
+  if (estado.ajustes.ultimaCopia) pie.innerHTML += `<br>Última copia: ${estado.ajustes.ultimaCopia}`;
+}
+
+// Atajo de teclado en el PC para volver a Hoy
+document.addEventListener('keydown', e => {
+  if (e.altKey && e.key === 'h') location.hash = '#hoy';
+});
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarApariencia);
+// Teoría cambia entre lista+detalle (PC) y pantallas separadas (móvil): repintar al cruzar el ancho
+matchMedia('(min-width: 1100px)').addEventListener('change', () => { if (!tests.hayExamenEnCurso()) navegar(); });
+window.addEventListener('hashchange', navegar);
+
+(async () => {
+  await cargarAjustes();
+  aplicarApariencia();
+  await navegar();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('Sin modo sin conexión:', e));
+  }
+})();

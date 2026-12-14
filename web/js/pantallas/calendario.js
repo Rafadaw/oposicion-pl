@@ -1,0 +1,148 @@
+// Calendario mensual con bloques de estudio y entreno
+import { db } from '../db.js';
+import { esc, estado, hoyISO, aISO, deISO, sumarDias, nombreMes, fechaLarga, mayus, abrirDialogo, avisar } from '../util.js';
+import { TEMAS } from '../temario.js';
+
+const vista = { anio: null, mes: null, sel: null };
+const TIPOS = [
+  { id: 'estudio', nombre: 'Estudio' },
+  { id: 'repaso', nombre: 'Repaso' },
+  { id: 'fisico', nombre: 'Entreno físico' },
+];
+
+export async function pantalla(main) {
+  const hoy = hoyISO();
+  if (vista.anio == null) { const d = deISO(hoy); vista.anio = d.getFullYear(); vista.mes = d.getMonth(); vista.sel = hoy; }
+  const bloques = await db.todos('bloques');
+  const porDia = new Map();
+  bloques.forEach(b => { if (!porDia.has(b.fecha)) porDia.set(b.fecha, []); porDia.get(b.fecha).push(b); });
+  const examen = estado.ajustes.fechaExamen;
+
+  // Rejilla del mes empezando en lunes
+  const primero = new Date(vista.anio, vista.mes, 1);
+  const inicio = new Date(primero); inicio.setDate(1 - ((primero.getDay() + 6) % 7));
+  const celdas = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(inicio); d.setDate(inicio.getDate() + i);
+    if (i >= 35 && d.getMonth() !== vista.mes) break;
+    celdas.push(d);
+  }
+  const delMes = bloques.filter(b => { const d = deISO(b.fecha); return d.getMonth() === vista.mes && d.getFullYear() === vista.anio; });
+  const minutosMes = delMes.reduce((s, b) => s + (b.minutos || 0), 0);
+  const hechos = delMes.filter(b => b.hecho).length;
+
+  main.innerHTML = `
+    <div class="fila entre"><h1>Calendario</h1><button class="btn principal" id="nuevo">+ Añadir bloque</button></div>
+    <p class="sub">${delMes.length} bloques este mes · ${hechos} hechos · ${Math.round(minutosMes / 60 * 10) / 10} h planificadas</p>
+    <div class="dos-col">
+      <section class="tarjeta col-lista">
+        <div class="fila entre">
+          <button class="btn chico" id="ant" aria-label="Mes anterior">‹</button>
+          <h2 style="margin:0">${mayus(nombreMes(vista.mes))} ${vista.anio}</h2>
+          <button class="btn chico" id="sig" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="mes" style="margin-top:.6rem" role="grid">
+          ${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="dsem" aria-hidden="true">${d}</div>`).join('')}
+          ${celdas.map(d => {
+            const iso = aISO(d), bs = porDia.get(iso) || [];
+            const cls = [d.getMonth() !== vista.mes ? 'otro' : '', iso === hoy ? 'hoy' : '', iso === vista.sel ? 'sel' : '', iso === examen ? 'examen' : ''].join(' ');
+            return `<button class="${cls}" data-dia="${iso}" aria-label="${fechaLarga(iso)}${bs.length ? `, ${bs.length} bloques` : ''}${iso === examen ? ', examen' : ''}">
+              <span>${d.getDate()}</span><span class="puntos">${bs.slice(0, 4).map(b => `<i class="${b.tipo === 'fisico' ? 'f' : ''}"></i>`).join('')}</span></button>`;
+          }).join('')}
+        </div>
+        <p class="peq" style="margin-top:.6rem"><span style="color:var(--acento)">●</span> estudio o repaso · <span style="color:var(--bien)">●</span> entreno${examen ? ' · borde rojo: examen' : ''}</p>
+        <button class="btn-txt" id="hoy">Ir a hoy</button>
+      </section>
+      <section class="tarjeta" id="dia"></section>
+    </div>`;
+
+  const pintarDia = () => {
+    const bs = (porDia.get(vista.sel) || []).sort((a, b) => (a.hecho - b.hecho) || a.id - b.id);
+    main.querySelector('#dia').innerHTML = `
+      <h2 style="margin-top:0">${mayus(fechaLarga(vista.sel))}</h2>
+      ${vista.sel === examen ? '<div class="aviso-caja mal">Fecha prevista del examen.</div>' : ''}
+      ${bs.length ? bs.map(b => {
+        const t = TEMAS.find(x => x.n === b.tema);
+        return `<div class="bloque ${b.tipo === 'fisico' ? 'f' : ''} ${b.hecho ? 'hecho' : ''}">
+          <input type="checkbox" data-hecho="${b.id}" ${b.hecho ? 'checked' : ''} aria-label="Hecho">
+          <span class="txt espacio">${TIPOS.find(x => x.id === b.tipo)?.nombre || ''}${t ? ` · <a href="#tema/${t.n}">Tema ${t.n} · ${esc(t.corto)}</a>` : ''}${b.nota ? ` · ${esc(b.nota)}` : ''}</span>
+          <span class="peq">${b.minutos ? b.minutos + ' min' : ''}</span>
+          <button class="btn-txt" data-editar="${b.id}">Editar</button></div>`;
+      }).join('') : '<p class="vacio">Nada planificado este día.</p>'}
+      <button class="btn suave" id="nuevo-dia" style="margin-top:.5rem">+ Añadir a este día</button>`;
+    main.querySelectorAll('[data-hecho]').forEach(c => c.onchange = async () => { await alternarBloque(Number(c.dataset.hecho)); pantalla(main); });
+    main.querySelectorAll('[data-editar]').forEach(b => b.onclick = async () => {
+      const bl = bloques.find(x => x.id === Number(b.dataset.editar));
+      if (await nuevoBloque(bl)) pantalla(main);
+    });
+    main.querySelector('#nuevo-dia').onclick = async () => { if (await nuevoBloque({ fecha: vista.sel })) pantalla(main); };
+  };
+  pintarDia();
+
+  const mover = n => { const d = new Date(vista.anio, vista.mes + n, 1); vista.anio = d.getFullYear(); vista.mes = d.getMonth(); pantalla(main); };
+  main.querySelector('#ant').onclick = () => mover(-1);
+  main.querySelector('#sig').onclick = () => mover(1);
+  main.querySelector('#hoy').onclick = () => { vista.anio = null; pantalla(main); };
+  main.querySelector('#nuevo').onclick = async () => { if (await nuevoBloque({ fecha: vista.sel })) pantalla(main); };
+  main.querySelectorAll('[data-dia]').forEach(b => b.onclick = () => {
+    vista.sel = b.dataset.dia;
+    const d = deISO(vista.sel);
+    if (d.getMonth() !== vista.mes) { vista.anio = d.getFullYear(); vista.mes = d.getMonth(); pantalla(main); return; }
+    main.querySelectorAll('[data-dia]').forEach(x => x.classList.toggle('sel', x === b));
+    pintarDia();
+  });
+}
+
+export async function alternarBloque(id) {
+  const b = await db.uno('bloques', id);
+  if (!b) return;
+  b.hecho = !b.hecho;
+  await db.guardar('bloques', b);
+}
+
+// Crear o editar un bloque. Si es un estudio nuevo de un tema, ofrece programar los repasos a 1, 7 y 30 días.
+export async function nuevoBloque(base = {}) {
+  const ex = base.id ? base : null;
+  let tipo = base.tipo || (base.tema ? 'estudio' : 'estudio');
+  const cuerpo = `
+    <span class="peq">Tipo</span>
+    <div class="chips" role="group" aria-label="Tipo" style="margin:.3rem 0 .4rem">${TIPOS.map(t =>
+      `<button type="button" class="chip" data-t="${t.id}" aria-pressed="${t.id === tipo}">${t.nombre}</button>`).join('')}</div>
+    <label class="campo"><span>Fecha</span><input type="date" id="f" value="${base.fecha || hoyISO()}"></label>
+    <label class="campo" id="c-tema"><span>Tema</span><select id="tema"><option value="">— Sin tema —</option>
+      ${TEMAS.map(t => `<option value="${t.n}" ${t.n === base.tema ? 'selected' : ''}>${t.n}. ${esc(t.corto)}</option>`).join('')}</select></label>
+    <label class="campo"><span>Duración (minutos)</span><input type="number" id="min" min="5" max="600" step="5" value="${base.minutos || 60}"></label>
+    <label class="campo"><span>Nota (opcional)</span><input id="nota" maxlength="120" value="${esc(base.nota || '')}" placeholder="${tipo === 'fisico' ? 'Series de 400 m, piscina…' : 'Leer la ley, hacer esquema…'}"></label>
+    ${ex ? '' : `<label class="fila" id="c-rep" style="margin:.6rem 0"><input type="checkbox" id="rep" checked> <span>Programar repasos a 1, 7 y 30 días</span></label>`}
+    <div class="fila entre" style="margin-top:.8rem">
+      ${ex ? '<button class="btn peligro" id="borrar">Borrar</button>' : '<span></span>'}
+      <button class="btn principal" id="ok">Guardar</button></div>`;
+
+  return abrirDialogo(ex ? 'Editar bloque' : 'Nuevo bloque', cuerpo, (el, cerrar) => {
+    const refrescar = () => {
+      el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tipo));
+      el.querySelector('#c-tema').classList.toggle('oculto', tipo === 'fisico');
+      const rep = el.querySelector('#c-rep');
+      if (rep) rep.classList.toggle('oculto', tipo !== 'estudio' || !el.querySelector('#tema').value);
+    };
+    el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tipo = b.dataset.t; refrescar(); });
+    el.querySelector('#tema').onchange = refrescar;
+    refrescar();
+    el.querySelector('#ok').onclick = async () => {
+      const fecha = el.querySelector('#f').value || hoyISO();
+      const tema = tipo === 'fisico' ? null : Number(el.querySelector('#tema').value) || null;
+      const reg = { ...(ex || {}), tipo, fecha, tema, minutos: Number(el.querySelector('#min').value) || 0, nota: el.querySelector('#nota').value.trim(), hecho: ex?.hecho || false };
+      await db.guardar('bloques', reg);
+      const repasos = !ex && tipo === 'estudio' && tema && el.querySelector('#rep')?.checked;
+      if (repasos) for (const n of [1, 7, 30]) await db.guardar('bloques', { tipo: 'repaso', fecha: sumarDias(fecha, n), tema, minutos: 30, nota: `Repaso a ${n} día${n > 1 ? 's' : ''}`, hecho: false });
+      avisar(repasos ? 'Guardado con 3 repasos' : 'Guardado');
+      cerrar(true);
+    };
+    el.querySelector('#borrar')?.addEventListener('click', async () => {
+      const copia = { ...ex };
+      await db.borrar('bloques', ex.id);
+      cerrar(true);
+      avisar('Bloque borrado', async () => { await db.guardar('bloques', copia); window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    });
+  });
+}

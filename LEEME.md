@@ -34,6 +34,15 @@ Antes, sube `VERSION` en `web/sw.js` para que los móviles con la app instalada 
 - **Ajustes**: sexo, fecha del examen, margen del semáforo, mínimas editables, tamaño del texto
   (90–130 %), modo de color (automático, claro, oscuro, alto contraste), color principal y copia de seguridad.
 
+## Versión 2 (fase 2)
+- **Plan de entrenamiento** (Físico): planes de 3 o 4 días en ciclos de 8 semanas, sesión guiada paso a paso
+  con cuenta atrás en los descansos, biblioteca de 27 ejercicios.
+- **Asistente de estudio** (Calendario): reparte los temas hasta el examen, con segunda vuelta, repasos y
+  semanas finales de simulacros.
+- **Simulacro oficial**: 50 preguntas + 10 de reserva en 60 minutos. **Estadísticas** de los tests.
+- **Importar del reloj** (Físico): archivos .fit, .tcx o .gpx exportados de Strava; detecta 1.000 m y 50 m de
+  piscina. En el móvil también desde «Compartir → Oposición PL».
+
 ## Copia de seguridad y paso PC ↔ móvil
 Ajustes → **Hacer copia** descarga un archivo `.json`. En el otro dispositivo, Ajustes → **Restaurar copia**.
 Restaurar sustituye todo lo que haya en ese dispositivo.

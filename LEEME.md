@@ -10,9 +10,13 @@ Para instalarla como aplicación, en Chrome o Edge usa el icono de «Instalar» 
 Solo necesita Python (librería estándar).
 
 ## Abrir en el móvil
-El móvil necesita la app publicada en una dirección https (por ejemplo GitHub Pages o Netlify, gratis).
-Basta con subir la carpeta `web/` tal cual. Después, en Chrome para Android: menú ⋮ → «Instalar aplicación».
-(Pendiente de decidir dónde publicarla.)
+Está publicada en **https://rafadaw.github.io/oposicion-pl/** (GitHub Pages, repositorio
+https://github.com/Rafadaw/oposicion-pl). En Chrome para Android: abre la dirección → menú ⋮ →
+«Instalar aplicación». Los datos de cada dispositivo son independientes: usa la copia de seguridad para pasarlos.
+
+## Publicar cambios
+Cada `git push` a la rama `main` vuelve a publicar la carpeta `web/` (acción `.github/workflows/pages.yml`).
+Antes, sube `VERSION` en `web/sw.js` para que los móviles con la app instalada descarguen la nueva versión.
 
 ## Qué tiene (versión 1)
 - **Hoy**: días que faltan, semáforo de las 4 pruebas, lo que toca estudiar hoy y el último test.

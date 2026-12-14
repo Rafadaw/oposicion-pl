@@ -6,11 +6,16 @@ import * as teoria from './pantallas/teoria.js';
 import * as calendario from './pantallas/calendario.js';
 import * as tests from './pantallas/tests.js';
 import * as ajustes from './pantallas/ajustes.js';
+import * as entreno from './pantallas/entreno.js';
 
 const RUTAS = {
   hoy: [hoy.pantalla, 'hoy'],
   fisico: [fisico.lista, 'fisico'],
   prueba: [fisico.detalle, 'fisico'],
+  plan: [entreno.pantallaPlan, 'fisico'],
+  sesion: [entreno.pantallaSesion, 'fisico'],
+  ejercicios: [entreno.pantallaEjercicios, 'fisico'],
+  guiada: [entreno.pantallaGuiada, 'fisico'],
   teoria: [teoria.temario, 'teoria'],
   tema: [teoria.temario, 'teoria'],
   calendario: [calendario.pantalla, 'calendario'],
@@ -34,7 +39,7 @@ async function navegar() {
   }
   const [fn, seccion] = RUTAS[nombre] || RUTAS.hoy;
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('activo', a.dataset.nav === seccion));
-  document.querySelector('.nav').classList.toggle('oculto', nombre === 'bienvenida' || nombre === 'examen');
+  document.querySelector('.nav').classList.toggle('oculto', nombre === 'bienvenida' || nombre === 'examen' || nombre === 'guiada');
   main.innerHTML = '';
   try {
     await fn(main, params);

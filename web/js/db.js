@@ -1,7 +1,7 @@
 // Almacenamiento local en el navegador (IndexedDB). Nada sale del dispositivo.
 const NOMBRE = 'oposicion-pl';
-const VERSION = 1;
-export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos'];
+const VERSION = 2;
+export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'entrenos'];
 
 let dbPromesa = null;
 
@@ -23,6 +23,8 @@ function abrir() {
       }
       if (!db.objectStoreNames.contains('preguntas')) db.createObjectStore('preguntas', { keyPath: 'id', autoIncrement: true });
       if (!db.objectStoreNames.contains('intentos')) db.createObjectStore('intentos', { keyPath: 'id', autoIncrement: true });
+      // v2: sesiones de entrenamiento hechas (plan, sesión, ejercicios completados)
+      if (!db.objectStoreNames.contains('entrenos')) db.createObjectStore('entrenos', { keyPath: 'id', autoIncrement: true });
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => mal(req.error);
@@ -71,6 +73,8 @@ export const AJUSTES_DEFECTO = {
   acento: 'azul',           // azul, verde, granate, naranja
   reducirAnimaciones: false,
   ultimaCopia: '',
+  plan: null,               // { id, inicio: 'AAAA-MM-DD', dias: [1,3,5] } plan físico activo
+  asistente: null,          // última configuración del asistente de estudio
 };
 
 export async function leerAjustes() {

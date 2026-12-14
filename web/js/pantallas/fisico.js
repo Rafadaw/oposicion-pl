@@ -4,13 +4,22 @@ import { esc, estado, minimaDe, hoyISO, fechaCorta, abrirDialogo, avisar, confir
 import { PRUEBAS, pruebaPorId, parsearMarca, formatearMarca, estadoMarca, mejorDe } from '../pruebas.js';
 import { resumenPruebas, marcasDe } from '../datos.js';
 import { etiquetaSema } from './hoy.js';
+import { sesionDeHoy, semanaActual } from './entreno.js';
 
 export async function lista(main) {
   const a = estado.ajustes;
   const resumen = await resumenPruebas();
+  const hoySes = await sesionDeHoy();
   main.innerHTML = `
     <div class="fila entre"><h1>Pruebas físicas</h1><button class="btn principal" id="reg">+ Registrar marca</button></div>
     <p class="sub">Marcas mínimas de agente para ${a.sexo === 'H' ? 'hombres' : 'mujeres'} (Decreto 179/2021, anexo V). Hay que ser apto en las cuatro.</p>
+    <section class="tarjeta">
+      <div class="fila entre"><h2 style="margin:0">Plan de entrenamiento</h2>
+        <span class="fila"><a class="btn chico" href="#ejercicios">Ejercicios</a><button class="btn chico" id="importar">Importar del reloj</button></span></div>
+      ${a.plan ? `<p>Semana ${semanaActual(a.plan)}. ${hoySes ? `Hoy toca: <strong>${esc(hoySes.nombre)}</strong>${hoySes.hecha ? ' ✓ hecha' : ''}` : 'Hoy no hay sesión.'}</p>
+        <div class="fila">${hoySes && !hoySes.hecha ? `<a class="btn principal" href="#sesion/${hoySes.semana}/${hoySes.id}">Ver la sesión de hoy</a>` : ''}<a class="btn" href="#plan">Ver el plan</a></div>`
+        : `<p class="peq">Elige un plan semanal y la app te guía en cada sesión: series, descansos con cuenta atrás y tests.</p><a class="btn principal" href="#plan">Elegir plan</a>`}
+    </section>
     <div class="rejilla">${resumen.map(r => {
       const min = minimaDe(r.prueba.id), v = r.ultima?.valor;
       const est = estadoMarca(r.prueba, v, min, a.margenSemaforo);
@@ -23,6 +32,7 @@ export async function lista(main) {
       </a>`;
     }).join('')}</div>`;
   main.querySelector('#reg').onclick = async () => { if (await registrarMarca()) lista(main); };
+  main.querySelector('#importar').onclick = () => { location.hash = '#importar'; };
 }
 
 export async function detalle(main, [id]) {

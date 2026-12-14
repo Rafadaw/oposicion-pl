@@ -6,6 +6,7 @@ import { resumenPruebas } from '../datos.js';
 import { TEMAS } from '../temario.js';
 import { registrarMarca } from './fisico.js';
 import { alternarBloque } from './calendario.js';
+import { sesionDeHoy } from './entreno.js';
 
 export async function pantalla(main) {
   const a = estado.ajustes;
@@ -16,6 +17,7 @@ export async function pantalla(main) {
   const intentos = (await db.todos('intentos')).sort((x, y) => y.id - x.id);
   const ultimo = intentos[0];
   const nPreg = (await db.todos('preguntas')).length;
+  const ses = await sesionDeHoy();
 
   const filasPruebas = resumen.map(r => {
     const min = minimaDe(r.prueba.id);
@@ -46,6 +48,8 @@ export async function pantalla(main) {
       </section>
       <section class="tarjeta">
         <div class="fila entre"><h2 style="margin:0">Estudio de hoy</h2><a class="btn chico" href="#calendario">Calendario</a></div>
+        ${ses ? `<div class="bloque f ${ses.hecha ? 'hecho' : ''}"><span class="sema ${ses.hecha ? 'good' : 'none'}" role="img" aria-label="${ses.hecha ? 'hecha' : 'pendiente'}"></span>
+          <span class="txt espacio">Entreno · <a href="#sesion/${ses.semana}/${ses.id}">${esc(ses.nombre)}</a></span></div>` : ''}
         ${filasEstudio}
       </section>
       <section class="tarjeta">

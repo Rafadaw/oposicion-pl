@@ -1,11 +1,12 @@
 // Service worker: guarda la app para que funcione sin conexión.
 // Al cambiar cualquier archivo, sube VERSION para que los dispositivos descarguen la nueva.
-const VERSION = 'v1-2026-12-14';
+const VERSION = 'v2-2026-12-14';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/util.js', 'js/datos.js', 'js/temario.js', 'js/pruebas.js', 'js/preguntas.js',
   'js/pantallas/hoy.js', 'js/pantallas/fisico.js', 'js/pantallas/teoria.js', 'js/pantallas/calendario.js',
-  'js/pantallas/tests.js', 'js/pantallas/ajustes.js',
+  'js/pantallas/tests.js', 'js/pantallas/ajustes.js', 'js/pantallas/entreno.js', 'js/pantallas/asistente.js',
+  'js/pantallas/estadisticas.js', 'js/pantallas/importar.js', 'js/ejercicios.js', 'js/reloj.js',
   'icons/icon.svg', 'ejemplos/preguntas-ejemplo.csv', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
 ];
 
@@ -14,7 +15,23 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'compartido').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// «Compartir con → Oposición PL» (Android): guarda el archivo y abre la pantalla de importar
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method === 'POST' && url.pathname.endsWith('/compartir')) {
+    e.respondWith((async () => {
+      const datos = await e.request.formData();
+      const f = datos.get('archivo');
+      if (f && f.size) {
+        const c = await caches.open('compartido');
+        await c.put('archivo', new Response(f, { headers: { 'X-Nombre': encodeURIComponent(f.name || 'entreno.fit') } }));
+      }
+      return Response.redirect('./#importar/compartido', 303);
+    })());
+  }
 });
 
 // Primero la red (para recibir cambios), y si no hay conexión, lo guardado.

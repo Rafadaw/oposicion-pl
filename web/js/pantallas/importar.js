@@ -1,0 +1,86 @@
+// Importar un entreno del reloj (Huawei → Strava → archivo) y proponer marcas
+import { db } from '../db.js';
+import { esc, aISO, hoyISO, fechaCorta, avisar, minimaDe, estado } from '../util.js';
+import { pruebaPorId, formatearMarca, estadoMarca } from '../pruebas.js';
+import { leerArchivo, detectar } from '../reloj.js';
+
+const DEPORTE = { carrera: 'Carrera', natacion: 'Natación', otro: 'Actividad' };
+
+export async function pantalla(main, params) {
+  main.innerHTML = `
+    <p><a href="#fisico">‹ Pruebas físicas</a></p>
+    <h1>Importar del reloj</h1>
+    <p class="sub">Carga el archivo de un entreno y la app busca tus 1.000 m o tus 50 m de piscina. No se guarda nada sin que lo confirmes.</p>
+    <section class="tarjeta">
+      <button class="btn principal" id="elegir">Elegir archivo (.fit, .tcx o .gpx)</button>
+      <input type="file" id="archivo" accept=".fit,.tcx,.gpx,.gz,application/octet-stream,application/gpx+xml,application/vnd.garmin.tcx+xml" class="oculto">
+      <div id="resultado" aria-live="polite"></div>
+    </section>
+    <section class="tarjeta">
+      <h2 style="margin-top:0">Cómo sacar el archivo del reloj</h2>
+      <ol>
+        <li>Una sola vez: en <strong>Huawei Salud</strong> → Yo → Gestión de la privacidad → Uso compartido y autorización de datos → <strong>Strava</strong>. Solo se pasan los entrenos nuevos.</li>
+        <li>Entrena con el reloj: para el 1.000 m usa «Carrera» (mejor si marcas la vuelta al pasar los 1.000 m); para la piscina, «Natación en piscina» con la longitud bien puesta.</li>
+        <li>En <strong>strava.com</strong> (en el navegador; la app de Strava no deja descargar): abre la actividad → menú «…» → <strong>Exportar original</strong> (o «Exportar GPX»).</li>
+        <li>Carga aquí el archivo descargado. En el móvil con la app instalada también puedes usar <strong>Compartir → Oposición PL</strong> desde la carpeta de descargas.</li>
+      </ol>
+      <p class="peq">El 60 m y el balón medicinal no se pueden medir con el reloj: regístralos a mano. El GPS puede fallar unos segundos en tramos cortos; la vuelta marcada a mano en el reloj es más fiable.</p>
+    </section>`;
+  const inp = main.querySelector('#archivo');
+  main.querySelector('#elegir').onclick = () => inp.click();
+  inp.onchange = () => inp.files[0] && procesar(main, inp.files[0]);
+
+  if (params[0] === 'compartido') {
+    const c = await caches.open('compartido');
+    const r = await c.match('archivo');
+    if (r) {
+      const nombre = decodeURIComponent(r.headers.get('X-Nombre') || 'entreno.fit');
+      const f = new File([await r.blob()], nombre);
+      await c.delete('archivo');
+      procesar(main, f);
+    }
+  }
+}
+
+async function procesar(main, archivo) {
+  const res = main.querySelector('#resultado');
+  res.innerHTML = '<p>Leyendo…</p>';
+  let act, det;
+  try { act = await leerArchivo(archivo); det = detectar(act); }
+  catch (e) { res.innerHTML = `<div class="aviso-caja mal">No se ha podido leer «${esc(archivo.name)}»: ${esc(e.message)}</div>`; return; }
+
+  const fecha = act.inicio && !isNaN(act.inicio) ? aISO(act.inicio) : hoyISO();
+  const dur = Math.round(det.duracion);
+  const grupos = new Map();
+  det.propuestas.forEach((p, i) => { if (!grupos.has(p.prueba)) grupos.set(p.prueba, []); grupos.get(p.prueba).push({ ...p, i }); });
+
+  res.innerHTML = `
+    <h2>${DEPORTE[act.deporte]} del ${fechaCorta(fecha)}</h2>
+    <p class="peq">${esc(archivo.name)} · ${act.formato} · ${(det.distancia / 1000).toFixed(2).replace('.', ',')} km · ${Math.floor(dur / 60)} min ${dur % 60} s
+      ${act.vueltas.length ? ` · ${act.vueltas.length} vueltas` : ''}${act.largos.length ? ` · ${act.largos.filter(l => l.activo !== false).length} largos de ${act.piscina} m` : ''}</p>
+    ${!det.propuestas.length ? `<div class="aviso-caja">No encuentro un tramo de 1.000 m ni 50 m de piscina en este entreno.${act.deporte === 'natacion' && !act.largos.length ? ' En natación hace falta el archivo original (.fit) con los largos.' : ''}</div>` : `
+      <p>Marcas encontradas: elige cuál guardar de cada prueba.</p>
+      ${[...grupos].map(([id, ops]) => {
+        const p = pruebaPorId(id), min = minimaDe(id);
+        return `<fieldset style="border:var(--grosor) solid var(--borde);border-radius:var(--radio);margin:.6rem 0;padding:.6rem .8rem">
+          <legend><strong>${esc(p.nombre)}</strong> · mínima ${formatearMarca(p, min)}</legend>
+          ${ops.map((o, k) => `<label class="fila" style="margin:.4rem 0;flex-wrap:nowrap;align-items:flex-start"><input type="radio" name="p-${id}" value="${o.i}" ${k === 0 ? 'checked' : ''}>
+            <span><span class="sema ${estadoMarca(p, o.valor, min, estado.ajustes.margenSemaforo)}" aria-hidden="true" style="width:1.1rem;height:1.1rem;font-size:.7rem"></span> <strong>${formatearMarca(p, o.valor)}</strong><br><span class="peq">${esc(o.como)}</span></span></label>`).join('')}
+          <label class="fila" style="margin:.4rem 0"><input type="radio" name="p-${id}" value="no"> <span>No guardar</span></label>
+        </fieldset>`;
+      }).join('')}
+      <button class="btn principal" id="guardar">Guardar marcas</button>`}`;
+
+  res.querySelector('#guardar')?.addEventListener('click', async () => {
+    let n = 0;
+    for (const id of grupos.keys()) {
+      const v = res.querySelector(`[name="p-${id}"]:checked`)?.value;
+      if (!v || v === 'no') continue;
+      const o = det.propuestas[Number(v)];
+      await db.guardar('marcas', { prueba: id, fecha, valor: o.valor, tipo: 'entreno', nota: `Importado del reloj (${act.formato})${o.fiable ? '' : ', tramo GPS'}` });
+      n++;
+    }
+    avisar(n ? `${n} marca${n > 1 ? 's' : ''} guardada${n > 1 ? 's' : ''}` : 'No se ha guardado nada');
+    if (n) location.hash = '#fisico';
+  });
+}

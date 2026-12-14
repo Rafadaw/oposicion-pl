@@ -94,18 +94,30 @@ export function aCSV(preguntas) {
     [p.tema, p.enunciado, ...p.opciones, 'abcd'[p.correcta], p.explicacion || '', p.fuente || ''].map(q).join(';'))].join('\r\n');
 }
 
-// Elige preguntas para un test. Formato examen: 50 repartidas por grupos en proporción a sus temas.
-export function elegir(banco, { temas, numero, formatoExamen }) {
-  if (formatoExamen) {
-    const sel = [];
-    const cupos = GRUPOS.map(g => ({ g, cupo: (g.hasta - g.desde + 1) / 40 * 50 }));
-    // reparto entero por el método del mayor resto
-    cupos.forEach(c => { c.n = Math.floor(c.cupo); c.resto = c.cupo - c.n; });
-    let falta = 50 - cupos.reduce((s, c) => s + c.n, 0);
-    [...cupos].sort((a, b) => b.resto - a.resto).slice(0, falta).forEach(c => c.n++);
-    for (const c of cupos) sel.push(...barajar(banco.filter(p => p.tema >= c.g.desde && p.tema <= c.g.hasta)).slice(0, c.n));
-    return barajar(sel);
-  }
+// Reparto de N preguntas entre los 7 grupos en proporción a su número de temas (método del mayor resto)
+export function cuposPorGrupo(total) {
+  const cupos = GRUPOS.map(g => ({ g, cupo: (g.hasta - g.desde + 1) / 40 * total }));
+  cupos.forEach(c => { c.n = Math.floor(c.cupo); c.resto = c.cupo - c.n; });
+  const falta = total - cupos.reduce((s, c) => s + c.n, 0);
+  [...cupos].sort((a, b) => b.resto - a.resto).slice(0, falta).forEach(c => c.n++);
+  return cupos;
+}
+export const RESERVA = 10;   // preguntas de reserva del examen (bases BOP 204/2026)
+
+// Simulacro oficial: 50 preguntas + 10 de reserva, todas repartidas por grupos
+export function elegirSimulacro(banco) {
+  const principales = [], reserva = [];
+  const c50 = cuposPorGrupo(50), c10 = cuposPorGrupo(RESERVA);
+  c50.forEach((c, i) => {
+    const del = barajar(banco.filter(p => p.tema >= c.g.desde && p.tema <= c.g.hasta));
+    principales.push(...del.slice(0, c.n));
+    reserva.push(...del.slice(c.n, c.n + c10[i].n));
+  });
+  return { principales: barajar(principales), reserva: barajar(reserva), faltan: c50.map((c, i) => ({ g: c.g, necesita: c.n + c10[i].n, hay: banco.filter(p => p.tema >= c.g.desde && p.tema <= c.g.hasta).length })).filter(x => x.hay < x.necesita) };
+}
+
+// Elige preguntas para un test a medida
+export function elegir(banco, { temas, numero }) {
   const pool = temas?.length ? banco.filter(p => temas.includes(p.tema)) : banco;
   return barajar(pool).slice(0, numero);
 }

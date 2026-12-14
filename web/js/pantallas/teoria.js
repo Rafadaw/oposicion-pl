@@ -19,7 +19,7 @@ export async function temario(main, params) {
   const dominados = temas.filter(t => t.estado === 'dominado').length;
   main.innerHTML = `
     <div class="fila entre"><h1>Teoría</h1>
-      <div class="fila"><a class="btn" href="#banco">Banco de preguntas</a><a class="btn principal" href="#test">Hacer un test</a></div></div>
+      <div class="fila"><a class="btn" href="#estadisticas">Estadísticas</a><a class="btn" href="#banco">Banco de preguntas</a><a class="btn principal" href="#test">Hacer un test</a></div></div>
     <p class="sub">${dominados} de 40 temas dominados · temario oficial de agente (Decreto 179/2021, anexo III)</p>
     <div class="${ancho ? 'dos-col' : ''}">
       <div class="col-lista">

@@ -32,7 +32,7 @@ export async function pantalla(main) {
   const hechos = delMes.filter(b => b.hecho).length;
 
   main.innerHTML = `
-    <div class="fila entre"><h1>Calendario</h1><button class="btn principal" id="nuevo">+ Añadir bloque</button></div>
+    <div class="fila entre"><h1>Calendario</h1><div class="fila"><a class="btn" href="#asistente">Asistente de estudio</a><button class="btn principal" id="nuevo">+ Añadir bloque</button></div></div>
     <p class="sub">${delMes.length} bloques este mes · ${hechos} hechos · ${Math.round(minutosMes / 60 * 10) / 10} h planificadas</p>
     <div class="dos-col">
       <section class="tarjeta col-lista">

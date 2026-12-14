@@ -35,7 +35,7 @@ export const preguntasEsperadas = g => ((g.hasta - g.desde + 1) / 40 * 50);
 
 function statsPorTema(intentos) {
   const m = new Map();
-  for (const it of intentos) for (const r of it.respuestas || []) {
+  for (const it of intentos) for (const r of [...(it.respuestas || []), ...(it.respuestasReserva || [])]) {
     const s = m.get(r.tema) || { aciertos: 0, total: 0 };
     s.total++; if (r.ok) s.aciertos++;
     m.set(r.tema, s);

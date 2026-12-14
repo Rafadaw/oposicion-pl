@@ -2,7 +2,7 @@
 import { db } from '../db.js';
 import { esc, avisar, abrirDialogo, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta } from '../util.js';
 import { TEMAS, GRUPOS } from '../temario.js';
-import { ORIGENES, SEG_POR_PREGUNTA, filasDesdeTexto, validar, importar, aCSV, elegir, corregir, INSTRUCCIONES_IA } from '../preguntas.js';
+import { ORIGENES, SEG_POR_PREGUNTA, filasDesdeTexto, validar, importar, aCSV, elegir, elegirSimulacro, corregir, INSTRUCCIONES_IA, RESERVA } from '../preguntas.js';
 
 // ======================= Banco de preguntas =======================
 const banco_ = { pestana: 'ia', tema: '', texto: '', soloPend: false };
@@ -137,18 +137,18 @@ export async function preparar(main, params) {
   const pintar = () => {
     const pool = todas.filter(p => (prep.origen === 'todas' || p.origen === prep.origen) && (!prep.soloRevisadas || p.revisada));
     const disp = prep.temas.size ? pool.filter(p => prep.temas.has(p.tema)).length : pool.length;
-    const porGrupo = GRUPOS.map(g => ({ g, n: pool.filter(p => p.tema >= g.desde && p.tema <= g.hasta).length, cupo: Math.round((g.hasta - g.desde + 1) / 40 * 50) }));
-    const examenPosible = porGrupo.every(x => x.n >= x.cupo);
+    const sim = elegirSimulacro(pool);
+    const examenPosible = !sim.faltan.length;
     main.innerHTML = `
       <p><a href="#teoria">‹ Teoría</a></p>
-      <h1>Hacer un test</h1>
+      <div class="fila entre"><h1>Hacer un test</h1><a class="btn" href="#estadisticas">Estadísticas</a></div>
       <p class="sub">Corrección como en el examen: cada acierto suma, cada error resta 1/3 y en blanco no resta. Nota sobre 50; se aprueba con 25.</p>
       ${!todas.length ? `<div class="aviso-caja">Aún no hay preguntas. <a href="#banco">Carga preguntas en el banco</a>.</div>` : ''}
       <section class="tarjeta">
-        <h2 style="margin-top:0">Formato examen</h2>
-        <p>50 preguntas repartidas por grupos como en el examen real, 60 minutos.</p>
-        ${examenPosible ? '' : `<p class="peq">Faltan preguntas en: ${porGrupo.filter(x => x.n < x.cupo).map(x => `grupo ${x.g.id} (${x.n}/${x.cupo})`).join(', ')}.</p>`}
-        <button class="btn principal" id="formato" ${examenPosible ? '' : 'disabled'}>Empezar formato examen</button>
+        <h2 style="margin-top:0">Simulacro oficial</h2>
+        <p>Como el examen: 50 preguntas repartidas por grupos más ${RESERVA} de reserva, que también puedes contestar, en 60 minutos. La nota sale de las 50; la reserva solo cuenta si el tribunal anula alguna.</p>
+        ${examenPosible ? '' : `<p class="peq">Faltan preguntas en: ${sim.faltan.map(x => `grupo ${x.g.id} (${x.hay}/${x.necesita})`).join(', ')}.</p>`}
+        <button class="btn principal" id="formato" ${examenPosible ? '' : 'disabled'}>Empezar simulacro</button>
       </section>
       <section class="tarjeta">
         <h2 style="margin-top:0">Test a medida</h2>
@@ -184,7 +184,10 @@ export async function preparar(main, params) {
     main.querySelector('#rev').onchange = e => { prep.soloRevisadas = e.target.checked; pintar(); };
     main.querySelector('#empezar').onclick = () => empezar({ preguntas: elegir(pool, { temas: [...prep.temas], numero: prep.numero }),
       modo: prep.temas.size === 1 ? `Tema ${[...prep.temas][0]}` : 'Test a medida', tiempo: prep.tiempo });
-    main.querySelector('#formato').onclick = () => empezar({ preguntas: elegir(pool, { formatoExamen: true }), modo: 'Formato examen', tiempo: true });
+    main.querySelector('#formato').onclick = () => {
+      const x = elegirSimulacro(pool);
+      empezar({ preguntas: [...x.principales, ...x.reserva], nReserva: x.reserva.length, modo: 'Simulacro oficial', tiempo: true, limite: 3600 });
+    };
   };
   pintar();
 }
@@ -200,10 +203,10 @@ export function salirPermitido() {
 }
 function terminarSinGuardar() { ex = null; clearInterval(reloj); document.removeEventListener('keydown', teclas); }
 
-function empezar({ preguntas, modo, tiempo }) {
+function empezar({ preguntas, modo, tiempo, nReserva = 0, limite = null }) {
   if (!preguntas.length) { avisar('No hay preguntas para esa selección'); return; }
-  ex = { preguntas, respuestas: Array(preguntas.length).fill(null), dudas: new Set(), actual: 0, inicio: Date.now(), modo, tiempo,
-    limite: tiempo ? preguntas.length * SEG_POR_PREGUNTA : null };
+  ex = { preguntas, respuestas: Array(preguntas.length).fill(null), dudas: new Set(), actual: 0, inicio: Date.now(), modo, tiempo, nReserva,
+    limite: tiempo ? (limite || preguntas.length * SEG_POR_PREGUNTA) : null };
   location.hash = '#examen';
 }
 
@@ -230,15 +233,17 @@ function pintarPregunta(main = document.getElementById('contenido')) {
   const i = ex.actual, p = ex.preguntas[i], r = ex.respuestas[i];
   const respondidas = ex.respuestas.filter(x => x != null).length;
   const t = TEMAS.find(x => x.n === p.tema);
+  const nPrin = ex.preguntas.length - ex.nReserva, esReserva = i >= nPrin;
   main.innerHTML = `
     <div class="fila entre">
       <button class="btn chico" id="salir">✕ Salir</button>
-      <strong>${esc(ex.modo)} · ${i + 1}/${ex.preguntas.length}</strong>
+      <strong>${esc(ex.modo)} · ${esReserva ? `Reserva ${i - nPrin + 1}/${ex.nReserva}` : `${i + 1}/${nPrin}`}</strong>
       <span class="reloj" id="reloj" aria-label="Tiempo">${ex.limite ? '' : '0:00'}</span>
     </div>
     <div class="barra" style="margin:.6rem 0"><i style="width:${respondidas / ex.preguntas.length * 100}%"></i></div>
     <section class="tarjeta">
-      <p class="peq">Tema ${p.tema} · ${esc(t?.corto || '')}${p.origen === 'ia' && !p.revisada ? ' · generada con IA sin revisar' : ''}</p>
+      ${esReserva && i === nPrin ? '<div class="aviso-caja">Empiezan las preguntas de reserva: no cuentan en la nota salvo que se anule alguna de las 50.</div>' : ''}
+      <p class="peq">${esReserva ? '<strong>Reserva</strong> · ' : ''}Tema ${p.tema} · ${esc(t?.corto || '')}${p.origen === 'ia' && !p.revisada ? ' · generada con IA sin revisar' : ''}</p>
       <h2 style="margin:.3rem 0 .8rem;font-size:1.15rem">${esc(p.enunciado)}</h2>
       ${p.opciones.map((o, j) => `<button class="opcion" data-op="${j}" aria-pressed="${r === j}"><b>${'ABCD'[j]}</b><span>${esc(o)}</span></button>`).join('')}
       <div class="fila entre" style="margin-top:.6rem">
@@ -251,7 +256,7 @@ function pintarPregunta(main = document.getElementById('contenido')) {
       ${i < ex.preguntas.length - 1 ? '<button class="btn principal" id="sig">Siguiente ›</button>' : '<button class="btn principal" id="fin">Entregar</button>'}
     </div>
     <details class="tarjeta" style="margin-top:.9rem"><summary style="cursor:pointer">Todas las preguntas (${respondidas} respondidas, ${ex.dudas.size} dudas)</summary>
-      <div class="mapa" style="margin-top:.6rem">${ex.preguntas.map((_, j) => `<button data-ir="${j}" class="${ex.respuestas[j] != null ? 'r' : ''} ${ex.dudas.has(j) ? 'd' : ''} ${j === i ? 'act' : ''}" aria-label="Pregunta ${j + 1}">${j + 1}</button>`).join('')}</div>
+      <div class="mapa" style="margin-top:.6rem">${ex.preguntas.map((_, j) => `<button data-ir="${j}" class="${ex.respuestas[j] != null ? 'r' : ''} ${ex.dudas.has(j) ? 'd' : ''} ${j === i ? 'act' : ''}" aria-label="${j >= nPrin ? `Reserva ${j - nPrin + 1}` : `Pregunta ${j + 1}`}">${j >= nPrin ? `R${j - nPrin + 1}` : j + 1}</button>`).join('')}</div>
       <button class="btn" id="fin2" style="margin-top:.6rem">Entregar ya</button>
     </details>
     <p class="peq">Teclado: 1–4 o A–D para responder, Intro para seguir, ← → para moverte, M para marcar duda.</p>`;
@@ -298,9 +303,16 @@ async function entregar() {
   if (!ex) return;
   clearInterval(reloj);
   document.removeEventListener('keydown', teclas);
-  const c = corregir(ex.preguntas, ex.respuestas);
-  const id = await db.guardar('intentos', { fecha: hoyISO(), modo: ex.modo, n: ex.preguntas.length, duracion: Math.round((Date.now() - ex.inicio) / 1000),
-    dudas: [...ex.dudas], ...c });
+  const nPrin = ex.preguntas.length - ex.nReserva;
+  const c = corregir(ex.preguntas.slice(0, nPrin), ex.respuestas.slice(0, nPrin));
+  const extra = {};
+  if (ex.nReserva) {
+    const r = corregir(ex.preguntas.slice(nPrin), ex.respuestas.slice(nPrin));
+    extra.reserva = { aciertos: r.aciertos, errores: r.errores, blanco: r.blanco, n: ex.nReserva };
+    extra.respuestasReserva = r.respuestas;
+  }
+  const id = await db.guardar('intentos', { fecha: hoyISO(), modo: ex.modo, n: nPrin, duracion: Math.round((Date.now() - ex.inicio) / 1000),
+    dudas: [...ex.dudas].filter(i => i < nPrin), ...c, ...extra });
   ex = null;
   location.hash = `#resultado/${id}`;
 }
@@ -314,7 +326,7 @@ export async function resultado(main, [id]) {
   const porTema = new Map();
   it.respuestas.forEach(r => { const s = porTema.get(r.tema) || { ok: 0, n: 0 }; s.n++; if (r.ok) s.ok++; porTema.set(r.tema, s); });
   const filtroR = main.dataset.filtro || 'falladas';
-  const lista = it.respuestas.map((r, i) => ({ r, i, p: banco.get(r.pid) })).filter(x => x.p && (filtroR === 'todas' || (filtroR === 'falladas' ? !x.r.ok && !x.r.blanco : filtroR === 'blanco' ? x.r.blanco : (it.dudas || []).includes(x.i))));
+  const lista = [...it.respuestas, ...(it.respuestasReserva || [])].map((r, i) => ({ r, i, p: banco.get(r.pid) })).filter(x => x.p && (filtroR === 'todas' || (filtroR === 'falladas' ? !x.r.ok && !x.r.blanco : filtroR === 'blanco' ? x.r.blanco : (it.dudas || []).includes(x.i))));
   const mm = s => `${Math.floor(s / 60)} min ${s % 60} s`;
 
   main.innerHTML = `
@@ -330,6 +342,7 @@ export async function resultado(main, [id]) {
         <tr><td>Aciertos</td><td><strong>${it.aciertos}</strong></td><td class="peq">+${it.aciertos}</td></tr>
         <tr><td>Errores</td><td><strong>${it.errores}</strong></td><td class="peq">−${(it.errores / 3).toFixed(2).replace('.', ',')}</td></tr>
         <tr><td>En blanco</td><td><strong>${it.blanco}</strong></td><td class="peq">0</td></tr>
+        ${it.reserva ? `<tr><td>Reserva (no cuenta)</td><td><strong>${it.reserva.aciertos}</strong> aciertos de ${it.reserva.n}</td><td class="peq">${it.reserva.errores} errores, ${it.reserva.blanco} en blanco</td></tr>` : ''}
         <tr><td>Neta</td><td><strong>${it.neta.toFixed(2).replace('.', ',')}</strong> de ${it.n}</td><td class="peq">× 50 / ${it.n}</td></tr>
       </tbody></table>
       ${it.errores ? `<p class="peq">Sin penalización habrías sacado ${(it.aciertos / it.n * 50).toFixed(2).replace('.', ',')}. Si dudas entre más de dos opciones, déjala en blanco.</p>` : ''}
@@ -345,7 +358,7 @@ export async function resultado(main, [id]) {
       <div class="fila entre"><h2 style="margin:0">Repasar</h2>
         <div class="chips">${[['falladas', 'Falladas'], ['blanco', 'En blanco'], ['dudas', 'Dudas'], ['todas', 'Todas']].map(([k, v]) => `<button class="chip" data-fr="${k}" aria-pressed="${filtroR === k}">${v}</button>`).join('')}</div></div>
       ${lista.map(({ r, i, p }) => `<div style="margin:1rem 0;border-top:var(--grosor) solid var(--borde);padding-top:.7rem">
-        <p class="peq">${i + 1} · Tema ${p.tema}</p><p><strong>${esc(p.enunciado)}</strong></p>
+        <p class="peq">${i >= it.n ? `Reserva ${i - it.n + 1}` : i + 1} · Tema ${p.tema}</p><p><strong>${esc(p.enunciado)}</strong></p>
         ${p.opciones.map((o, j) => `<div class="opcion ${j === p.correcta ? 'ok' : j === r.elegida ? 'ko' : ''}" style="cursor:default"><b>${'ABCD'[j]}</b><span>${esc(o)}${j === p.correcta ? ' <strong>✓ correcta</strong>' : j === r.elegida ? ' <strong>✕ tu respuesta</strong>' : ''}</span></div>`).join('')}
         ${p.explicacion ? `<p class="peq">${esc(p.explicacion)}</p>` : ''}${p.fuente ? `<p class="peq">Fuente: ${esc(p.fuente)}</p>` : ''}
       </div>`).join('') || '<p class="vacio">Nada que mostrar con este filtro.</p>'}

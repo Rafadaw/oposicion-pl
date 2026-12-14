@@ -7,6 +7,8 @@ import * as calendario from './pantallas/calendario.js';
 import * as tests from './pantallas/tests.js';
 import * as ajustes from './pantallas/ajustes.js';
 import * as entreno from './pantallas/entreno.js';
+import * as asistente from './pantallas/asistente.js';
+import * as estadisticas from './pantallas/estadisticas.js';
 
 const RUTAS = {
   hoy: [hoy.pantalla, 'hoy'],
@@ -19,10 +21,12 @@ const RUTAS = {
   teoria: [teoria.temario, 'teoria'],
   tema: [teoria.temario, 'teoria'],
   calendario: [calendario.pantalla, 'calendario'],
+  asistente: [asistente.pantalla, 'calendario'],
   banco: [tests.banco, 'teoria'],
   test: [tests.preparar, 'teoria'],
   examen: [tests.examen, 'teoria'],
   resultado: [tests.resultado, 'teoria'],
+  estadisticas: [estadisticas.pantalla, 'teoria'],
   ajustes: [ajustes.pantalla, 'ajustes'],
   bienvenida: [ajustes.bienvenida, ''],
 };

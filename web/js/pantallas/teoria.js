@@ -4,6 +4,7 @@ import { esc, avisar, abrirDialogo, fechaCorta, hoyISO } from '../util.js';
 import { GRUPOS } from '../temario.js';
 import { temasConDatos, guardarTema, ESTADOS_TEMA, nombreEstado, preguntasEsperadas, grupoDeTema } from '../datos.js';
 import { nuevoBloque } from './calendario.js';
+import { markdownAHtml } from '../markdown.js';
 
 const filtro = { estado: 'todos', texto: '', abiertos: new Set() };
 
@@ -89,6 +90,10 @@ async function detalleTema(cont, t, enPanel = false) {
         ${ESTADOS_TEMA.map(e => `<button class="chip" data-e="${e.id}" aria-pressed="${t.estado === e.id}">${e.nombre}</button>`).join('')}
       </div>
     </section>
+    <details class="tarjeta" id="temario-txt" ${localStorage.getItem('contenidoAbierto') === '0' ? '' : 'open'}>
+      <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Contenido del tema</h2></summary>
+      <div class="contenido-tema" id="contenido-tema"><p class="peq">Cargando…</p></div>
+    </details>
     <section class="tarjeta">
       <div class="fila entre"><h2 style="margin:0">Apuntes</h2><span class="peq" id="guardado"></span></div>
       <textarea id="apuntes" placeholder="Ideas clave, artículos, esquemas… Se guarda solo." aria-label="Apuntes del tema">${esc(t.apuntes)}</textarea>
@@ -108,6 +113,10 @@ async function detalleTema(cont, t, enPanel = false) {
       <p>${bloques.length ? `Próximo estudio: <strong>${fechaCorta(bloques[0].fecha)}</strong>` : 'Sin estudio programado.'}</p>
       <div class="fila"><a class="btn principal" href="#test/tema/${t.n}">Hacer test del tema</a><button class="btn" id="programar">Programar estudio</button></div>
     </section>`;
+
+  const det = cont.querySelector('#temario-txt');
+  det.ontoggle = () => localStorage.setItem('contenidoAbierto', det.open ? '1' : '0');
+  cargarContenido(cont.querySelector('#contenido-tema'), t.n);
 
   const guardar = async (msg) => { await guardarTema(t); if (msg) avisar(msg); };
   cont.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => {
@@ -138,4 +147,17 @@ async function detalleTema(cont, t, enPanel = false) {
     avisar('Enlace quitado', async () => { t.enlaces.splice(i, 0, quitado); await guardar(); detalleTema(cont, t, enPanel); });
   });
   cont.querySelector('#programar').onclick = async () => { if (await nuevoBloque({ tema: t.n })) detalleTema(cont, t, enPanel); };
+}
+
+// Texto de estudio del tema (contenido/tema-NN.md), redactado con la normativa vigente
+async function cargarContenido(caja, n) {
+  try {
+    const r = await fetch(`contenido/tema-${String(n).padStart(2, '0')}.md`);
+    if (!r.ok) throw new Error(r.status);
+    const md = await r.text();
+    const rev = md.match(/Revisado:\s*(\d{4}-\d{2}-\d{2})/);
+    caja.innerHTML = markdownAHtml(md) + `<p class="peq" style="margin-top:1rem">Resumen para estudiar${rev ? `, revisado el ${fechaCorta(rev[1])}` : ''} con los textos consolidados enlazados en «Fuentes». Ante cualquier duda manda la ley publicada en el BOE o el DOGV.</p>`;
+  } catch {
+    caja.innerHTML = '<p class="peq">El contenido de este tema todavía no está disponible.</p>';
+  }
 }

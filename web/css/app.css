@@ -245,3 +245,13 @@ dialog .dlg-cab h2 { margin: 0; }
 @media (min-width: 900px) { #aviso { bottom: 2rem; } }
 
 .oculto { display: none !important; }
+
+/* Contenido de estudio de los temas */
+.contenido-tema { line-height: 1.6; }
+.contenido-tema h3 { font-size: 1.12rem; margin: 1.4rem 0 .4rem; padding-top: .8rem; border-top: var(--grosor) solid var(--borde); }
+.contenido-tema h4 { font-size: 1rem; margin: 1rem 0 .3rem; }
+.contenido-tema ul, .contenido-tema ol { padding-left: 1.3rem; margin: .4rem 0; }
+.contenido-tema li { margin: .25rem 0; }
+.contenido-tema .tabla { margin: .5rem 0; }
+.contenido-tema a { word-break: break-word; }
+#temario-txt > summary { list-style-position: inside; }

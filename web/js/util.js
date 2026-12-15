@@ -66,7 +66,8 @@ export function abrirDialogo(titulo, cuerpo, alMontar) {
   return new Promise(ok => {
     const cerrar = valor => { dlg.close(); ok(valor); };
     dlg.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = () => cerrar(null));
-    dlg.onclose = () => ok(null);
+    // Si el diálogo ya se ha vuelto a abrir con otro contenido, el aviso de cierre es del anterior: se ignora
+    dlg.onclose = () => { if (!dlg.open) ok(null); };
     dlg.showModal();
     alMontar?.(dlg, cerrar);
   });

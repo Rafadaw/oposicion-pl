@@ -1,5 +1,6 @@
 // Biblioteca de ejercicios y planes semanales para las 4 pruebas físicas.
 // Orientativo: no sustituye a un entrenador. Ante dolor o lesión, para y consulta.
+import { estado } from './util.js';
 
 export const TIPOS_EJ = {
   calentamiento: 'Calentamiento', tecnica: 'Técnica', series: 'Series', fuerza: 'Fuerza',
@@ -81,14 +82,37 @@ export const EJERCICIOS = [
   { id: 'test-nado', nombre: 'Test de 50 m nado', tipo: 'test', pruebas: ['nado'], prueba: 'nado', desc: 'Como el examen, con gorro.', como: ['Calienta en el agua.', 'Nada 50 m a tope y apunta el tiempo.'] },
 ];
 
-export const ejercicioPorId = id => EJERCICIOS.find(e => e.id === id);
+// Ejercicios creados por el usuario (se guardan en los ajustes)
+export const ejerciciosPropios = () => estado.ajustes?.ejerciciosPropios || [];
+export const todosEjercicios = () => [...EJERCICIOS, ...ejerciciosPropios()];
+export const ejercicioPorId = id => EJERCICIOS.find(e => e.id === id) || ejerciciosPropios().find(e => e.id === id)
+  || { id, nombre: 'Ejercicio borrado', tipo: 'series', pruebas: [], desc: 'Este ejercicio ya no está en la biblioteca.', como: [], borrado: true };
+
+// Valores de partida al añadir un ejercicio a una sesión
+export function valoresIniciales(e) {
+  const m = e.medida;
+  if (m === 'dist') return { reps: 4, dist: 100, descanso: 90 };
+  if (m === 'tiempo') return { series: 3, seg: 30, descanso: 30 };
+  if (m === 'min') return { min: 20 };
+  if (m === 'reps') return { series: 3, reps: 10, descanso: 60 };
+  switch (e.tipo) {
+    case 'tecnica': return { reps: 4, descanso: 60 };
+    case 'series': return e.id === 'rodaje' ? { min: 20 } : { reps: 4, dist: e.pruebas.includes('p60') && !e.pruebas.includes('p1000') ? 60 : 200, descanso: 90 };
+    case 'piscina': return { reps: 4, dist: 25, descanso: 30 };
+    case 'fuerza': return { series: 3, reps: 10, descanso: 60 };
+    case 'core': return { series: 3, seg: 30, descanso: 30 };
+    default: return {};
+  }
+}
 
 // Elemento de sesión: { ej, series?, reps?, dist? (m), min?, seg?, descanso? (s), ritmo?: { prueba, dist, factor } , nota? }
 const E = (ej, extra = {}) => ({ ej, ...extra });
 
 // Progresión de 8 semanas; la 4 es de descarga y la 8 de test. Luego se repite.
+export const cargaDe = n => [1, 1.15, 1.3, 0.8, 1.2, 1.35, 1.5, 0.7][(n - 1) % 8];
+export const esSemanaTest = n => n % 8 === 0;
 function semana(n, dias) {
-  const carga = [1, 1.15, 1.3, 0.8, 1.2, 1.35, 1.5, 0.7][(n - 1) % 8];
+  const carga = cargaDe(n);
   const s = x => Math.max(1, Math.round(x * carga));
   const semanaTest = n % 8 === 0;
   const descarga = n % 8 === 4;

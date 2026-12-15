@@ -188,10 +188,10 @@ export async function registrarMarca(idPrueba, existente) {
       const anteriores = (await marcasDe(sel)).filter(m => m.id !== existente?.id).map(m => m.valor);
       const mejorAntes = mejorDe(p, anteriores);
       const reg = { ...(existente || {}), prueba: sel, fecha: el.querySelector('#f').value || hoyISO(), valor: v, tipo, nota: el.querySelector('#n').value.trim() };
-      await db.guardar('marcas', reg);
+      const idGuardado = await db.guardar('marcas', reg);
       const esMejor = mejorAntes == null || (p.tipo === 'tiempo' ? v < mejorAntes : v > mejorAntes);
       avisar(esMejor && anteriores.length ? `¡Mejor marca en ${p.corto}: ${formatearMarca(p, v)}!` : 'Marca guardada');
-      cerrar(true);
+      cerrar(idGuardado ?? true);   // devuelve el id de la marca (para enlazarla con el entreno)
     };
     el.querySelector('#borrar')?.addEventListener('click', async () => {
       const copia = { ...existente };

@@ -10,12 +10,15 @@ import * as entreno from './pantallas/entreno.js';
 import * as asistente from './pantallas/asistente.js';
 import * as estadisticas from './pantallas/estadisticas.js';
 import * as importar from './pantallas/importar.js';
+import * as historial from './pantallas/historial.js';
 
 const RUTAS = {
   hoy: [hoy.pantalla, 'hoy'],
   fisico: [fisico.lista, 'fisico'],
   prueba: [fisico.detalle, 'fisico'],
   plan: [entreno.pantallaPlan, 'fisico'],
+  personalizar: [entreno.pantallaPersonalizar, 'fisico'],
+  historial: [historial.pantalla, 'fisico'],
   importar: [importar.pantalla, 'fisico'],
   sesion: [entreno.pantallaSesion, 'fisico'],
   ejercicios: [entreno.pantallaEjercicios, 'fisico'],

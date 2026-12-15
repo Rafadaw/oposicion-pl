@@ -3,6 +3,7 @@ import { db } from '../db.js';
 import { esc, aISO, hoyISO, fechaCorta, avisar, minimaDe, estado } from '../util.js';
 import { pruebaPorId, formatearMarca, estadoMarca } from '../pruebas.js';
 import { leerArchivo, detectar } from '../reloj.js';
+import { selectorEnlace, sesionesParaEnlazar, aplicarEnlace } from './historial.js';
 
 const DEPORTE = { carrera: 'Carrera', natacion: 'Natación', otro: 'Actividad' };
 
@@ -54,10 +55,15 @@ async function procesar(main, archivo) {
   const grupos = new Map();
   det.propuestas.forEach((p, i) => { if (!grupos.has(p.prueba)) grupos.set(p.prueba, []); grupos.get(p.prueba).push({ ...p, i }); });
 
+  // ¿Ya se importó este mismo entreno?
+  const repetido = (await db.todos('entrenos')).find(e => e.origen === 'reloj' && e.fecha === fecha && Math.abs((e.distancia || 0) - Math.round(det.distancia)) < 5 && Math.abs((e.duracion || 0) - dur) < 5);
+  const prevista = sesionesParaEnlazar(fecha).prevista;
+
   res.innerHTML = `
     <h2>${DEPORTE[act.deporte]} del ${fechaCorta(fecha)}</h2>
     <p class="peq">${esc(archivo.name)} · ${act.formato} · ${(det.distancia / 1000).toFixed(2).replace('.', ',')} km · ${Math.floor(dur / 60)} min ${dur % 60} s
       ${act.vueltas.length ? ` · ${act.vueltas.length} vueltas` : ''}${act.largos.length ? ` · ${act.largos.filter(l => l.activo !== false).length} largos de ${act.piscina} m` : ''}</p>
+    ${repetido ? `<div class="aviso-caja">Este entreno ya está en tu historial («${esc(repetido.nombre)}»). Si lo guardas otra vez saldrá repetido; las marcas puedes guardarlas igualmente.</div>` : ''}
     ${!det.propuestas.length ? `<div class="aviso-caja">No encuentro un tramo de 1.000 m ni 50 m de piscina en este entreno.${act.deporte === 'natacion' && !act.largos.length ? ' En natación hace falta el archivo original (.fit) con los largos.' : ''}</div>` : `
       <p>Marcas encontradas: elige cuál guardar de cada prueba.</p>
       ${[...grupos].map(([id, ops]) => {
@@ -68,19 +74,38 @@ async function procesar(main, archivo) {
             <span><span class="sema ${estadoMarca(p, o.valor, min, estado.ajustes.margenSemaforo)}" aria-hidden="true" style="width:1.1rem;height:1.1rem;font-size:.7rem"></span> <strong>${formatearMarca(p, o.valor)}</strong><br><span class="peq">${esc(o.como)}</span></span></label>`).join('')}
           <label class="fila" style="margin:.4rem 0"><input type="radio" name="p-${id}" value="no"> <span>No guardar</span></label>
         </fieldset>`;
-      }).join('')}
-      <button class="btn principal" id="guardar">Guardar marcas</button>`}`;
+      }).join('')}`}
+    <fieldset style="border:var(--grosor) solid var(--borde);border-radius:var(--radio);margin:.6rem 0;padding:.6rem .8rem">
+      <legend><strong>Historial de entrenos</strong></legend>
+      <label class="fila" style="margin:.3rem 0;flex-wrap:nowrap"><input type="checkbox" id="al-historial" ${repetido ? '' : 'checked'}> <span>Guardar este entreno en el historial</span></label>
+      <label class="campo"><span>Sesión del plan</span><select id="enlace">${selectorEnlace(fecha, prevista?.valor || '')}</select></label>
+      ${prevista ? `<p class="peq">Ese día tocaba «${esc(prevista.nombre)}»: queda marcada como hecha. Cámbialo si no corresponde.</p>` : ''}
+    </fieldset>
+    <button class="btn principal" id="guardar">Guardar</button>`;
+  const sel = res.querySelector('#enlace');
+  if (sel.options.length === 1) sel.disabled = true;
 
-  res.querySelector('#guardar')?.addEventListener('click', async () => {
-    let n = 0;
+  res.querySelector('#guardar').addEventListener('click', async () => {
+    const ids = [];
     for (const id of grupos.keys()) {
       const v = res.querySelector(`[name="p-${id}"]:checked`)?.value;
       if (!v || v === 'no') continue;
       const o = det.propuestas[Number(v)];
-      await db.guardar('marcas', { prueba: id, fecha, valor: o.valor, tipo: 'entreno', nota: `Importado del reloj (${act.formato})${o.fiable ? '' : ', tramo GPS'}` });
-      n++;
+      ids.push(await db.guardar('marcas', { prueba: id, fecha, valor: o.valor, tipo: 'entreno', nota: `Importado del reloj (${act.formato})${o.fiable ? '' : ', tramo GPS'}` }));
     }
-    avisar(n ? `${n} marca${n > 1 ? 's' : ''} guardada${n > 1 ? 's' : ''}` : 'No se ha guardado nada');
-    if (n) location.hash = '#fisico';
+    const alHistorial = res.querySelector('#al-historial').checked;
+    if (alHistorial) {
+      const km = (det.distancia / 1000).toFixed(2).replace('.', ',');
+      const entreno = aplicarEnlace({
+        fecha, origen: 'reloj', deporte: act.deporte === 'natacion' ? 'natacion' : act.deporte === 'carrera' ? 'carrera' : 'otro',
+        nombre: `${DEPORTE[act.deporte]} ${km} km`, distancia: Math.round(det.distancia) || undefined, duracion: dur || undefined,
+        formato: act.formato, archivo: archivo.name, marcas: ids,
+      }, sel.disabled ? '' : sel.value);
+      entreno.nombre = `${DEPORTE[act.deporte]} ${km} km`;
+      await db.guardar('entrenos', entreno);
+    }
+    const partes = [ids.length ? `${ids.length} marca${ids.length > 1 ? 's' : ''}` : '', alHistorial ? 'el entreno' : ''].filter(Boolean);
+    avisar(partes.length ? `Guardado: ${partes.join(' y ')}` : 'No se ha guardado nada');
+    if (partes.length) location.hash = alHistorial ? '#historial' : '#fisico';
   });
 }

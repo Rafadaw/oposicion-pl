@@ -7,6 +7,7 @@ import { TEMAS } from '../temario.js';
 import { registrarMarca } from './fisico.js';
 import { alternarBloque } from './calendario.js';
 import { sesionDeHoy } from './entreno.js';
+import { resumenHoy, registrarMedida } from './salud.js';
 
 export async function pantalla(main) {
   const a = estado.ajustes;
@@ -18,6 +19,7 @@ export async function pantalla(main) {
   const ultimo = intentos[0];
   const nPreg = (await db.todos('preguntas')).length;
   const ses = await sesionDeHoy();
+  const sal = await resumenHoy();
 
   const filasPruebas = resumen.map(r => {
     const min = minimaDe(r.prueba.id);
@@ -53,6 +55,13 @@ export async function pantalla(main) {
         ${filasEstudio}
       </section>
       <section class="tarjeta">
+        <div class="fila entre"><h2 style="margin:0">Salud</h2><button class="btn chico suave" id="peso">+ Peso</button></div>
+        <p>Peso: <strong>${sal.ult ? String(Math.round(sal.ult.peso * 10) / 10).replace('.', ',') + ' kg' : '—'}</strong>${sal.ult ? ` <span class="peq">(${sal.ult.fecha === hoy ? 'hoy' : 'último'})</span>` : ''}</p>
+        <p>Comido hoy: <strong>${sal.kcal} kcal</strong>${sal.c ? ` de ${sal.c.objetivo}` : ''}</p>
+        ${sal.c ? `<div class="barra" aria-hidden="true"><i style="width:${Math.min(100, sal.kcal / sal.c.objetivo * 100)}%"></i></div>` : ''}
+        <a class="btn ancho" href="#dieta" style="margin-top:.6rem">Apuntar lo que como</a>
+      </section>
+      <section class="tarjeta">
         <h2>Tests</h2>
         ${ultimo ? `<p>Último test: <strong>${ultimo.nota50.toFixed(1).replace('.', ',')}</strong> sobre 50 ${ultimo.nota50 >= 25 ? '<span class="sema good" role="img" aria-label="aprobado"></span>' : '<span class="sema bad" role="img" aria-label="suspenso"></span>'}
           <br><span class="peq">${ultimo.aciertos} aciertos, ${ultimo.errores} errores, ${ultimo.blanco} en blanco · <a href="#resultado/${ultimo.id}">ver</a></span></p>` : '<p class="peq">Aún no has hecho ningún test.</p>'}
@@ -62,6 +71,7 @@ export async function pantalla(main) {
     </div>`;
 
   main.querySelector('#reg').onclick = async () => { if (await registrarMarca()) pantalla(main); };
+  main.querySelector('#peso').onclick = async () => { if (await registrarMedida()) pantalla(main); };
   main.querySelectorAll('[data-bloque]').forEach(c => c.onchange = async () => { await alternarBloque(Number(c.dataset.bloque)); pantalla(main); });
 }
 

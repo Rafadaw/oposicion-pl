@@ -1,7 +1,7 @@
 // Almacenamiento local en el navegador (IndexedDB). Nada sale del dispositivo.
 const NOMBRE = 'oposicion-pl';
-const VERSION = 3;
-export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'casos', 'practicas'];
+const VERSION = 4;
+export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'casos', 'practicas', 'medidas', 'comidas', 'alimentos'];
 
 let dbPromesa = null;
 
@@ -28,6 +28,9 @@ function abrir() {
       // v3: supuestos prácticos y ejercicios de valenciano importados, e intentos de ambos
       if (!db.objectStoreNames.contains('casos')) db.createObjectStore('casos', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('practicas')) db.createObjectStore('practicas', { keyPath: 'id', autoIncrement: true });
+      // v4: salud y dieta: pesos y medidas, lo que se come cada día y alimentos propios
+      for (const n of ['medidas', 'comidas', 'alimentos'])
+        if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'id', autoIncrement: true });
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => mal(req.error);
@@ -47,7 +50,7 @@ async function almacen(nombre, modo = 'readonly') {
 // Para sincronizar entre aparatos sin servidor, cada registro lleva:
 //  _uid: identificador único (el mismo en el PC y en el móvil), _mod: cuándo se cambió por última vez.
 // Las claves autonuméricas nuevas se generan grandes y al azar para no chocar entre aparatos.
-export const AUTONUM = ['marcas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'practicas'];
+export const AUTONUM = ['marcas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'practicas', 'medidas', 'comidas', 'alimentos'];
 export const nuevoUid = () => (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
 const nuevoId = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
 function sellar(nombre, obj) {
@@ -112,6 +115,7 @@ export const AJUSTES_DEFECTO = {
   ultimaCopia: '',
   plan: null,               // { id, inicio: 'AAAA-MM-DD', dias: [1,3,5] } plan físico activo
   asistente: null,          // última configuración del asistente de estudio
+  salud: null,              // { altura, nacimiento, actividad, pesoObjetivo, ritmo, atletico, kcalManual }
 };
 
 export async function leerAjustes() {

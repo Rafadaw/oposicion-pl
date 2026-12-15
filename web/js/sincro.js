@@ -17,10 +17,14 @@ const CLAVE_NATURAL = { ajustes: 'clave', temas: 'n', casos: 'id' };
 export const hayCarpetas = () => 'showDirectoryPicker' in window;
 
 // ---------- Datos del aparato (no se sincronizan): carpeta elegida y última sincronización ----------
-function dbLocal() {
+// v2: fotos de progreso (pesan mucho: se quedan en el aparato)
+export function dbLocal() {
   return new Promise((ok, mal) => {
-    const r = indexedDB.open('oposicion-pl-aparato', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    const r = indexedDB.open('oposicion-pl-aparato', 2);
+    r.onupgradeneeded = () => {
+      if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv');
+      if (!r.result.objectStoreNames.contains('fotos')) r.result.createObjectStore('fotos', { keyPath: 'id', autoIncrement: true });
+    };
     r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
   });
 }

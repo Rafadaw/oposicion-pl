@@ -14,6 +14,7 @@ import * as historial from './pantallas/historial.js';
 import * as pdf from './pantallas/pdf.js';
 import * as simfisico from './pantallas/simfisico.js';
 import * as practicos from './pantallas/practicos.js';
+import * as salud from './pantallas/salud.js';
 import { arrancarAutomatica } from './sincro.js';
 
 const RUTAS = {
@@ -43,6 +44,8 @@ const RUTAS = {
   valenciano: [practicos.listaValenciano, 'teoria'],
   practica: [practicos.hacer, 'teoria'],
   'practica-ver': [practicos.ver, 'teoria'],
+  salud: [salud.pantalla, 'salud'],
+  dieta: [salud.dieta, 'salud'],
   ajustes: [ajustes.pantalla, 'ajustes'],
   bienvenida: [ajustes.bienvenida, ''],
 };

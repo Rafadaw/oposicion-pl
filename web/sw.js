@@ -1,12 +1,12 @@
 // Service worker: guarda la app para que funcione sin conexión.
 // Al cambiar cualquier archivo, sube VERSION para que los dispositivos descarguen la nueva.
-const VERSION = 'v5-2026-12-15';
+const VERSION = 'v6-2026-12-15';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/util.js', 'js/datos.js', 'js/temario.js', 'js/pruebas.js', 'js/preguntas.js',
   'js/pantallas/hoy.js', 'js/pantallas/fisico.js', 'js/pantallas/teoria.js', 'js/pantallas/calendario.js',
   'js/pantallas/tests.js', 'js/pantallas/ajustes.js', 'js/pantallas/entreno.js', 'js/pantallas/asistente.js',
-  'js/pantallas/estadisticas.js', 'js/pantallas/importar.js', 'js/pantallas/historial.js', 'js/pantallas/pdf.js', 'js/pantallas/simfisico.js', 'js/pantallas/practicos.js', 'js/practicos.js', 'js/sincro.js', 'js/ics.js', 'contenido/supuestos.json', 'contenido/valenciano.json', 'js/ejercicios.js', 'js/reloj.js', 'js/markdown.js', 'js/planificacion.js',
+  'js/pantallas/estadisticas.js', 'js/pantallas/importar.js', 'js/pantallas/historial.js', 'js/pantallas/pdf.js', 'js/pantallas/simfisico.js', 'js/pantallas/practicos.js', 'js/practicos.js', 'js/sincro.js', 'js/ics.js', 'js/salud.js', 'js/pantallas/salud.js', 'contenido/alimentos.json', 'contenido/supuestos.json', 'contenido/valenciano.json', 'js/ejercicios.js', 'js/reloj.js', 'js/markdown.js', 'js/planificacion.js',
   'icons/icon.svg', 'ejemplos/preguntas-ejemplo.csv', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
   ...Array.from({ length: 40 }, (_, i) => `contenido/tema-${String(i + 1).padStart(2, '0')}.md`),
 ];

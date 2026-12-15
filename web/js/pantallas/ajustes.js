@@ -1,4 +1,5 @@
 // Ajustes y primer arranque
+import { borrarFotos } from '../salud.js';
 import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO, ALMACENES } from '../db.js';
 import * as sincro from '../sincro.js';
 import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia } from '../util.js';
@@ -155,9 +156,10 @@ export async function pantalla(main) {
   };
   main.querySelector('#restaurar').onclick = restaurar;
   main.querySelector('#borrar-todo').onclick = async () => {
-    if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests, entrenos y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas. Si sincronizabas con una carpeta, este aparato deja de hacerlo (el archivo de la carpeta no se toca).', 'Borrar todo'))) return;
+    if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests, entrenos, pesos, dieta, fotos y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas. Si sincronizabas con una carpeta, este aparato deja de hacerlo (el archivo de la carpeta no se toca).', 'Borrar todo'))) return;
     for (const s of ALMACENES) await db.vaciar(s);
     await sincro.olvidarCarpeta();
+    await borrarFotos().catch(() => {});
     estado.ajustes = { ...AJUSTES_DEFECTO };
     aplicarApariencia();
     location.hash = '#bienvenida';

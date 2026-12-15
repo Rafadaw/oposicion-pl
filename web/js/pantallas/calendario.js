@@ -2,6 +2,7 @@
 import { db } from '../db.js';
 import { esc, estado, hoyISO, aISO, deISO, sumarDias, nombreMes, fechaLarga, mayus, abrirDialogo, avisar } from '../util.js';
 import { TEMAS } from '../temario.js';
+import { eventos, aICS } from '../ics.js';
 
 const vista = { anio: null, mes: null, sel: null };
 const TIPOS = [
@@ -32,7 +33,7 @@ export async function pantalla(main) {
   const hechos = delMes.filter(b => b.hecho).length;
 
   main.innerHTML = `
-    <div class="fila entre"><h1>Calendario</h1><div class="fila"><a class="btn" href="#asistente">Asistente de estudio</a><button class="btn principal" id="nuevo">+ Añadir bloque</button></div></div>
+    <div class="fila entre"><h1>Calendario</h1><div class="fila"><button class="btn" id="avisos">Avisos en el móvil</button><a class="btn" href="#asistente">Asistente de estudio</a><button class="btn principal" id="nuevo">+ Añadir bloque</button></div></div>
     <p class="sub">${delMes.length} bloques este mes · ${hechos} hechos · ${Math.round(minutosMes / 60 * 10) / 10} h planificadas</p>
     <div class="dos-col">
       <section class="tarjeta col-lista">
@@ -83,6 +84,7 @@ export async function pantalla(main) {
   main.querySelector('#ant').onclick = () => mover(-1);
   main.querySelector('#sig').onclick = () => mover(1);
   main.querySelector('#hoy').onclick = () => { vista.anio = null; pantalla(main); };
+  main.querySelector('#avisos').onclick = dialogoAvisos;
   main.querySelector('#nuevo').onclick = async () => { if (await nuevoBloque({ fecha: vista.sel })) pantalla(main); };
   main.querySelectorAll('[data-dia]').forEach(b => b.onclick = () => {
     vista.sel = b.dataset.dia;
@@ -144,5 +146,66 @@ export async function nuevoBloque(base = {}) {
       cerrar(true);
       avisar('Bloque borrado', async () => { await db.guardar('bloques', copia); window.dispatchEvent(new HashChangeEvent('hashchange')); });
     });
+  });
+}
+
+// ---------- Avisos: archivo de calendario (.ics) ----------
+const opcAvisos = { plan: true, horaPlan: '18:00', estudio: true, horaEstudio: '17:00', examen: true, aviso: 30, semanas: 8 };
+
+function instruccionesCalendario() {
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'En iPhone: al compartir elige <strong>Calendario</strong> (o abre el archivo descargado) y pulsa <strong>Añadir todo</strong>. Avisa a la hora elegida.';
+  if (/Android/.test(ua)) return 'En Android: al compartir elige <strong>Calendar</strong> (Google Calendar) y pulsa <strong>Importar</strong>. Google usa los avisos por defecto de tu calendario (suele ser 30 minutos antes); revísalos en Calendar → Ajustes.';
+  return 'En el PC se descarga el archivo. En Google Calendar (web): ⚙ Configuración → Importar y exportar → Importar. En Outlook: abrir el archivo. Luego lo verás también en el móvil.';
+}
+
+async function dialogoAvisos() {
+  const a = estado.ajustes, o = opcAvisos;
+  if (!a.plan) o.plan = false;
+  const hastaDe = () => o.semanas === 'examen' && a.fechaExamen ? a.fechaExamen : sumarDias(hoyISO(), (o.semanas === 'examen' ? 8 : o.semanas) * 7);
+  abrirDialogo('Avisos en el móvil', `
+    <p class="peq">La app crea un archivo de calendario con lo que tienes planificado. Al añadirlo a tu calendario, es el calendario quien te avisa, aunque la app esté cerrada.</p>
+    <label class="fila" style="flex-wrap:nowrap"><input type="checkbox" id="a-plan" ${o.plan ? 'checked' : ''} ${a.plan ? '' : 'disabled'}> <span>Sesiones del plan físico${a.plan ? '' : ' (no tienes plan)'}</span>
+      <input type="time" id="a-hplan" value="${o.horaPlan}" style="width:auto;margin-left:auto" aria-label="Hora de los entrenos"></label>
+    <label class="fila" style="flex-wrap:nowrap"><input type="checkbox" id="a-est" ${o.estudio ? 'checked' : ''}> <span>Bloques de estudio y repaso del calendario</span>
+      <input type="time" id="a-hest" value="${o.horaEstudio}" style="width:auto;margin-left:auto" aria-label="Hora del estudio"></label>
+    <label class="fila" style="flex-wrap:nowrap"><input type="checkbox" id="a-ex" ${o.examen ? 'checked' : ''} ${a.fechaExamen ? '' : 'disabled'}> <span>Fecha del examen${a.fechaExamen ? ' (aviso el día antes)' : ' (no la has puesto)'}</span></label>
+    <span class="peq">Cuánto tiempo</span>
+    <div class="chips" role="group" aria-label="Periodo" style="margin:.3rem 0 .6rem">${[4, 8, 12].map(n => `<button type="button" class="chip" data-sem="${n}" aria-pressed="${o.semanas === n}">${n} semanas</button>`).join('')}
+      ${a.fechaExamen ? `<button type="button" class="chip" data-sem="examen" aria-pressed="${o.semanas === 'examen'}">Hasta el examen</button>` : ''}</div>
+    <span class="peq">Aviso antes de cada cosa</span>
+    <div class="chips" role="group" aria-label="Aviso" style="margin:.3rem 0 .6rem">${[10, 30, 60].map(n => `<button type="button" class="chip" data-av="${n}" aria-pressed="${o.aviso === n}">${n} min</button>`).join('')}</div>
+    <p id="a-cuenta"><strong>…</strong></p>
+    <p class="peq">${instruccionesCalendario()} Si cambias el plan o el calendario, vuelve a crear el archivo: lo que ya estaba se actualiza (si ves algo repetido, borra lo antiguo).</p>
+    <div class="fila entre"><button class="btn" data-cerrar>Cerrar</button><button class="btn principal" id="a-crear">Crear archivo</button></div>`,
+  (el, cerrar) => {
+    const leer = () => {
+      o.plan = el.querySelector('#a-plan').checked; o.estudio = el.querySelector('#a-est').checked; o.examen = el.querySelector('#a-ex').checked;
+      o.horaPlan = el.querySelector('#a-hplan').value || '18:00'; o.horaEstudio = el.querySelector('#a-hest').value || '17:00';
+      return { ...o, hasta: hastaDe() };
+    };
+    const contar = async () => {
+      const ev = await eventos(leer());
+      el.querySelector('#a-cuenta').innerHTML = ev.length ? `<strong>${ev.length}</strong> avisos entre hoy y el ${hastaDe().split('-').reverse().join('/')}.` : '<strong>No hay nada planificado</strong> en ese periodo.';
+      el.querySelector('#a-crear').disabled = !ev.length;
+    };
+    el.querySelectorAll('input').forEach(i => i.onchange = contar);
+    el.querySelectorAll('[data-sem]').forEach(b => b.onclick = () => { o.semanas = b.dataset.sem === 'examen' ? 'examen' : Number(b.dataset.sem); el.querySelectorAll('[data-sem]').forEach(x => x.setAttribute('aria-pressed', x === b)); contar(); });
+    el.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { o.aviso = Number(b.dataset.av); el.querySelectorAll('[data-av]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    contar();
+    el.querySelector('#a-crear').onclick = async () => {
+      const texto = aICS(await eventos(leer()));
+      const file = new File([texto], `oposicion-pl-avisos-${hoyISO()}.ics`, { type: 'text/calendar' });
+      if (/Android|iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Avisos de la oposición' }); cerrar(true); return; }
+        catch (e) { if (e.name === 'AbortError') return; }
+      }
+      const url = URL.createObjectURL(file);
+      const enlace = Object.assign(document.createElement('a'), { href: url, download: file.name });
+      document.body.appendChild(enlace); enlace.click(); enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      avisar('Archivo de calendario descargado');
+      cerrar(true);
+    };
   });
 }

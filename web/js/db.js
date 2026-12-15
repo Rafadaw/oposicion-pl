@@ -1,7 +1,7 @@
 // Almacenamiento local en el navegador (IndexedDB). Nada sale del dispositivo.
 const NOMBRE = 'oposicion-pl';
-const VERSION = 2;
-export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'entrenos'];
+const VERSION = 3;
+export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'casos', 'practicas'];
 
 let dbPromesa = null;
 
@@ -25,6 +25,9 @@ function abrir() {
       if (!db.objectStoreNames.contains('intentos')) db.createObjectStore('intentos', { keyPath: 'id', autoIncrement: true });
       // v2: sesiones de entrenamiento hechas (plan, sesión, ejercicios completados)
       if (!db.objectStoreNames.contains('entrenos')) db.createObjectStore('entrenos', { keyPath: 'id', autoIncrement: true });
+      // v3: supuestos prácticos y ejercicios de valenciano importados, e intentos de ambos
+      if (!db.objectStoreNames.contains('casos')) db.createObjectStore('casos', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('practicas')) db.createObjectStore('practicas', { keyPath: 'id', autoIncrement: true });
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => mal(req.error);
@@ -41,13 +44,37 @@ async function almacen(nombre, modo = 'readonly') {
   return db.transaction(nombre, modo).objectStore(nombre);
 }
 
+// Para sincronizar entre aparatos sin servidor, cada registro lleva:
+//  _uid: identificador único (el mismo en el PC y en el móvil), _mod: cuándo se cambió por última vez.
+// Las claves autonuméricas nuevas se generan grandes y al azar para no chocar entre aparatos.
+export const AUTONUM = ['marcas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'practicas'];
+export const nuevoUid = () => (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
+const nuevoId = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
+function sellar(nombre, obj) {
+  if (AUTONUM.includes(nombre) && obj.id == null) obj.id = nuevoId();
+  if (!obj._uid) obj._uid = nuevoUid();
+  obj._mod = Date.now();
+  aviso();
+  return obj;
+}
+// Avisa (sin bloquear) de que hay cambios, para que la sincronización automática los recoja
+let temporizador = null;
+const aviso = () => { clearTimeout(temporizador); temporizador = setTimeout(() => window.dispatchEvent(new Event('datos-cambiados')), 1500); };
+
 export const db = {
   async todos(nombre) { return peticion((await almacen(nombre)).getAll()); },
   async uno(nombre, clave) { return peticion((await almacen(nombre)).get(clave)); },
-  async guardar(nombre, obj) { return peticion((await almacen(nombre, 'readwrite')).put(obj)); },
-  async borrar(nombre, clave) { return peticion((await almacen(nombre, 'readwrite')).delete(clave)); },
+  async guardar(nombre, obj) { return peticion((await almacen(nombre, 'readwrite')).put(sellar(nombre, obj))); },
+  async borrar(nombre, clave) {
+    const previo = await db.uno(nombre, clave);
+    if (previo) await anotarBorrado(nombre, previo._uid || `${nombre}:${clave}`);
+    aviso();
+    return peticion((await almacen(nombre, 'readwrite')).delete(clave));
+  },
   async vaciar(nombre) { return peticion((await almacen(nombre, 'readwrite')).clear()); },
-  async guardarVarios(nombre, lista) {
+  // crudo: guarda tal cual (restaurar copia, sincronizar), sin tocar _uid ni _mod
+  async guardarVarios(nombre, lista, { crudo = false } = {}) {
+    if (!crudo) lista.forEach(o => sellar(nombre, o));
     const d = await abrir();
     return new Promise((ok, mal) => {
       const tx = d.transaction(nombre, 'readwrite');
@@ -58,6 +85,16 @@ export const db = {
     });
   },
 };
+
+// Registro de borrados (para que la sincronización no los resucite). Se guardan 180 días.
+export async function leerBorrados() { return (await db.uno('ajustes', 'borrados'))?.valor || {}; }
+async function anotarBorrado(nombre, uid) {
+  const b = await leerBorrados();
+  b[uid] = Date.now();
+  const limite = Date.now() - 180 * 864e5;
+  for (const k of Object.keys(b)) if (b[k] < limite) delete b[k];
+  await peticion((await almacen('ajustes', 'readwrite')).put({ clave: 'borrados', valor: b, _uid: 'borrados', _mod: Date.now() }));
+}
 
 // Ajustes con valores por defecto
 export const AJUSTES_DEFECTO = {
@@ -98,6 +135,6 @@ export async function importarTodo(datos) {
   for (const n of ALMACENES) {
     if (!Array.isArray(datos[n])) continue;
     await db.vaciar(n);
-    await db.guardarVarios(n, datos[n]);
+    await db.guardarVarios(n, datos[n], { crudo: true });
   }
 }

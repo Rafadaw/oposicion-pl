@@ -5,6 +5,7 @@ import { PRUEBAS, pruebaPorId, parsearMarca, formatearMarca, estadoMarca, mejorD
 import { resumenPruebas, marcasDe } from '../datos.js';
 import { etiquetaSema } from './hoy.js';
 import { sesionDeHoy, semanaActual } from './entreno.js';
+import { simulacroEnCurso } from './simfisico.js';
 
 export async function lista(main) {
   const a = estado.ajustes;
@@ -19,6 +20,10 @@ export async function lista(main) {
       ${a.plan ? `<p>Semana ${semanaActual(a.plan)}. ${hoySes ? `Hoy toca: <strong>${esc(hoySes.nombre)}</strong>${hoySes.hecha ? ' ✓ hecha' : ''}` : 'Hoy no hay sesión.'}</p>
         <div class="fila">${hoySes && !hoySes.hecha ? `<a class="btn principal" href="#sesion/${hoySes.semana}/${hoySes.id}">Ver la sesión de hoy</a>` : ''}<a class="btn" href="#plan">Ver el plan</a></div>`
         : `<p class="peq">Elige un plan semanal y la app te guía en cada sesión: series, descansos con cuenta atrás y tests.</p><a class="btn principal" href="#plan">Elegir plan</a>`}
+    </section>
+    <section class="tarjeta">
+      <div class="fila entre"><span><h2 style="margin:0">Simulacro físico</h2><span class="peq">Las cuatro pruebas seguidas, como el día del examen: apto o no apto.</span></span>
+        <a class="btn ${simulacroEnCurso() ? 'principal' : ''}" href="#simulacro-fisico">${simulacroEnCurso() ? 'Continuar simulacro' : 'Hacer simulacro'}</a></div>
     </section>
     <div class="rejilla">${resumen.map(r => {
       const min = minimaDe(r.prueba.id), v = r.ultima?.valor;

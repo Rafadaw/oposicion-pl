@@ -1,5 +1,6 @@
 // Ajustes y primer arranque
-import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO } from '../db.js';
+import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO, ALMACENES } from '../db.js';
+import * as sincro from '../sincro.js';
 import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia } from '../util.js';
 import { PRUEBAS, formatearMarca, parsearMarca } from '../pruebas.js';
 
@@ -115,10 +116,11 @@ export async function pantalla(main) {
       <h2 style="margin-top:0">Pantalla</h2>
       <div id="apariencia"></div>
     </section>
+    <section class="tarjeta" id="sincro"></section>
     <section class="tarjeta">
       <h2 style="margin-top:0">Copia de seguridad</h2>
       <p>${n.marcas} marcas · ${n.preguntas} preguntas · ${n.intentos} tests · ${n.bloques} bloques de calendario.</p>
-      <p class="peq">${a.ultimaCopia ? `Última copia: ${a.ultimaCopia}.` : 'Aún no has hecho ninguna copia.'} Para pasar los datos del PC al móvil (o al revés): haz una copia en uno y restáurala en el otro.</p>
+      <p class="peq">${a.ultimaCopia ? `Última copia: ${a.ultimaCopia}.` : 'Aún no has hecho ninguna copia.'} Restaurar una copia sustituye todo lo de este aparato; para tener los mismos datos en el PC y el móvil usa «Sincronizar PC y móvil».</p>
       <div class="fila"><button class="btn principal" id="exportar">Hacer copia</button><button class="btn" id="restaurar">Restaurar copia</button></div>
     </section>
     <section class="tarjeta">
@@ -127,6 +129,7 @@ export async function pantalla(main) {
     </section>
     <p class="peq">Oposición PL · versión 1 · los datos oficiales se revisaron el 14/12/2026.</p>`;
 
+  pintarSincro(main.querySelector('#sincro'));
   const pintarAp = () => { const c = main.querySelector('#apariencia'); c.innerHTML = bloqueApariencia(estado.ajustes); enlazarApariencia(c, pintarAp); };
   pintarAp();
   main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); avisar('Guardado'); pantalla(main); });
@@ -152,8 +155,9 @@ export async function pantalla(main) {
   };
   main.querySelector('#restaurar').onclick = restaurar;
   main.querySelector('#borrar-todo').onclick = async () => {
-    if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas.', 'Borrar todo'))) return;
-    for (const s of ['marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'ajustes']) await db.vaciar(s);
+    if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests, entrenos y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas. Si sincronizabas con una carpeta, este aparato deja de hacerlo (el archivo de la carpeta no se toca).', 'Borrar todo'))) return;
+    for (const s of ALMACENES) await db.vaciar(s);
+    await sincro.olvidarCarpeta();
     estado.ajustes = { ...AJUSTES_DEFECTO };
     aplicarApariencia();
     location.hash = '#bienvenida';
@@ -178,3 +182,65 @@ async function restaurar() {
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   } catch (e) { avisar('No se ha podido restaurar: ' + e.message); }
 }
+
+// ---------- Sincronizar PC y móvil ----------
+const cuando = iso => { if (!iso) return ''; const d = new Date(iso); return `${fechaCorta(iso.slice(0, 10))} a las ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+async function pintarSincro(el) {
+  if (!el) return;
+  const ult = await sincro.ultimaSincro();
+  const h = sincro.hayCarpetas() ? await sincro.carpeta() : null;
+  const permiso = h ? await sincro.permisoCarpeta() : null;
+  el.innerHTML = `
+    <h2 style="margin-top:0">Sincronizar PC y móvil</h2>
+    <p class="peq">Sin servidor: los datos viajan en archivos dentro de una carpeta de tu nube (Google Drive, OneDrive…). Al juntar, no se pierde nada: gana el cambio más reciente y lo borrado sigue borrado. La forma de la pantalla (tamaño, colores) es de cada aparato.</p>
+    ${sincro.hayCarpetas() ? `
+      <h3>En este ordenador: automática</h3>
+      ${h ? `<p>Carpeta: <strong>${esc(h.name)}</strong>${permiso === 'granted' ? ' · se sincroniza al abrir la app, al cambiar algo y al salir.' : ''}</p>
+        ${permiso !== 'granted' ? '<div class="aviso-caja">El navegador pide permiso de nuevo para usar la carpeta. Pulsa «Sincronizar ahora».</div>' : ''}
+        <div class="fila"><button class="btn principal" id="s-ahora">Sincronizar ahora</button><button class="btn" id="s-elegir">Cambiar carpeta</button><button class="btn-txt" id="s-olvidar">Dejar de sincronizar</button></div>`
+      : `<p>Elige una carpeta que tu nube sincronice en este PC, por ejemplo <em>Google Drive\\Oposicion</em> u <em>OneDrive\\Oposicion</em>. La app guardará ahí <strong>oposicion-pl-sincro.json</strong> y leerá lo que dejes desde el móvil.</p>
+        <button class="btn principal" id="s-elegir">Elegir carpeta</button>`}
+      <details style="margin-top:.6rem"><summary style="cursor:pointer">Hacerlo a mano (como en el móvil)</summary>${manual()}</details>`
+    : `<h3>En este aparato: con dos botones</h3>${manual()}`}
+    <p class="peq" id="s-estado">${ult ? `Última sincronización: ${cuando(ult.fecha)}${ult.traidos ? ` · ${ult.traidos} cambios recibidos` : ' · sin cambios nuevos'}.` : 'Aún no has sincronizado.'}${ult?.enviado ? ` Último envío: ${cuando(ult.enviado)}.` : ''}</p>`;
+
+  const est = el.querySelector('#s-estado');
+  const hecho = r => {
+    avisar(r.traidos ? `Sincronizado: ${r.traidos} cambios recibidos` : 'Sincronizado: no había cambios nuevos');
+    if (r.traidos) window.dispatchEvent(new HashChangeEvent('hashchange')); else pintarSincro(el);
+  };
+  const fallo = e => { if (e?.name !== 'AbortError') { est.textContent = 'No se ha podido sincronizar: ' + (e?.message || e); avisar('No se ha podido sincronizar'); } };
+  el.querySelector('#s-elegir')?.addEventListener('click', async () => {
+    try { const r = await sincro.elegirCarpeta(); if (r.estado === 'ok') hecho(r); else pintarSincro(el); } catch (e) { fallo(e); }
+  });
+  el.querySelector('#s-ahora')?.addEventListener('click', async () => {
+    est.textContent = 'Sincronizando…';
+    try { const r = await sincro.sincronizarCarpeta({ pedirPermiso: true }); if (r.estado === 'ok') hecho(r); else { est.textContent = 'Sin permiso para usar la carpeta.'; } } catch (e) { fallo(e); }
+  });
+  el.querySelector('#s-olvidar')?.addEventListener('click', async () => {
+    if (!await confirmar('Este ordenador dejará de sincronizar. No se borra nada, ni aquí ni en la carpeta.', 'Dejar de sincronizar')) return;
+    await sincro.olvidarCarpeta(); pintarSincro(el);
+  });
+  el.querySelector('#s-traer')?.addEventListener('click', async () => {
+    const f = await elegirArchivo('.json,application/json');
+    if (!f) return;
+    est.textContent = 'Juntando…';
+    try { const r = await sincro.traerArchivo(f); hecho(r); } catch (e) { fallo(e); }
+  });
+  el.querySelector('#s-enviar')?.addEventListener('click', async () => {
+    try {
+      const r = await sincro.enviarArchivo();
+      if (r) avisar(r.compartido ? 'Elige tu nube y guárdalo en la carpeta de la oposición' : `Descargado ${r.nombre}: muévelo a la carpeta de la oposición`);
+      pintarSincro(el);
+    } catch (e) { fallo(e); }
+  });
+}
+
+const manual = () => `
+  <ol class="peq" style="padding-left:1.2rem">
+    <li><strong>Traer:</strong> abre el archivo <em>oposicion-pl-sincro.json</em> de la carpeta (en el selector, entra en Drive o OneDrive). Lo de ese archivo se junta con lo de aquí.</li>
+    <li><strong>Enviar:</strong> crea un archivo con lo de aquí; guárdalo en la misma carpeta (Compartir → Drive/OneDrive). El PC lo recoge la próxima vez que se abra.</li>
+  </ol>
+  <p class="peq">Haz «Traer» al empezar a usar este aparato y «Enviar» al terminar.</p>
+  <div class="fila"><button class="btn principal" id="s-traer">Traer</button><button class="btn" id="s-enviar">Enviar</button></div>`;

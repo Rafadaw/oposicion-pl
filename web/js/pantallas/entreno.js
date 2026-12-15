@@ -534,7 +534,7 @@ function crearGuiada(plan, semana, s) {
   return { plan, semana, sesion: s, pasos, i: 0, inicio: Date.now(), hechos: new Set(), marcas: [] };
 }
 
-function pitido() {
+export function pitido() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const o = ctx.createOscillator(), g = ctx.createGain();

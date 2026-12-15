@@ -6,7 +6,7 @@ import { semanaActual, sesionesDeSemana } from '../planificacion.js';
 
 export const SENSACIONES = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'];
 export const DEPORTES = { carrera: 'Carrera', natacion: 'Natación', fuerza: 'Fuerza', otro: 'Otro' };
-const ORIGEN = { plan: 'del plan', manual: 'a mano', reloj: 'del reloj' };
+const ORIGEN = { plan: 'del plan', manual: 'a mano', reloj: 'del reloj', simulacro: 'simulacro' };
 
 const km = m => `${(m / 1000).toFixed(2).replace('.', ',')} km`;
 const minutos = s => `${Math.round(s / 60)} min`;

@@ -1,0 +1,209 @@
+// Sincronización PC ↔ móvil sin servidor, con archivos en una carpeta de la nube que ya uses (Google Drive, OneDrive…).
+// - PC con Chrome/Edge: eliges la carpeta una vez; la app lee todos los oposicion-pl*.json que haya, los fusiona
+//   con lo suyo y escribe oposicion-pl-sincro.json. Lo hace al abrir, al cambiar algo y al cerrar.
+// - Móvil (o navegadores sin acceso a carpetas): «Traer» abre el archivo de la carpeta y lo fusiona;
+//   «Enviar» guarda un oposicion-pl-movil-….json que el PC recoge la próxima vez.
+// La fusión no pierde nada: une los registros, gana el cambio más reciente y respeta lo borrado.
+import { db, ALMACENES, AUTONUM, leerBorrados, nuevoUid } from './db.js';
+import { cargarAjustes, hoyISO } from './util.js';
+
+const ARCHIVO_PC = 'oposicion-pl-sincro.json';
+const PATRON = /^oposicion-pl.*\.json$/i;
+// Ajustes propios de cada aparato: no viajan
+const LOCALES = ['tamano', 'modo', 'acento', 'reducirAnimaciones', 'ultimaCopia'];
+// Almacenes con clave natural (la misma cosa tiene la misma clave en todos los aparatos)
+const CLAVE_NATURAL = { ajustes: 'clave', temas: 'n', casos: 'id' };
+
+export const hayCarpetas = () => 'showDirectoryPicker' in window;
+
+// ---------- Datos del aparato (no se sincronizan): carpeta elegida y última sincronización ----------
+function dbLocal() {
+  return new Promise((ok, mal) => {
+    const r = indexedDB.open('oposicion-pl-aparato', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+  });
+}
+async function local(clave, valor) {
+  const d = await dbLocal();
+  return new Promise((ok, mal) => {
+    const tx = d.transaction('kv', valor === undefined ? 'readonly' : 'readwrite');
+    const s = tx.objectStore('kv');
+    const r = valor === undefined ? s.get(clave) : valor === null ? s.delete(clave) : s.put(valor, clave);
+    r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+  });
+}
+export const carpeta = () => local('carpeta');
+export const ultimaSincro = () => local('ultima');
+
+// ---------- Instantánea de todos los datos ----------
+export async function instantanea() {
+  const datos = { app: 'oposicion-pl', tipo: 'sincro', version: 1, fecha: new Date().toISOString(), aparato: navigator.userAgentData?.mobile || /Android|iPhone|iPad/.test(navigator.userAgent) ? 'móvil' : 'PC' };
+  for (const n of ALMACENES) {
+    const lista = await db.todos(n);
+    // Registros antiguos (de antes de la sincronización): se les da identificador una vez
+    const sinUid = lista.filter(o => !o._uid);
+    if (sinUid.length) {
+      sinUid.forEach(o => { o._uid = CLAVE_NATURAL[n] ? `${n}:${o[CLAVE_NATURAL[n]]}` : nuevoUid(); o._mod = o._mod || 0; });
+      await db.guardarVarios(n, sinUid, { crudo: true });
+    }
+    datos[n] = n === 'ajustes'
+      ? lista.map(o => o.clave === 'general' ? { ...o, valor: Object.fromEntries(Object.entries(o.valor).filter(([k]) => !LOCALES.includes(k))) } : o)
+      : lista;
+  }
+  return datos;
+}
+
+// ---------- Fusión ----------
+// a: datos de este aparato; b: datos de otro. Devuelve los datos fusionados y cuántos registros cambian por b.
+export function fusionar(a, b) {
+  const borrados = { ...(valorDe(a, 'borrados') || {}) };
+  for (const [k, t] of Object.entries(valorDe(b, 'borrados') || {})) borrados[k] = Math.max(borrados[k] || 0, t);
+  const res = { app: 'oposicion-pl', tipo: 'sincro', version: 1, fecha: new Date().toISOString() };
+  const remaps = {};
+  let deB = 0;
+  for (const n of ALMACENES) {
+    const la = (Array.isArray(a[n]) ? a[n] : []).filter(o => !(n === 'ajustes' && o.clave === 'borrados'));
+    const lb = (Array.isArray(b[n]) ? b[n] : []).filter(o => !(n === 'ajustes' && o.clave === 'borrados'));
+    const clave = CLAVE_NATURAL[n];
+    const idDe = o => clave ? `${n}:${o[clave]}` : o._uid;
+    const mapa = new Map(la.map(o => [idDe(o), o]));
+    // En los almacenes autonuméricos, la misma cosa puede tener otra clave en el otro aparato:
+    // se conserva la de aquí y, si una de b choca con otra cosa de aquí, se le da una nueva.
+    const remap = remaps[n] = new Map();
+    const usadas = new Set(la.map(o => o.id));
+    for (const o of lb) {
+      const k = idDe(o), ya = mapa.get(k);
+      let nuevo = o;
+      if (AUTONUM.includes(n)) {
+        const id = ya ? ya.id : usadas.has(o.id) ? Date.now() * 1000 + Math.floor(Math.random() * 1000) + remap.size : o.id;
+        if (id !== o.id) { remap.set(o.id, id); nuevo = { ...o, id }; }
+        usadas.add(id);
+      }
+      if (!ya) { mapa.set(k, nuevo); deB++; continue; }
+      if ((o._mod || 0) > (ya._mod || 0)) {
+        mapa.set(k, n === 'ajustes' && o.clave === 'general' ? { ...nuevo, valor: { ...ya.valor, ...o.valor } } : nuevo);
+        deB++;
+      }
+    }
+    res[n] = [...mapa.values()].filter(o => !(o._uid && borrados[o._uid] && (o._mod || 0) <= borrados[o._uid]));
+    if (res[n].length < mapa.size) deB++;
+  }
+  // Los entrenos de b apuntan a las marcas con las claves de b
+  const rm = remaps.marcas;
+  if (rm.size) {
+    const deOtro = new Set((b.entrenos || []).map(o => o._uid));
+    res.entrenos = res.entrenos.map(o => deOtro.has(o._uid) && (b.entrenos.find(x => x._uid === o._uid)?._mod || 0) >= (o._mod || 0) && o.marcas?.some(id => rm.has(id))
+      ? { ...o, marcas: o.marcas.map(id => rm.get(id) ?? id) } : o);
+  }
+  res.ajustes.push({ clave: 'borrados', valor: borrados, _uid: 'borrados', _mod: Date.now() });
+  return { datos: res, cambiosDeOtro: deB };
+}
+const valorDe = (d, clave) => (Array.isArray(d.ajustes) ? d.ajustes : []).find(o => o.clave === clave)?.valor;
+
+// Escribe en este aparato los datos fusionados (conservando sus ajustes propios)
+async function aplicar(datos) {
+  const general = await db.uno('ajustes', 'general');
+  for (const n of ALMACENES) {
+    let lista = datos[n];
+    if (n === 'ajustes') lista = lista.map(o => o.clave === 'general' && general ? { ...o, valor: { ...o.valor, ...Object.fromEntries(LOCALES.filter(k => k in general.valor).map(k => [k, general.valor[k]])) } } : o);
+    await db.vaciar(n);
+    await db.guardarVarios(n, lista, { crudo: true });
+  }
+  await cargarAjustes();
+}
+
+const leerJSON = async archivo => {
+  const d = JSON.parse(await archivo.text());
+  if (d?.app !== 'oposicion-pl') throw new Error(`${archivo.name} no es un archivo de esta app`);
+  return d;
+};
+
+// ---------- PC: carpeta ----------
+export async function elegirCarpeta() {
+  const h = await window.showDirectoryPicker({ id: 'oposicion-pl', mode: 'readwrite' });
+  await local('carpeta', h);
+  return sincronizarCarpeta({ pedirPermiso: true });
+}
+export async function olvidarCarpeta() { await local('carpeta', null); }
+
+export async function permisoCarpeta(pedir = false) {
+  const h = await carpeta();
+  if (!h) return 'sin-carpeta';
+  const opc = { mode: 'readwrite' };
+  let p = await h.queryPermission(opc);
+  if (p === 'prompt' && pedir) p = await h.requestPermission(opc);
+  return p;
+}
+
+let enMarcha = null;
+export function sincronizarCarpeta({ pedirPermiso = false } = {}) {
+  if (enMarcha) return enMarcha;
+  enMarcha = (async () => {
+    const h = await carpeta();
+    if (!h) return { estado: 'sin-carpeta' };
+    if (await permisoCarpeta(pedirPermiso) !== 'granted') return { estado: 'sin-permiso', carpeta: h.name };
+    let datos = await instantanea();
+    let traidos = 0, leidos = 0;
+    for await (const [nombre, ent] of h.entries()) {
+      if (ent.kind !== 'file' || !PATRON.test(nombre)) continue;
+      try {
+        const otro = await leerJSON(await ent.getFile());
+        const r = fusionar(datos, otro);
+        datos = r.datos; traidos += r.cambiosDeOtro; leidos++;
+      } catch (e) { console.warn('Sincronización: no se pudo leer', nombre, e); }
+    }
+    if (traidos) await aplicar(datos);
+    const salida = traidos ? await instantanea() : datos;
+    const f = await h.getFileHandle(ARCHIVO_PC, { create: true });
+    const w = await f.createWritable();
+    await w.write(JSON.stringify(salida));
+    await w.close();
+    const info = { fecha: new Date().toISOString(), modo: 'carpeta', traidos, leidos };
+    await local('ultima', info);
+    return { estado: 'ok', carpeta: h.name, ...info };
+  })().finally(() => { enMarcha = null; });
+  return enMarcha;
+}
+
+// ---------- Móvil: traer y enviar ----------
+export async function traerArchivo(archivo) {
+  const otro = await leerJSON(archivo);
+  const r = fusionar(await instantanea(), otro);
+  if (r.cambiosDeOtro) await aplicar(r.datos);
+  const info = { fecha: new Date().toISOString(), modo: 'traer', traidos: r.cambiosDeOtro, archivo: archivo.name, del: otro.fecha };
+  await local('ultima', info);
+  return info;
+}
+
+export async function enviarArchivo() {
+  const nombre = `oposicion-pl-${/Android|iPhone|iPad/.test(navigator.userAgent) ? 'movil' : 'otro'}-${hoyISO()}.json`;
+  const texto = JSON.stringify(await instantanea());
+  const file = new File([texto], nombre, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Oposición PL: sincronización' }); return { nombre, compartido: true }; }
+    catch (e) { if (e.name === 'AbortError') return null; }
+  }
+  const url = URL.createObjectURL(file);
+  const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await local('ultima', { ...(await ultimaSincro() || {}), enviado: new Date().toISOString() });
+  return { nombre, compartido: false };
+}
+
+// ---------- Automática en el PC ----------
+export function arrancarAutomatica(alTerminar) {
+  if (!hayCarpetas()) return;
+  const lanzar = async () => {
+    try {
+      const r = await sincronizarCarpeta();
+      if (r.estado === 'ok') alTerminar?.(r);
+    } catch (e) { console.warn('Sincronización automática', e); }
+  };
+  lanzar();
+  let pausa = null;
+  window.addEventListener('datos-cambiados', () => { clearTimeout(pausa); pausa = setTimeout(lanzar, 20000); });
+  document.addEventListener('visibilitychange', lanzar);
+}
+

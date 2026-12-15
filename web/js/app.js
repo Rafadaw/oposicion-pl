@@ -12,6 +12,9 @@ import * as estadisticas from './pantallas/estadisticas.js';
 import * as importar from './pantallas/importar.js';
 import * as historial from './pantallas/historial.js';
 import * as pdf from './pantallas/pdf.js';
+import * as simfisico from './pantallas/simfisico.js';
+import * as practicos from './pantallas/practicos.js';
+import { arrancarAutomatica } from './sincro.js';
 
 const RUTAS = {
   hoy: [hoy.pantalla, 'hoy'],
@@ -20,6 +23,7 @@ const RUTAS = {
   plan: [entreno.pantallaPlan, 'fisico'],
   personalizar: [entreno.pantallaPersonalizar, 'fisico'],
   historial: [historial.pantalla, 'fisico'],
+  'simulacro-fisico': [simfisico.pantalla, 'fisico'],
   exportar: [pdf.pantallaExportar, 'teoria'],
   imprimir: [pdf.pantallaImprimir, 'teoria'],
   importar: [importar.pantalla, 'fisico'],
@@ -35,6 +39,10 @@ const RUTAS = {
   examen: [tests.examen, 'teoria'],
   resultado: [tests.resultado, 'teoria'],
   estadisticas: [estadisticas.pantalla, 'teoria'],
+  supuestos: [practicos.listaSupuestos, 'teoria'],
+  valenciano: [practicos.listaValenciano, 'teoria'],
+  practica: [practicos.hacer, 'teoria'],
+  'practica-ver': [practicos.ver, 'teoria'],
   ajustes: [ajustes.pantalla, 'ajustes'],
   bienvenida: [ajustes.bienvenida, ''],
 };
@@ -86,6 +94,11 @@ window.addEventListener('hashchange', navegar);
   await cargarAjustes();
   aplicarApariencia();
   await navegar();
+  // PC con carpeta elegida: sincroniza solo. Si llegan cambios, repinta (salvo en pantallas donde se está escribiendo)
+  if (estado.ajustes.configurado) arrancarAutomatica(r => {
+    const ruta = location.hash.slice(1).split('/')[0];
+    if (r.traidos && !['practica', 'guiada', 'examen', 'simulacro-fisico', 'bienvenida'].includes(ruta)) { cargarAjustes().then(navegar); }
+  });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('Sin modo sin conexión:', e));
   }

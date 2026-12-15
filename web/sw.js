@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que funcione sin conexión.
 // Al cambiar cualquier archivo, sube VERSION para que los dispositivos descarguen la nueva.
-const VERSION = 'v4-2026-12-15';
+const VERSION = 'v4b-2026-12-15';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/util.js', 'js/datos.js', 'js/temario.js', 'js/pruebas.js', 'js/preguntas.js',
@@ -36,10 +36,12 @@ self.addEventListener('fetch', e => {
 });
 
 // Primero la red (para recibir cambios), y si no hay conexión, lo guardado.
+// cache: 'no-cache' pregunta siempre al servidor (GitHub Pages deja que el navegador guarde 10 minutos
+// los archivos y, sin esto, tras publicar se mezclaban pantallas viejas y nuevas).
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
       const copia = r.clone();
       caches.open(VERSION).then(c => c.put(e.request, copia));
       return r;

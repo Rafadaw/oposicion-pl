@@ -5,7 +5,7 @@ App para preparar la oposición a **agente de Policía Local de València** (con
 necesita servidor, ni cuentas, ni contraseñas. Los datos se guardan solo en el navegador de cada dispositivo.
 
 ## Abrir en el PC
-Doble clic en **`Abrir Oposicion PL.bat`**. Se abre en el navegador, en `http://localhost:8765`.
+Doble clic en **`Abrir Oposicion PL.bat`**. Se abre en el navegador, en `http://localhost:8790` (hasta el 15/12/2026 era `8765`, que también usa Gestor Jasper).
 Para instalarla como aplicación, en Chrome o Edge usa el icono de «Instalar» de la barra de direcciones.
 Solo necesita Python (librería estándar).
 

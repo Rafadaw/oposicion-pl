@@ -128,9 +128,15 @@ export async function pantalla(main) {
       <h2 style="margin-top:0">Zona de peligro</h2>
       <button class="btn peligro" id="borrar-todo">Borrar todos los datos</button>
     </section>
-    <p class="peq">Oposición PL · versión 1 · los datos oficiales se revisaron el 14/12/2026.</p>`;
+    <section class="tarjeta">
+      <h2 style="margin-top:0">Versión de la app</h2>
+      <p id="version-txt">Comprobando…</p>
+      <div class="fila"><button class="btn" id="buscar-act">Buscar actualización</button></div>
+      <p class="peq">Con internet, la app se actualiza sola al abrirla; tus datos no se tocan. Los datos oficiales se revisaron el 14/12/2026.</p>
+    </section>`;
 
   pintarSincro(main.querySelector('#sincro'));
+  pintarVersion(main);
   const pintarAp = () => { const c = main.querySelector('#apariencia'); c.innerHTML = bloqueApariencia(estado.ajustes); enlazarApariencia(c, pintarAp); };
   pintarAp();
   main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); avisar('Guardado'); pantalla(main); });
@@ -246,3 +252,37 @@ const manual = () => `
   </ol>
   <p class="peq">Haz «Traer» al empezar a usar este aparato y «Enviar» al terminar.</p>
   <div class="fila"><button class="btn principal" id="s-traer">Traer</button><button class="btn" id="s-enviar">Enviar</button></div>`;
+
+// ---------- Versión: la instalada es el nombre de la caché del service worker (p. ej. «v6-2026-12-15») ----------
+const leerVersion = v => { const m = /^v(\d+)-(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? { n: Number(m[1]), txt: `Versión ${m[1]} · ${m[4]}/${m[3]}/${m[2]}` } : null; };
+async function versionInstalada() {
+  if (!('caches' in window)) return null;
+  return leerVersion((await caches.keys()).filter(k => /^v\d+-/.test(k)).sort((a, b) => leerVersion(b).n - leerVersion(a).n)[0]);
+}
+async function versionPublicada() {
+  const txt = await fetch('sw.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '');
+  return leerVersion(/const VERSION = '([^']+)'/.exec(txt)?.[1]);
+}
+async function pintarVersion(main) {
+  const el = main.querySelector('#version-txt'), boton = main.querySelector('#buscar-act');
+  const inst = await versionInstalada().catch(() => null);
+  el.innerHTML = inst ? `Tienes la <strong>${esc(inst.txt)}</strong>.` : 'Versión sin instalar en este aparato (se instala al abrirla desde internet).';
+  boton.onclick = async () => {
+    boton.disabled = true; boton.textContent = 'Buscando…';
+    try {
+      const pub = await versionPublicada();
+      if (!pub) throw new Error();
+      if (inst && pub.n <= inst.n) { avisar('Ya tienes la última versión'); boton.disabled = false; boton.textContent = 'Buscar actualización'; return; }
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) {
+        await reg.update();
+        // el service worker nuevo se activa solo; se recarga cuando toma el control (o a los 4 s como mucho)
+        await new Promise(ok => { navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true }); setTimeout(ok, 4000); });
+      }
+      avisar(`Actualizando a la ${pub.txt}…`);
+      setTimeout(() => location.reload(), 600);
+    } catch {
+      avisar('Sin conexión: no se puede comprobar ahora'); boton.disabled = false; boton.textContent = 'Buscar actualización';
+    }
+  };
+}

@@ -11,6 +11,7 @@ import * as asistente from './pantallas/asistente.js';
 import * as estadisticas from './pantallas/estadisticas.js';
 import * as importar from './pantallas/importar.js';
 import * as historial from './pantallas/historial.js';
+import * as pdf from './pantallas/pdf.js';
 
 const RUTAS = {
   hoy: [hoy.pantalla, 'hoy'],
@@ -19,6 +20,8 @@ const RUTAS = {
   plan: [entreno.pantallaPlan, 'fisico'],
   personalizar: [entreno.pantallaPersonalizar, 'fisico'],
   historial: [historial.pantalla, 'fisico'],
+  exportar: [pdf.pantallaExportar, 'teoria'],
+  imprimir: [pdf.pantallaImprimir, 'teoria'],
   importar: [importar.pantalla, 'fisico'],
   sesion: [entreno.pantallaSesion, 'fisico'],
   ejercicios: [entreno.pantallaEjercicios, 'fisico'],
@@ -48,7 +51,8 @@ async function navegar() {
   }
   const [fn, seccion] = RUTAS[nombre] || RUTAS.hoy;
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('activo', a.dataset.nav === seccion));
-  document.querySelector('.nav').classList.toggle('oculto', nombre === 'bienvenida' || nombre === 'examen' || nombre === 'guiada');
+  document.querySelector('.nav').classList.toggle('oculto', ['bienvenida', 'examen', 'guiada', 'imprimir'].includes(nombre));
+  document.title = 'Oposición PL';
   main.innerHTML = '';
   try {
     await fn(main, params);

@@ -20,7 +20,7 @@ export async function temario(main, params) {
   const dominados = temas.filter(t => t.estado === 'dominado').length;
   main.innerHTML = `
     <div class="fila entre"><h1>Teoría</h1>
-      <div class="fila"><a class="btn" href="#estadisticas">Estadísticas</a><a class="btn" href="#banco">Banco de preguntas</a><a class="btn principal" href="#test">Hacer un test</a></div></div>
+      <div class="fila"><a class="btn" href="#exportar/nuevo">Exportar a PDF</a><a class="btn" href="#estadisticas">Estadísticas</a><a class="btn" href="#banco">Banco de preguntas</a><a class="btn principal" href="#test">Hacer un test</a></div></div>
     <p class="sub">${dominados} de 40 temas dominados · temario oficial de agente (Decreto 179/2021, anexo III)</p>
     <div class="${ancho ? 'dos-col' : ''}">
       <div class="col-lista">
@@ -91,7 +91,7 @@ async function detalleTema(cont, t, enPanel = false) {
       </div>
     </section>
     <details class="tarjeta" id="temario-txt" ${localStorage.getItem('contenidoAbierto') === '0' ? '' : 'open'}>
-      <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Contenido del tema</h2></summary>
+      <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Contenido del tema</h2> <a class="btn chico" href="#imprimir/${t.n}/completo/sin-apuntes" style="float:right">PDF</a></summary>
       <div class="contenido-tema" id="contenido-tema"><p class="peq">Cargando…</p></div>
     </details>
     <section class="tarjeta">

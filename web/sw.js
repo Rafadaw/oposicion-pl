@@ -6,7 +6,7 @@ const ARCHIVOS = [
   'js/app.js', 'js/db.js', 'js/util.js', 'js/datos.js', 'js/temario.js', 'js/pruebas.js', 'js/preguntas.js',
   'js/pantallas/hoy.js', 'js/pantallas/fisico.js', 'js/pantallas/teoria.js', 'js/pantallas/calendario.js',
   'js/pantallas/tests.js', 'js/pantallas/ajustes.js', 'js/pantallas/entreno.js', 'js/pantallas/asistente.js',
-  'js/pantallas/estadisticas.js', 'js/pantallas/importar.js', 'js/pantallas/historial.js', 'js/ejercicios.js', 'js/reloj.js', 'js/markdown.js', 'js/planificacion.js',
+  'js/pantallas/estadisticas.js', 'js/pantallas/importar.js', 'js/pantallas/historial.js', 'js/pantallas/pdf.js', 'js/ejercicios.js', 'js/reloj.js', 'js/markdown.js', 'js/planificacion.js',
   'icons/icon.svg', 'ejemplos/preguntas-ejemplo.csv', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
   ...Array.from({ length: 40 }, (_, i) => `contenido/tema-${String(i + 1).padStart(2, '0')}.md`),
 ];

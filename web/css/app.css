@@ -255,3 +255,34 @@ dialog .dlg-cab h2 { margin: 0; }
 .contenido-tema .tabla { margin: .5rem 0; }
 .contenido-tema a { word-break: break-word; }
 #temario-txt > summary { list-style-position: inside; }
+
+/* Vista para imprimir / guardar como PDF */
+.imp { background: #fff; color: #111; border: var(--grosor) solid var(--borde); border-radius: var(--radio); padding: 1.2rem 1.4rem; }
+.imp a { color: #0b4f9c; }
+.imp h1 { font-size: 1.45rem; margin: .2rem 0 .4rem; }
+.imp .imp-gris { color: #555; font-size: .85rem; margin: 0; }
+.imp .imp-titulo { font-style: italic; color: #333; margin: 0 0 .8rem; }
+.imp .imp-tema + .imp-tema { margin-top: 1.6rem; }
+.imp-repaso .imp-tema + .imp-tema { border-top: 1px solid #bbb; padding-top: 1rem; }
+.imp .contenido-tema h3 { border-top-color: #ccc; }
+.imp .aviso-caja { background: #f3f3f3; color: #111; }
+.imp .tabla th, .imp .tabla td { border-bottom-color: #ccc; color: #111; }
+.imp-portada { padding-top: 2rem; }
+.imp-portada h1 { font-size: 2rem; }
+.imp-indice li { margin: .2rem 0; }
+.imp-apuntes { margin-top: 1rem; padding: .6rem .8rem; border: 1px solid #bbb; border-radius: .4rem; }
+.imp-pie { margin-top: 1.5rem !important; }
+
+@page { size: A4; margin: 16mm 15mm 18mm;
+  @bottom-right { content: counter(page) " / " counter(pages); font: 9pt system-ui, sans-serif; color: #666; } }
+@media print {
+  html, body { background: #fff !important; color: #111 !important; }
+  html { font-size: 10.5pt !important; }
+  .nav, .no-imprimir, .saltar, #aviso, dialog { display: none !important; }
+  .marco, main { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; min-height: 0 !important; }
+  .imp { border: 0; padding: 0; border-radius: 0; }
+  .imp-tema.salto, .imp-portada + .imp-tema { break-before: page; }
+  .imp h1, .imp h3, .imp h4 { break-after: avoid; }
+  .imp li, .imp tr, .imp .aviso-caja { break-inside: avoid; }
+  .imp .contenido-tema div[style*="overflow"] { overflow: visible !important; }
+}

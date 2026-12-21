@@ -114,9 +114,14 @@ export const AJUSTES_DEFECTO = {
   objetivos: {},            // por prueba
   minimas: null,            // si el usuario corrige las marcas mínimas: { p60: {H, M}, ... }
   tamano: 100,              // 90, 100, 115, 130
-  modo: 'auto',             // auto, claro, oscuro, contraste
-  acento: 'azul',           // (versión 9 y anteriores; ahora manda «tema»)
-  tema: '',                 // noche, menta, violeta, atardecer, bosque, sobrio ('' = según el antiguo acento)
+  fondo: '',                // auto, crema, noche (noche pastel), oscuro, clasico (azul noche) ('' = según el antiguo «modo»)
+  color: '',                // color de acento: lavanda, menta, melocoton, cielo, rosa ('' = según la antigua combinación)
+  letra: 'redonda',         // redonda (Nunito, va dentro de la app) o clasica (la del sistema)
+  contraste: null,          // alto contraste (null = según el antiguo «modo»)
+  nombre: '',               // para el saludo de Inicio (opcional)
+  modo: 'auto',             // (versión 10 y anteriores) auto, claro, oscuro, contraste
+  acento: 'azul',           // (versión 9 y anteriores)
+  tema: '',                 // (versión 10) noche, menta, violeta, atardecer, bosque, sobrio
   reducirAnimaciones: false,
   ultimaCopia: '',
   plan: null,               // { id, inicio: 'AAAA-MM-DD', dias: [1,3,5] } plan físico activo

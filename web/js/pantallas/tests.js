@@ -2,6 +2,7 @@
 import { db } from '../db.js';
 import { esc, avisar, abrirDialogo, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta } from '../util.js';
 import { TEMAS, GRUPOS } from '../temario.js';
+import { datosTests, colaFallos } from '../analisis.js';
 import { ORIGENES, SEG_POR_PREGUNTA, filasDesdeTexto, validar, importar, aCSV, elegir, elegirSimulacro, corregir, INSTRUCCIONES_IA, RESERVA } from '../preguntas.js';
 
 // ======================= Banco de preguntas =======================
@@ -129,6 +130,13 @@ export async function preparar(main, params) {
   const todas = await db.todos('preguntas');
   if (params[0] === 'rapido') return empezar({ preguntas: elegir(todas, { numero: 10 }), modo: 'Test rápido', tiempo: true });
   if (params[0] === 'tema' && params[1]) { prep.temas = new Set([Number(params[1])]); history.replaceState(null, '', '#test'); }
+  // «Mis fallos por repasar»: hasta 10, las más falladas primero; sin tiempo
+  if (params[0] === 'fallos') {
+    const { intentos, banco } = await datosTests();
+    const cola = colaFallos(intentos, banco).slice(0, 10).map(c => banco.get(c.pid));
+    if (!cola.length) { avisar('No tienes preguntas por repasar'); location.replace('#estudiar'); return; }
+    return empezar({ preguntas: elegir(cola, { numero: 10 }), modo: 'Repaso de fallos', tiempo: false });
+  }
   if (params[0] === 'repetir' && params[1]) {
     const it = await db.uno('intentos', Number(params[1]));
     const ids = new Set(it.respuestas.filter(r => !r.ok).map(r => r.pid));
@@ -142,7 +150,7 @@ export async function preparar(main, params) {
     const examenPosible = !sim.faltan.length;
     main.innerHTML = `
       <p><a href="#estudiar">‹ Estudiar</a></p>
-      <div class="fila entre"><h1>Hacer un test</h1><a class="btn" href="#estadisticas">Estadísticas</a></div>
+      <div class="fila entre"><h1>Hacer un test</h1><a class="btn" href="#estadisticas">Evolución</a></div>
       <p class="sub">Corrección como en el examen: cada acierto suma, cada error resta 1/3 y en blanco no resta. Nota sobre 50; se aprueba con 25.</p>
       ${!todas.length ? `<div class="aviso-caja">Aún no hay preguntas. <a href="#banco">Carga preguntas en el banco</a>.</div>` : ''}
       <section class="tarjeta">

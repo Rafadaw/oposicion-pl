@@ -2,6 +2,8 @@
 import { db } from '../db.js';
 import { esc, estado, hoyISO, fechaCorta, fechaLarga, mayus, abrirDialogo, avisar, cambiarAjustes, deISO, sumarDias, elegirArchivo, diasHasta } from '../util.js';
 import * as S from '../salud.js';
+import { cabecera, pastilla, paso, enlazarPaso, fechaRapida, enlazarFecha } from '../vista.js';
+import { lienzo, rango as rangoY, marcasEje, rejillaY, ejeFechas, lineaH, polilinea, toque, marco, enlazarGraficas, tendenciaFechas, diaMes, diaMesLargo, dias, coma } from '../graficas.js';
 
 const n1 = v => v == null || isNaN(v) ? '—' : (Math.round(v * 10) / 10).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const num = s => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
@@ -21,63 +23,59 @@ export async function pantalla(main) {
   const limite = { '1m': sumarDias(hoyISO(), -30), '3m': sumarDias(hoyISO(), -91) }[periodo] || '';
   const vista = pesos.filter(m => m.fecha >= limite);
   const ritmo = S.ritmoReal(pesos);
-  const c = S.calculo(ult?.peso);
   const listaFotos = await S.fotos();
   const imcV = S.imc(ult?.peso, s.altura);
   const medico = S.estadoMedico(ult?.peso, rango);
   const cinturas = todas.filter(m => m.cintura), grasas = todas.filter(m => m.grasa);
   const limCintura = a.sexo === 'H' ? 102 : 88;
-
-  // Previsión: cuándo llegarías al peso objetivo al ritmo de las últimas 4 semanas
-  let prevision = '';
-  if (ult && s.pesoObjetivo && ritmo != null) {
-    const falta = s.pesoObjetivo - ult.peso;
-    if (Math.abs(falta) < 0.3) prevision = '¡Estás en tu peso objetivo!';
-    else if (Math.sign(falta) === Math.sign(ritmo) && Math.abs(ritmo) > 0.05) {
-      const fecha = sumarDias(hoyISO(), Math.round(falta / ritmo * 7));
-      const dEx = diasHasta(a.fechaExamen);
-      prevision = `A este ritmo llegarías a ${n1(s.pesoObjetivo)} kg hacia el ${fechaCorta(fecha)}${dEx != null && dEx >= 0 ? (fecha <= a.fechaExamen ? ', antes del examen.' : ', después de la fecha del examen.') : '.'}`;
-    } else prevision = `Ahora mismo no vas hacia tu objetivo de ${n1(s.pesoObjetivo)} kg.`;
-  }
+  const prev = prevision(pesos, s.pesoObjetivo, ritmo);
+  const media = S.mediaMovil(pesos);
+  const g = vista.length > 1 ? grafica(vista, media.filter(m => m.fecha >= limite), s.pesoObjetivo, rango, prev) : null;
+  // Esta semana: media de 7 días de ahora menos la de hace una semana
+  const haceSemana = media.filter(m => m.fecha <= sumarDias(media.at(-1)?.fecha || hoyISO(), -7)).at(-1);
+  const semana = media.length && haceSemana && dias(haceSemana.fecha, media.at(-1).fecha) <= 14 ? media.at(-1).valor - haceSemana.valor : null;
 
   main.innerHTML = `
-    <div class="fila entre"><h1>Peso y medidas</h1><button class="btn principal" id="reg">+ Registrar peso</button></div>
+    ${cabecera({ titulo: 'Peso y medidas', sub: s.pesoObjetivo ? `Objetivo: ${n1(s.pesoObjetivo)} kg` : 'Pon un peso objetivo en «Mis datos»', volver: '#salud', textoVolver: 'Volver a Salud', s: 'salud',
+      accion: pastilla({ id: 'datos', i: 'usuario', texto: 'Mis datos' }) })}
     ${pestanas('salud')}
     ${!s.altura ? `<div class="aviso-caja">Pon tu altura y tus datos para ver el límite del reconocimiento médico y calcular tus calorías. <button class="btn chico" id="datos2">Poner mis datos</button></div>` : ''}
-    <div class="rejilla">
-      <section class="tarjeta">
-        <div class="fila entre"><h2 style="margin:0">Peso</h2><button class="btn chico" id="datos">Mis datos</button></div>
-        <div class="fila" style="gap:1.5rem;margin:.6rem 0">
-          <div><div class="peq">Último${ult ? ` (${fechaCorta(ult.fecha)})` : ''}</div><div class="cifra">${ult ? n1(ult.peso) + ' kg' : '—'}</div></div>
-          <div><div class="peq">Ritmo (4 semanas)</div><div class="cifra">${ritmo == null ? '—' : (ritmo > 0 ? '+' : '') + n1(ritmo) + ' kg/sem'}</div></div>
-          ${s.pesoObjetivo ? `<div><div class="peq">Objetivo</div><div class="cifra">${n1(s.pesoObjetivo)} kg</div></div>` : ''}
-        </div>
-        ${imcV ? `<p class="peq">IMC ${n1(imcV)} (${S.textoImc(imcV)}). En personas musculadas el IMC exagera: fíjate también en la cintura.</p>` : ''}
-        ${prevision ? `<p>${esc(prevision)}</p>` : ritmo == null && pesos.length ? '<p class="peq">Con pesadas durante 1-2 semanas verás tu ritmo real.</p>' : ''}
-        ${Math.abs(ritmo || 0) > 1 ? '<div class="aviso-caja mal">Estás perdiendo más de 1 kg por semana: es demasiado rápido y suele costar músculo y rendimiento. Come algo más.</div>' : ''}
-      </section>
-      <section class="tarjeta">
-        <h2>Reconocimiento médico</h2>
-        ${rango ? `<div class="fila"><span class="sema ${medico}" role="img" aria-label="${semaforo[medico]}"></span>
-            <span>Peso admitido para ${s.altura} cm: <strong>${n1(rango.min)} a ${n1(rango.maxAplicable)} kg</strong></span></div>
-          <p class="peq">Peso ideal según el decreto: 0,75 × (${s.altura} − 150) + 50 = <strong>${n1(rango.pi)} kg</strong>. Excluye estar más de un 25 % por encima o por debajo; con complexión atlética se admite hasta un 40 % de exceso (${n1(rango.maxAtletico)} kg).
-          ${ult ? (medico === 'bad' ? '<strong>Ahora mismo estarías fuera.</strong>' : medico === 'warn' ? 'Estás a menos de 2 kg del límite.' : 'Ahora mismo estás dentro.') : ''}</p>
-          <p class="peq">Fuente: Decreto 179/2021, anexo II.A.1 (cuadro de exclusiones médicas de agente).</p>`
-        : '<p class="peq">Pon tu altura en «Mis datos» y te digo qué peso admite el cuadro de exclusiones médicas del examen.</p>'}
-      </section>
+    <section class="panel" id="apuntar" style="margin:0 0 .9rem">
+      <div class="panel-cab"><strong>Apuntar peso</strong><span>${ult ? `Último: ${n1(ult.peso)} kg · ${ult.fecha === hoyISO() ? 'hoy' : diaMes(ult.fecha)}` : 'Pésate por la mañana, en ayunas'}</span></div>
+      ${paso({ id: 'kg', texto: ult ? n1(ult.peso) : '', unidad: 'kg', etiqueta: 'Peso en kilos' })}
+      <div class="fila" style="margin-top:.6rem;justify-content:center">${fechaRapida()}</div>
+      <div class="fila" style="justify-content:center;margin-top:.6rem"><button type="button" class="btn principal" style="flex:1;max-width:24rem" id="guardar-peso">Guardar peso</button></div>
+      <p class="panel-sub centrado" id="fb-peso" aria-live="polite">Toca el número para escribirlo o usa − y + (de 100 en 100 gramos).</p>
+    </section>
+    <div class="datos3">
+      <div class="dato"><span class="suave">Esta semana</span><b>${semana == null ? '—' : `${semana > 0 ? '+' : ''}${n1(semana)} kg`}</b></div>
+      <div class="dato"><span class="suave">Ritmo (4 sem.)</span><b>${ritmo == null ? '—' : `${ritmo > 0 ? '+' : ''}${n1(ritmo)} kg/sem`}</b></div>
+      <div class="dato"><span class="suave">Objetivo</span><b>${!s.pesoObjetivo ? '—' : prev.llegado ? '¡Conseguido!' : prev.fecha ? `≈ ${diaMes(prev.fecha)}` : 'Sin previsión'}</b></div>
     </div>
     <section class="tarjeta">
       <div class="fila entre"><h2 style="margin:0">Evolución del peso</h2>
         <div class="chips" role="group" aria-label="Periodo">${[['1m', '1 mes'], ['3m', '3 meses'], ['todo', 'Todo']].map(([k, t]) =>
           `<button class="chip" data-periodo="${k}" aria-pressed="${k === periodo}">${t}</button>`).join('')}</div></div>
-      ${vista.length > 1 ? `<div class="grafica">${grafica(vista, S.mediaMovil(pesos).filter(m => m.fecha >= limite), s.pesoObjetivo, rango)}</div>
-        <p class="peq">Puntos: cada pesada. Línea: media de 7 días (el peso sube y baja por el agua; mira la tendencia). Verde: tu objetivo. Rojo: límite del reconocimiento médico.</p>`
-        : '<p class="vacio">Con dos pesadas o más verás la gráfica. Pésate por la mañana, en ayunas y después de ir al baño.</p>'}
+      ${g ? `<div class="grafica">${g.html}</div>
+        <div class="leyenda"><span><i class="l-suave"></i>Cada pesada</span><span><i class="l-linea"></i>Media de 7 días</span>${s.pesoObjetivo ? '<span><i class="l-cuadro" style="background:var(--lav)"></i>Objetivo</span>' : ''}${g.limites ? '<span><i class="l-cuadro" style="background:var(--ros)"></i>Límite médico</span>' : ''}${prev.dibujar ? '<span><i class="l-prev"></i>Previsión</span>' : ''}</div>
+        <p class="peq">El peso sube y baja por el agua: fíjate en la media de 7 días.${prev.texto ? ' ' + esc(prev.texto) : ''}</p>`
+        : `<p class="vacio">Con dos pesadas o más verás la gráfica. Pésate por la mañana, en ayunas y después de ir al baño.</p>`}
+      ${Math.abs(ritmo || 0) > 1 ? '<div class="aviso-caja mal">Estás perdiendo más de 1 kg por semana: es demasiado rápido y suele costar músculo y rendimiento. Come algo más.</div>' : ''}
+      ${imcV ? `<p class="peq">IMC ${n1(imcV)} (${S.textoImc(imcV)}). En personas musculadas el IMC exagera: fíjate también en la cintura.</p>` : ''}
+    </section>
+    <section class="tarjeta">
+      <h2>Reconocimiento médico</h2>
+      ${rango ? `<div class="fila"><span class="sema ${medico}" role="img" aria-label="${semaforo[medico]}"></span>
+          <span>Peso admitido para ${s.altura} cm: <strong>${n1(rango.min)} a ${n1(rango.maxAplicable)} kg</strong></span></div>
+        <p class="peq">Peso ideal según el decreto: 0,75 × (${s.altura} − 150) + 50 = <strong>${n1(rango.pi)} kg</strong>. Excluye estar más de un 25 % por encima o por debajo; con complexión atlética se admite hasta un 40 % de exceso (${n1(rango.maxAtletico)} kg).
+        ${ult ? (medico === 'bad' ? '<strong>Ahora mismo estarías fuera.</strong>' : medico === 'warn' ? 'Estás a menos de 2 kg del límite.' : 'Ahora mismo estás dentro.') : ''}</p>
+        <p class="peq">Fuente: Decreto 179/2021, anexo II.A.1 (cuadro de exclusiones médicas de agente).</p>`
+      : '<p class="peq">Pon tu altura en «Mis datos» y te digo qué peso admite el cuadro de exclusiones médicas del examen.</p>'}
     </section>
     <div class="rejilla">
       <section class="tarjeta">
-        <h2>Cintura y grasa</h2>
-        <div class="fila" style="gap:1.5rem">
+        <div class="fila entre"><h2 style="margin:0">Cintura y grasa</h2><button class="btn chico" id="reg">+ Medidas</button></div>
+        <div class="fila" style="gap:1.5rem;margin-top:.5rem">
           <div><div class="peq">Cintura</div><div class="cifra">${cinturas.length ? n1(cinturas.at(-1).cintura) + ' cm' : '—'}</div>
             ${cinturas.length > 1 ? `<div class="peq">${cambio(cinturas, 'cintura', 'cm')}</div>` : ''}</div>
           <div><div class="peq">Grasa</div><div class="cifra">${grasas.length ? n1(grasas.at(-1).grasa) + ' %' : '—'}</div>
@@ -102,6 +100,8 @@ export async function pantalla(main) {
     </section>`;
 
   const repintar = () => pantalla(main);
+  enlazarApuntarPeso(main.querySelector('#apuntar'), ult, repintar);
+  enlazarGraficas(main);
   main.querySelector('#reg').onclick = async () => { if (await registrarMedida()) repintar(); };
   main.querySelectorAll('#datos, #datos2').forEach(b => b.onclick = async () => { if (await misDatos()) repintar(); });
   main.querySelectorAll('[data-periodo]').forEach(b => b.onclick = () => { main.dataset.periodo = b.dataset.periodo; repintar(); });
@@ -126,33 +126,92 @@ export async function pantalla(main) {
   main.querySelectorAll('[data-foto]').forEach(b => b.onclick = () => verFoto(listaFotos.find(f => f.id === Number(b.dataset.foto)), repintar));
 }
 
+// Cuándo llegarías al peso objetivo siguiendo la media de 7 días (solo si vas hacia él y hay datos suficientes)
+function prevision(pesos, objetivo, ritmo) {
+  const a = estado.ajustes, ult = pesos.at(-1);
+  if (!ult || !objetivo) return {};
+  if (Math.abs(objetivo - ult.peso) < 0.3) return { llegado: true, texto: '¡Estás en tu peso objetivo!' };
+  const t = tendenciaFechas(S.mediaMovil(pesos), { ventana: 28 });
+  if (!t || ritmo == null || Math.abs(ritmo) < 0.05) return {};
+  const fecha = t.fechaPara(objetivo);
+  if (!fecha || dias(hoyISO(), fecha) > 365) return { texto: `Ahora mismo no vas hacia tu objetivo de ${n1(objetivo)} kg.` };
+  const dEx = diasHasta(a.fechaExamen);
+  const examen = dEx != null && dEx >= 0 ? (fecha <= a.fechaExamen ? ', antes del examen' : ', después del examen') : '';
+  return { fecha, desde: ult.fecha, valorDesde: t.valorEn(ult.fecha), texto: `A este ritmo llegarás a ${n1(objetivo)} kg hacia el ${diaMesLargo(fecha)}${examen}.` };
+}
+
+function grafica(pesos, media, objetivo, rango, prev) {
+  const ult = pesos.at(-1);
+  // La previsión solo se dibuja si no aplasta demasiado la gráfica (hasta vez y media lo que ya se ve, o 75 días)
+  const span = Math.max(14, dias(pesos[0].fecha, ult.fecha));
+  prev.dibujar = !!(prev.fecha && dias(ult.fecha, prev.fecha) <= Math.max(span * 1.5, 75));
+  const hasta = prev.dibujar ? prev.fecha : ult.fecha;
+  const vals = pesos.map(m => m.peso).concat(objetivo ? [objetivo] : []);
+  const lo0 = Math.min(...vals), hi0 = Math.max(...vals);
+  // el límite médico solo se dibuja si queda cerca (si no, aplastaría la gráfica)
+  const lims = rango ? [rango.maxAplicable, rango.min].filter(v => v > lo0 - 4 && v < hi0 + 4) : [];
+  const [yMin, yMax] = rangoY(vals.concat(lims), { minimo: 0.6 });
+  const l = lienzo({ desde: pesos[0].fecha, hasta, yMin, yMax });
+  const marcasY = marcasEje(yMin, yMax);
+  const etq = m => `${mayus(fechaLarga(m.fecha))}: ${n1(m.peso)} kg`;
+  const html = marco(l, `Evolución del peso: de ${n1(pesos[0].peso)} a ${n1(ult.peso)} kg`, `
+    ${rejillaY(l, marcasY, v => coma(v))}
+    ${ejeFechas(l, pesos[0].fecha, hasta)}
+    ${lims.map(v => lineaH(l, v, 'g-lim', `Límite médico ${n1(v)}`, 'tx-lim')).join('')}
+    ${objetivo ? lineaH(l, objetivo, 'g-obj', `Objetivo ${n1(objetivo)}`, 'tx-obj', prev.dibujar) : ''}
+    ${pesos.map(m => `<circle class="g-suave" cx="${l.X(m.fecha).toFixed(1)}" cy="${l.Y(m.peso).toFixed(1)}" r="4"/>`).join('')}
+    ${polilinea(media.map(m => [l.X(m.fecha), l.Y(m.valor)]), 'g-linea')}
+    ${prev.dibujar ? `${polilinea([[l.X(prev.desde), l.Y(prev.valorDesde)], [l.X(prev.fecha), l.Y(objetivo)]], 'g-prev')}
+      <circle class="g-meta" cx="${l.X(prev.fecha).toFixed(1)}" cy="${l.Y(objetivo).toFixed(1)}" r="5"/>
+      <text class="tx-fuerte" x="${l.X(prev.fecha).toFixed(1)}" y="${(l.Y(objetivo) + (objetivo < ult.peso ? 20 : -12)).toFixed(1)}" text-anchor="end">≈ ${diaMes(prev.fecha)}</text>` : ''}
+    ${pesos.map(m => toque(l.X(m.fecha), l.Y(m.peso), etq(m))).join('')}`,
+    `Última: ${etq(ult)}. Toca un punto para ver su peso.`);
+  return { html, limites: lims.length };
+}
+
+// Tarjeta «Apuntar peso»: número con − y +, Hoy / Ayer / fecha y Guardar. Si ese día ya hay pesada, se corrige.
+function enlazarApuntarPeso(cont, ult, alGuardar) {
+  const inp = enlazarPaso(cont, { leer: num, escribir: v => n1(v), salto: 0.1, min: 30, max: 250, inicial: () => ult?.peso ?? 75 });
+  const fecha = enlazarFecha(cont);
+  const fb = cont.querySelector('#fb-peso');
+  inp.onkeydown = e => { if (e.key === 'Enter') cont.querySelector('#guardar-peso').click(); };
+  cont.querySelector('#guardar-peso').onclick = async () => {
+    const v = num(inp.value), f = fecha();
+    if (v == null || v < 30 || v > 250) { fb.textContent = 'Escribe el peso en kilos, p. ej. 78,4.'; inp.focus(); return; }
+    const todas = await S.medidas();
+    const mismoDia = todas.find(m => m.fecha === f && m.peso != null);
+    const anterior = todas.filter(m => m.peso && m.fecha < f).at(-1);
+    await db.guardar('medidas', mismoDia ? { ...mismoDia, peso: v } : { fecha: f, peso: v, nota: '' });
+    const dif = anterior ? v - anterior.peso : null;
+    avisar(`${mismoDia ? 'Corregido' : 'Guardado'}: ${n1(v)} kg${dif != null ? ` (${dif > 0 ? '+' : ''}${n1(dif)} desde el ${diaMes(anterior.fecha)})` : ''}`);
+    alGuardar(true);
+  };
+  return inp;
+}
+
+// Apuntar el peso desde Inicio o la portada de Salud: la misma tarjeta en una hoja que sube desde abajo
+export async function apuntarPeso() {
+  const ult = await S.ultimoPeso();
+  return abrirDialogo('Apuntar peso', `
+    <div class="panel" style="margin:.6rem 0 0" id="apuntar">
+      <div class="panel-cab"><strong>Peso en kilos</strong><span>${ult ? `Último: ${n1(ult.peso)} kg · ${ult.fecha === hoyISO() ? 'hoy' : diaMes(ult.fecha)}` : 'Por la mañana y en ayunas'}</span></div>
+      ${paso({ id: 'kg', texto: ult ? n1(ult.peso) : '', unidad: 'kg', etiqueta: 'Peso en kilos' })}
+      <div class="fila" style="margin-top:.6rem;justify-content:center">${fechaRapida()}</div>
+      <p class="panel-sub centrado" id="fb-peso" aria-live="polite">Toca el número para escribirlo o usa − y +.</p>
+    </div>
+    <div class="fila entre" style="margin-top:.9rem"><button type="button" class="btn-txt" id="mas-medidas">Cintura, grasa y más</button>
+      <button type="button" class="btn principal" id="guardar-peso">Guardar peso</button></div>`, (el, cerrar) => {
+    // El botón Guardar está fuera del panel: se enlaza con el diálogo entero
+    const inp = enlazarApuntarPeso(el, ult, () => cerrar(true));
+    el.querySelector('#mas-medidas').onclick = async () => { cerrar(null); if (await registrarMedida()) window.dispatchEvent(new HashChangeEvent('hashchange')); };
+    // En el móvil no se abre el teclado si ya hay un peso para ajustar con − y +
+    setTimeout(() => (!ult || matchMedia('(pointer: fine)').matches ? inp : el.querySelector('#guardar-peso')).focus(), 60);
+  }, { clase: 'hoja s-salud' });
+}
+
 function cambio(lista, campo, unidad) {
   const d = lista.at(-1)[campo] - lista[0][campo];
   return `${d > 0 ? '+' : ''}${n1(d)} ${unidad} desde el ${fechaCorta(lista[0].fecha)}`;
-}
-
-function grafica(pesos, media, objetivo, rango) {
-  const W = 600, H = 230, iz = 46, de = 10, ar = 12, ab = 26;
-  const vals = pesos.map(m => m.peso).concat(objetivo ? [objetivo] : []);
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  // el límite médico solo se dibuja si queda cerca (si no, aplastaría la gráfica)
-  const lims = rango ? [rango.maxAplicable, rango.min].filter(v => v > lo - 6 && v < hi + 6) : [];
-  lo = Math.min(lo, ...lims); hi = Math.max(hi, ...lims);
-  const pad = Math.max((hi - lo) * 0.12, 0.5); lo -= pad; hi += pad;
-  const t = m => deISO(m.fecha).getTime();
-  const t0 = t(pesos[0]), t1 = Math.max(t(pesos.at(-1)), t0 + 1);
-  const X = m => iz + (t(m) - t0) / (t1 - t0) * (W - iz - de);
-  const Y = v => ar + (hi - v) / (hi - lo) * (H - ar - ab);
-  const linea = (v, cls) => `<line class="${cls}" x1="${iz}" x2="${W - de}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${iz - 6}" y="${Y(v) + 4}" text-anchor="end">${n1(v)}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del peso">
-    <line class="eje" x1="${iz}" x2="${W - de}" y1="${H - ab}" y2="${H - ab}"/>
-    ${lims.map(v => linea(v, 'min')).join('')}
-    ${objetivo ? linea(objetivo, 'obj') : ''}
-    <text x="${iz}" y="${H - 6}">${fechaCorta(pesos[0].fecha)}</text>
-    <text x="${W - de}" y="${H - 6}" text-anchor="end">${fechaCorta(pesos.at(-1).fecha)}</text>
-    <polyline class="linea" points="${media.map(m => `${X(m).toFixed(1)},${Y(m.valor).toFixed(1)}`).join(' ')}"/>
-    ${pesos.map(m => `<circle class="punto" cx="${X(m).toFixed(1)}" cy="${Y(m.peso).toFixed(1)}" r="3.5"><title>${fechaCorta(m.fecha)}: ${n1(m.peso)} kg</title></circle>`).join('')}
-  </svg>`;
 }
 
 // Diálogo de pesada y medidas (todo opcional salvo la fecha y algún dato)
@@ -191,7 +250,7 @@ export async function registrarMedida(existente) {
       await db.borrar('medidas', existente.id); cerrar(true);
       avisar('Registro borrado', async () => { await db.guardar('medidas', copia); window.dispatchEvent(new HashChangeEvent('hashchange')); });
     });
-  });
+  }, { clase: 'hoja s-salud' });
 }
 
 export async function misDatos() {
@@ -233,7 +292,7 @@ export async function misDatos() {
       await cambiarAjustes({ salud: { ...s, altura: alt, nacimiento: nac, actividad: act, ritmo, pesoObjetivo: obj, atletico: el.querySelector('#atl').checked, kcalManual: man } });
       avisar('Datos guardados'); cerrar(true);
     };
-  });
+  }, { clase: 'hoja s-salud' });
 }
 
 // Borrar dentro de un diálogo: el primer toque pide confirmación en el mismo botón

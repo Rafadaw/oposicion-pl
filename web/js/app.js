@@ -65,6 +65,8 @@ const RUTAS = {
 };
 const PORTADAS = { estudiar: 'Estudiar', fisico: 'Físico', salud: 'Salud', agenda: 'Agenda' };
 const SIN_VOLVER = ['bienvenida', 'examen', 'guiada', 'imprimir', 'hoy', 'ajustes'];
+// Color de cada pantalla: el de su apartado, salvo los tests (azul cielo) y las convocatorias (rosa). Inicio lleva el color de acento.
+const TONO = { test: 'tests', banco: 'tests', examen: 'tests', resultado: 'tests', estadisticas: 'tests', convocatorias: 'conv' };
 
 
 const main = document.getElementById('contenido');
@@ -81,6 +83,8 @@ async function navegar() {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('activo', a.dataset.nav === seccion));
   document.querySelector('.nav').classList.toggle('oculto', ['bienvenida', 'examen', 'guiada', 'imprimir'].includes(nombre));
   document.title = 'Oposición PL';
+  const tono = TONO[nombre] || seccion;
+  main.className = tono && tono !== 'hoy' ? 's-' + tono : '';
   main.innerHTML = '';
   try {
     await fn(main, params);
@@ -88,12 +92,12 @@ async function navegar() {
     console.error(e);
     main.innerHTML = `<div class="aviso-caja mal">Algo ha fallado al abrir esta pantalla: ${e.message}</div>`;
   }
-  // Dentro de un apartado, un enlace para volver a su portada (si la pantalla no trae ya el suyo)
-  if (PORTADAS[seccion] && nombre !== seccion && !SIN_VOLVER.includes(nombre)) {
-    const primero = main.firstElementChild;
-    if (!(primero && primero.tagName === 'P' && /^‹/.test(primero.textContent.trim()))) {
-      main.insertAdjacentHTML('afterbegin', `<p class="volver"><a href="#${seccion}">‹ ${PORTADAS[seccion]}</a></p>`);
-    }
+  // Dentro de un apartado, un enlace para volver a su portada (si la pantalla no trae ya el suyo o su cabecera con botón de volver)
+  const primero = main.firstElementChild;
+  const traeVolver = primero && primero.tagName === 'P' && /^‹/.test(primero.textContent.trim());
+  if (traeVolver) primero.classList.add('volver');
+  else if (PORTADAS[seccion] && nombre !== seccion && !SIN_VOLVER.includes(nombre) && !(primero && primero.classList.contains('cabecera'))) {
+    main.insertAdjacentHTML('afterbegin', `<p class="volver"><a href="#${seccion}">‹ ${PORTADAS[seccion]}</a></p>`);
   }
   if (nombre !== rutaAnterior) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
   rutaAnterior = nombre;

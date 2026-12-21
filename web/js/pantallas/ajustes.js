@@ -2,29 +2,44 @@
 import { borrarFotos } from '../salud.js';
 import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO, ALMACENES } from '../db.js';
 import * as sincro from '../sincro.js';
-import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia, temaDe } from '../util.js';
+import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia, fondoDe, colorDe, contrasteDe } from '../util.js';
 import { PRUEBAS, formatearMarca, parsearMarca } from '../pruebas.js';
 import { ico } from '../iconos.js';
-import { fila } from './portadas.js';
+import { fila, cabecera } from '../vista.js';
 import { misDatos } from './salud.js';
 import * as S from '../salud.js';
 
 const TAMANOS = [[90, 'Pequeño'], [100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']];
-const MODOS = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro'], ['contraste', 'Alto contraste']];
-// Combinaciones de color: [id, nombre, cabecera, fondo, colores de muestra]
-const TEMAS_COLOR = [
-  ['noche', 'Azul noche', '#0C447C', '#F4F6F9', ['#534AB7', '#A3441F', '#3B6D11']],
-  ['menta', 'Menta', '#173B4A', '#E9F6F1', ['#5DCAA5', '#9FE1CB', '#0F6E56']],
-  ['violeta', 'Violeta', '#3C3489', '#F5F4FB', ['#AFA9EC', '#F4C0D1', '#534AB7']],
-  ['atardecer', 'Atardecer', '#7A2E14', '#FBF6F3', ['#F0997B', '#FAC775', '#A3441F']],
-  ['bosque', 'Bosque', '#27500A', '#F4F7EF', ['#97C459', '#FAC775', '#3B6D11']],
-  ['sobrio', 'Sobrio', '#FFFFFF', '#F6F7F9', ['#1F5FBF', '#D3D8DE', '#5B6470']],
+// Fondos: [id, nombre, fondo de la muestra, colores de muestra]
+const PASTEL = ['#E9E5FC', '#FCE4D8', '#D9F1E5', '#FFF0CC'];
+const FONDOS = [
+  ['auto', 'Automático', 'linear-gradient(135deg, #FAF7F2 50%, #1D2233 50%)', PASTEL],
+  ['crema', 'Crema', '#FAF7F2', PASTEL],
+  ['noche', 'Noche pastel', '#1D2233', PASTEL],
+  ['oscuro', 'Oscuro', '#15171C', ['#2E3243', '#3A2E2A', '#25352E', '#3A3420']],
+  ['clasico', 'Azul noche', '#F4F6F9', ['#0C447C', '#0C447C', '#DCD9F4', '#F4DED4']],
 ];
-export const nombreTema = id => (TEMAS_COLOR.find(t => t[0] === id) || TEMAS_COLOR[0])[1];
+const COLORES = [['lavanda', 'Lavanda', '#6A5FD8'], ['menta', 'Menta', '#2C9A6A'], ['melocoton', 'Melocotón', '#D46A3C'], ['cielo', 'Cielo', '#3A86D6'], ['rosa', 'Rosa', '#D2517E']];
+export const nombreApariencia = a => `${(FONDOS.find(f => f[0] === fondoDe(a)) || FONDOS[0])[1]} · ${(COLORES.find(c => c[0] === colorDe(a)) || COLORES[0])[1]}`;
 
 function bloqueApariencia(a) {
   const i = TAMANOS.findIndex(t => t[0] === a.tamano);
+  const fondo = fondoDe(a), color = colorDe(a), contraste = !!contrasteDe(a);
+  const interruptor = (id, on, titulo, txt) => `<button type="button" class="interruptor" role="switch" id="${id}" aria-checked="${on}">
+    <span class="txt"><strong>${titulo}</strong><span>${txt}</span></span><span class="pista-sw" aria-hidden="true"></span></button>`;
   return `
+    <h3 style="margin-top:0">Fondo</h3>
+    <div class="fondos" role="group" aria-label="Fondo">${FONDOS.map(([k, v, bg, cs]) => `<button type="button" data-fondo="${k}" aria-pressed="${fondo === k}">
+      <span class="muestra" style="background:${bg}">${cs.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${v}</span></button>`).join('')}</div>
+    <p class="peq">Noche pastel: fondo oscuro con las secciones en colores claros. Automático: crema de día y noche pastel cuando el aparato está en modo oscuro. Azul noche: el diseño de la versión anterior.</p>
+    ${contraste ? '<p class="peq"><strong>Con el alto contraste puesto, el fondo es siempre blanco.</strong></p>' : ''}
+    <h3>Color de acento</h3>
+    <div class="colores" role="group" aria-label="Color de acento">${COLORES.map(([k, v, c]) => `<button type="button" data-color="${k}" aria-pressed="${color === k}"><i style="background:${c}"></i>${v}</button>`).join('')}</div>
+    <p class="peq">Es el color de Inicio y de los botones generales. Cada apartado conserva el suyo: Estudiar lavanda, Tests cielo, Físico melocotón, Salud menta y Agenda amarillo.</p>
+    <h3>Letra</h3>
+    <div class="chips" role="group" aria-label="Letra">
+      <button type="button" class="chip letra-redonda" data-letra="redonda" aria-pressed="${a.letra !== 'clasica'}">Redondeada</button>
+      <button type="button" class="chip letra-clasica" data-letra="clasica" aria-pressed="${a.letra === 'clasica'}">Clásica</button></div>
     <h3>Tamaño del texto</h3>
     <div class="fila">
       <button class="btn" id="menos" aria-label="Reducir tamaño" ${i <= 0 ? 'disabled' : ''}>A−</button>
@@ -32,32 +47,28 @@ function bloqueApariencia(a) {
       <button class="btn" id="mas" aria-label="Aumentar tamaño" ${i >= TAMANOS.length - 1 ? 'disabled' : ''}>A+</button>
     </div>
     <p class="peq">También respeta el tamaño de letra del sistema y el zoom del navegador (Ctrl + / Ctrl −).</p>
-    <h3>Combinación de colores</h3>
-    <div class="temas" role="group" aria-label="Combinación de colores">${TEMAS_COLOR.map(([k, v, cab, fondo, cs]) => `<button type="button" data-tema="${k}" aria-pressed="${temaDe(a) === k}">
-      <div class="muestra" style="background:${fondo}"><div style="flex:1;align-self:stretch;border-radius:.45rem;background:${cab};${k === 'sobrio' ? 'border:1px solid #D3D8DE' : ''}"></div>${cs.map(c => `<i style="background:${c}"></i>`).join('')}</div>
-      <span>${v}</span></button>`).join('')}</div>
-    <h3>Modo</h3>
-    <div class="chips" role="group" aria-label="Modo claro u oscuro">${MODOS.map(([k, v]) => `<button class="chip" data-modo="${k}" aria-pressed="${a.modo === k}">${v}</button>`).join('')}</div>
-    <p class="peq">«Automático» se pone oscuro cuando el móvil o el PC están en modo oscuro. Cada combinación de colores tiene su versión oscura.</p>
-    <label class="fila" style="margin-top:.8rem"><input type="checkbox" id="anim" ${a.reducirAnimaciones ? 'checked' : ''}> Reducir animaciones</label>
-    <div class="tarjeta" style="margin-top:.8rem;background:var(--fondo)" aria-label="Vista previa">
-      <p class="peq" style="margin-top:0">Vista previa</p>
-      <div class="cabecera" style="margin:0 0 .7rem;border-radius:.9rem;padding:.7rem .9rem"><strong>115 días</strong> <span class="suave">para el examen</span></div>
-      <div class="mosaico" style="margin-bottom:.6rem">
-        <span class="tesela s-estudiar" style="min-height:4.5rem">${ico('libro')}<strong>Estudiar</strong></span>
-        <span class="tesela s-fisico" style="min-height:4.5rem">${ico('pesa')}<strong>Físico</strong></span></div>
-      <div class="fila"><span class="sema good" aria-hidden="true"></span><strong>60 m</strong> · 9,6 s <span class="espacio"></span><button class="btn principal chico" tabindex="-1">Botón</button></div>
-    </div>`;
+    ${interruptor('contraste', contraste, 'Alto contraste', 'Negro sobre blanco, para leer con mucha luz')}
+    ${interruptor('anim', !!a.reducirAnimaciones, 'Reducir animaciones', 'Quita los movimientos de la pantalla')}
+    <p class="titulo-grupo">Vista previa</p>
+    <div class="mosaico" style="margin:0 0 .7rem" aria-hidden="true">
+      <div class="tesela s-estudiar" style="min-height:5.4rem"><span class="badge">${ico('libro')}</span><span class="tesela-enlace"><strong>Estudiar</strong><span>3 de 40 dominados</span></span></div>
+      <div class="tesela s-fisico" style="min-height:5.4rem"><span class="badge">${ico('pesa')}</span><span class="tesela-enlace"><strong>Físico</strong><span>3 de 4 aptas</span></span></div>
+      <div class="tesela s-salud" style="min-height:5.4rem"><span class="badge">${ico('corazon')}</span><span class="tesela-enlace"><strong>Salud</strong><span>81,2 kg</span></span></div>
+    </div>
+    <div class="fila"><span class="sema good" aria-hidden="true"></span><strong>60 m</strong> · 9,6 s <span class="espacio"></span><button class="btn principal chico" tabindex="-1" aria-hidden="true">Botón</button></div>`;
 }
 
 function enlazarApariencia(cont, repintar) {
   const a = estado.ajustes;
   const i = TAMANOS.findIndex(t => t[0] === a.tamano);
-  cont.querySelector('#menos').onclick = async () => { await cambiarAjustes({ tamano: TAMANOS[Math.max(0, i - 1)][0] }); repintar(); };
-  cont.querySelector('#mas').onclick = async () => { await cambiarAjustes({ tamano: TAMANOS[Math.min(TAMANOS.length - 1, i + 1)][0] }); repintar(); };
-  cont.querySelectorAll('[data-modo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ modo: b.dataset.modo }); repintar(); });
-  cont.querySelectorAll('[data-tema]').forEach(b => b.onclick = async () => { await cambiarAjustes({ tema: b.dataset.tema }); repintar(); });
-  cont.querySelector('#anim').onchange = async e => { await cambiarAjustes({ reducirAnimaciones: e.target.checked }); };
+  const cambiar = async c => { await cambiarAjustes(c); repintar(); };
+  cont.querySelector('#menos').onclick = () => cambiar({ tamano: TAMANOS[Math.max(0, i - 1)][0] });
+  cont.querySelector('#mas').onclick = () => cambiar({ tamano: TAMANOS[Math.min(TAMANOS.length - 1, i + 1)][0] });
+  cont.querySelectorAll('[data-fondo]').forEach(b => b.onclick = () => cambiar({ fondo: b.dataset.fondo }));
+  cont.querySelectorAll('[data-color]').forEach(b => b.onclick = () => cambiar({ color: b.dataset.color }));
+  cont.querySelectorAll('[data-letra]').forEach(b => b.onclick = () => cambiar({ letra: b.dataset.letra }));
+  cont.querySelector('#contraste').onclick = () => cambiar({ contraste: !contrasteDe(a) });
+  cont.querySelector('#anim').onclick = () => cambiar({ reducirAnimaciones: !a.reducirAnimaciones });
 }
 
 // ======================= Primer arranque =======================
@@ -78,6 +89,7 @@ export async function bienvenida(main) {
       <h2 style="margin-top:0">2. Fecha del examen</h2>
       <label class="campo"><span>Fecha aproximada (la cambiarás cuando se publique)</span><input type="date" id="fecha" value="${a.fechaExamen}" min="${hoyISO()}"></label>
       <label class="campo"><span>Horas de estudio a la semana</span><input type="number" id="horas" min="1" max="60" value="${a.horasSemana}"></label>
+      <label class="campo"><span>Tu nombre (opcional, para saludarte en Inicio)</span><input id="nombre" maxlength="30" autocomplete="given-name" value="${esc(a.nombre || '')}"></label>
     </section>
     <section class="tarjeta">
       <h2 style="margin-top:0">3. Cómo quieres verla</h2>
@@ -94,7 +106,7 @@ export async function bienvenida(main) {
   pintarMin(); pintarAp();
   main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); pintarMin(); });
   main.querySelector('#empezar').onclick = async () => {
-    await cambiarAjustes({ fechaExamen: main.querySelector('#fecha').value, horasSemana: Number(main.querySelector('#horas').value) || 10, configurado: true });
+    await cambiarAjustes({ fechaExamen: main.querySelector('#fecha').value, horasSemana: Number(main.querySelector('#horas').value) || 10, nombre: main.querySelector('#nombre').value.trim(), configurado: true });
     location.hash = '#hoy';
   };
   main.querySelector('#restaurar').onclick = restaurar;
@@ -113,10 +125,10 @@ export async function pantalla(main, params) {
   const a = estado.ajustes;
   const n = { marcas: (await db.todos('marcas')).length, preguntas: (await db.todos('preguntas')).length, intentos: (await db.todos('intentos')).length, bloques: (await db.todos('bloques')).length };
   main.innerHTML = `
-    <p class="volver"><a href="#ajustes">‹ Ajustes</a></p>
-    <h1>${APARTADOS[apartado]}</h1>
+    ${cabecera({ titulo: APARTADOS[apartado], volver: '#ajustes', textoVolver: 'Volver a Ajustes', s: 'ajustes' })}
     <section class="tarjeta" data-sub="datos">
-      <h2 style="margin-top:0">Examen y estudio</h2>
+      <h2 style="margin-top:0">Tú, el examen y el estudio</h2>
+      <label class="campo"><span>Tu nombre (opcional, para saludarte en Inicio)</span><input id="nombre" maxlength="30" autocomplete="given-name" value="${esc(a.nombre || '')}"></label>
       <span class="peq">Marcas mínimas de</span>
       <div class="chips" role="group" aria-label="Marcas de" style="margin:.3rem 0">
         <button class="chip" data-sexo="H" aria-pressed="${a.sexo === 'H'}">Hombres</button>
@@ -174,6 +186,7 @@ export async function pantalla(main, params) {
   pintarAp();
   main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); avisar('Guardado'); pantalla(main); });
   main.querySelector('#fecha').onchange = async e => { await cambiarAjustes({ fechaExamen: e.target.value }); avisar('Fecha guardada'); };
+  main.querySelector('#nombre').onchange = async e => { await cambiarAjustes({ nombre: e.target.value.trim() }); avisar(e.target.value.trim() ? 'Nombre guardado' : 'Nombre quitado'); };
   main.querySelector('#horas').onchange = async e => { await cambiarAjustes({ horasSemana: Number(e.target.value) || 10 }); avisar('Guardado'); };
   main.querySelector('#margen').onchange = async e => { await cambiarAjustes({ margenSemaforo: Math.max(0, Number(e.target.value) || 0) }); avisar('Guardado'); };
   main.querySelector('#guardar-min').onclick = async () => {
@@ -217,13 +230,10 @@ function datosSaludHTML() {
 async function portada(main) {
   const a = estado.ajustes;
   main.innerHTML = `
-    <header class="cabecera s-ajustes">
-      <div class="cab-sup"><h1>Ajustes</h1></div>
-      <p class="suave" style="margin:.2rem 0 0">Todo se guarda solo en tus aparatos. No hay cuentas ni contraseñas.</p>
-    </header>
+    ${cabecera({ titulo: 'Ajustes', sub: 'Todo se guarda solo en tus aparatos. No hay cuentas ni contraseñas.', s: 'ajustes' })}
     <ul class="subs dos">
-      ${fila({ href: '#ajustes/datos', i: 'usuario', titulo: 'Mis datos', desc: 'Fecha del examen, sexo, altura, peso objetivo…', s: 'ajustes' })}
-      ${fila({ href: '#ajustes/apariencia', i: 'paleta', titulo: 'Apariencia', desc: 'Colores, modo oscuro y tamaño de letra', dato: nombreTema(temaDe(a)), s: 'ajustes' })}
+      ${fila({ href: '#ajustes/datos', i: 'usuario', titulo: 'Mis datos', desc: 'Tu nombre, fecha del examen, sexo, altura, peso objetivo…', s: 'ajustes' })}
+      ${fila({ href: '#ajustes/apariencia', i: 'paleta', titulo: 'Apariencia', desc: 'Fondo claro u oscuro, colores, letra y tamaño', dato: esc(nombreApariencia(a)), s: 'ajustes' })}
       ${fila({ href: '#ajustes/pruebas', i: 'pesa', titulo: 'Pruebas físicas', desc: 'Semáforo y marcas mínimas', s: 'ajustes' })}
       ${fila({ href: '#ajustes/sincro', i: 'sincro', titulo: 'Sincronizar PC y móvil', desc: 'Los mismos datos en los dos aparatos', s: 'ajustes' })}
       ${fila({ href: '#ajustes/copia', i: 'escudo', titulo: 'Copia de seguridad', desc: 'Guardar o restaurar todos tus datos', dato: a.ultimaCopia || '', s: 'ajustes' })}

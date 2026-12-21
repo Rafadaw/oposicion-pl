@@ -17,17 +17,29 @@ export function minimaDe(idPrueba) {
   const m = (a.minimas && a.minimas[idPrueba]) || p.minima;
   return m[a.sexo] ?? p.minima[a.sexo];
 }
-// Combinación de colores. Quien venía de la versión anterior conserva un color parecido al «color principal» que eligió
-const DE_ACENTO = { azul: 'noche', verde: 'bosque', granate: 'atardecer', naranja: 'atardecer' };
-export const temaDe = a => a.tema || DE_ACENTO[a.acento] || 'noche';
+// Apariencia (es de cada aparato): fondo, color de acento, letra, tamaño y alto contraste.
+// Quien venía de la versión 10 conserva algo parecido a lo que eligió (modo claro/oscuro y combinación de colores).
+const DE_TEMA = { menta: 'menta', violeta: 'lavanda', atardecer: 'melocoton', bosque: 'menta', sobrio: 'cielo' };
+export const fondoDe = a => a.fondo || { oscuro: 'oscuro', claro: 'crema' }[a.modo] || 'auto';
+export const colorDe = a => a.color || DE_TEMA[a.tema] || 'lavanda';
+export const contrasteDe = a => a.contraste ?? a.modo === 'contraste';
+// «Automático»: crema de día y noche pastel cuando el aparato está en modo oscuro. Con alto contraste, siempre blanco.
+export function fondoAplicado(a = estado.ajustes) {
+  const f = fondoDe(a);
+  if (contrasteDe(a)) return 'crema';
+  return f === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'crema') : f;
+}
 export function aplicarApariencia() {
   const a = estado.ajustes, html = document.documentElement;
+  const fondo = fondoAplicado(a), contraste = contrasteDe(a);
   html.style.fontSize = a.tamano + '%';
-  html.dataset.modo = a.modo;
-  html.dataset.tema = temaDe(a);
+  html.dataset.fondo = fondo;
+  html.dataset.color = colorDe(a);
+  html.dataset.letra = a.letra === 'clasica' ? 'clasica' : 'redonda';
+  html.toggleAttribute('data-contraste', !!contraste);
   html.classList.toggle('sin-animaciones', !!a.reducirAnimaciones);
-  const color = getComputedStyle(html).getPropertyValue('--cab').trim();
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color || '#1F5FBF');
+  const barra = contraste ? '#FFFFFF' : { crema: '#FAF7F2', noche: '#1D2233', oscuro: '#15171C', clasico: '#0C447C' }[fondo];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barra);
 }
 
 // ---- Fechas (siempre en hora local, formato AAAA-MM-DD) ----
@@ -61,9 +73,13 @@ export function avisar(texto, deshacer) {
 }
 
 // ---- Diálogo modal ----
-// abrirDialogo(titulo, htmlCuerpo, alMontar(el, cerrar)) -> devuelve promesa que se resuelve al cerrar
-export function abrirDialogo(titulo, cuerpo, alMontar) {
+// abrirDialogo(titulo, htmlCuerpo, alMontar(el, cerrar), { clase }) -> devuelve promesa que se resuelve al cerrar
+// clase: 'hoja' = sube desde abajo en el móvil; 's-fisico', 's-salud'… = color del apartado
+export function abrirDialogo(titulo, cuerpo, alMontar, { clase = '' } = {}) {
   const dlg = document.getElementById('dialogo');
+  // Sin clase propia, el diálogo toma el color de la sección en la que se abre
+  const seccion = (document.querySelector('main')?.className.match(/\bs-[a-z]+/) || [''])[0];
+  dlg.className = /\bs-[a-z]+/.test(clase) ? clase : `${clase} ${seccion}`.trim();
   dlg.innerHTML = `<div class="dlg"><div class="dlg-cab"><h2>${esc(titulo)}</h2>
     <button class="btn-txt" type="button" data-cerrar aria-label="Cerrar">✕</button></div>${cuerpo}</div>`;
   return new Promise(ok => {

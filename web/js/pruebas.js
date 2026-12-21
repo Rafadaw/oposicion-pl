@@ -112,5 +112,19 @@ export function estadoMarca(prueba, v, minima, margenPct) {
   return margen * 100 < margenPct ? 'warn' : 'good';
 }
 
+// Diferencia entre dos marcas escrita para leer: «0,15 s», «8 s», «1'05''», «0,20 m»
+export function textoDiferencia(prueba, dif) {
+  dif = Math.abs(dif);
+  if (prueba.tipo === 'distancia') return dif.toFixed(2).replace('.', ',') + ' m';
+  if (prueba.formato === 'min' && dif >= 60) return formatearMarca(prueba, dif);
+  return dif.toLocaleString('es-ES', { maximumFractionDigits: prueba.formato === 'min' ? 1 : 2 }) + ' s';
+}
+// Lo que falta para la mínima (null si ya se pasa o no hay marca)
+export function faltaPara(prueba, v, minima) {
+  if (v == null || isNaN(v)) return null;
+  const falta = prueba.tipo === 'tiempo' ? v - minima : minima - v;
+  return falta > 0 ? falta : null;
+}
+
 export const mejorDe = (prueba, valores) =>
   valores.length ? (prueba.tipo === 'tiempo' ? Math.min(...valores) : Math.max(...valores)) : null;

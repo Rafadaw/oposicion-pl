@@ -10,7 +10,7 @@ import { cargarAjustes, hoyISO } from './util.js';
 const ARCHIVO_PC = 'oposicion-pl-sincro.json';
 const PATRON = /^oposicion-pl.*\.json$/i;
 // Ajustes propios de cada aparato: no viajan
-const LOCALES = ['tamano', 'modo', 'acento', 'reducirAnimaciones', 'ultimaCopia'];
+const LOCALES = ['tamano', 'modo', 'acento', 'tema', 'fondo', 'color', 'letra', 'contraste', 'reducirAnimaciones', 'ultimaCopia'];
 // Almacenes con clave natural (la misma cosa tiene la misma clave en todos los aparatos)
 const CLAVE_NATURAL = { ajustes: 'clave', temas: 'n', casos: 'id', convocatorias: 'id' };
 

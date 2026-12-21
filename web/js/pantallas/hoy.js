@@ -8,6 +8,7 @@ import { registrarMarca } from './fisico.js';
 import { alternarBloque } from './calendario.js';
 import { sesionDeHoy } from './entreno.js';
 import { resumenHoy, registrarMedida } from './salud.js';
+import { proximosPlazos } from './convocatorias.js';
 
 export async function pantalla(main) {
   const a = estado.ajustes;
@@ -20,6 +21,7 @@ export async function pantalla(main) {
   const nPreg = (await db.todos('preguntas')).length;
   const ses = await sesionDeHoy();
   const sal = await resumenHoy();
+  const plazos = await proximosPlazos();
 
   const filasPruebas = resumen.map(r => {
     const min = minimaDe(r.prueba.id);
@@ -60,6 +62,14 @@ export async function pantalla(main) {
         <p>Comido hoy: <strong>${sal.kcal} kcal</strong>${sal.c ? ` de ${sal.c.objetivo}` : ''}</p>
         ${sal.c ? `<div class="barra" aria-hidden="true"><i style="width:${Math.min(100, sal.kcal / sal.c.objetivo * 100)}%"></i></div>` : ''}
         <a class="btn ancho" href="#dieta" style="margin-top:.6rem">Apuntar lo que como</a>
+      </section>
+      <section class="tarjeta">
+        <div class="fila entre"><h2 style="margin:0">Convocatorias</h2><a class="btn chico" href="#convocatorias">Ver todas</a></div>
+        ${plazos.length ? `<ul class="lista">${plazos.slice(0, 4).map(x => {
+          const d = diasHasta(x.fecha);
+          return `<li><a href="#convocatorias"><span class="sema ${d <= 3 ? 'bad' : d <= 10 ? 'warn' : 'good'}" role="img" aria-label="${d <= 3 ? 'urgente' : d <= 10 ? 'pronto' : 'con tiempo'}"></span>
+            <span class="espacio"><strong>${esc(x.que.length > 70 ? x.que.slice(0, 68) + '…' : x.que)}</strong> · ${esc(x.c.organismo || x.c.titulo)}</span><span class="peq">${d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`}</span></a></li>`;
+        }).join('')}</ul>` : '<p class="peq">Marca «Me interesa» en las convocatorias que sigas y aquí verás sus próximos plazos.</p>'}
       </section>
       <section class="tarjeta">
         <h2>Tests</h2>

@@ -15,7 +15,9 @@ import * as pdf from './pantallas/pdf.js';
 import * as simfisico from './pantallas/simfisico.js';
 import * as practicos from './pantallas/practicos.js';
 import * as salud from './pantallas/salud.js';
+import * as convocatorias from './pantallas/convocatorias.js';
 import { arrancarAutomatica } from './sincro.js';
+import { cargarPreguntasApp } from './preguntas.js';
 
 const RUTAS = {
   hoy: [hoy.pantalla, 'hoy'],
@@ -35,6 +37,7 @@ const RUTAS = {
   tema: [teoria.temario, 'teoria'],
   calendario: [calendario.pantalla, 'calendario'],
   asistente: [asistente.pantalla, 'calendario'],
+  convocatorias: [convocatorias.pantalla, 'calendario'],
   banco: [tests.banco, 'teoria'],
   test: [tests.preparar, 'teoria'],
   examen: [tests.examen, 'teoria'],
@@ -96,6 +99,8 @@ window.addEventListener('hashchange', navegar);
 (async () => {
   await cargarAjustes();
   aplicarApariencia();
+  // Preguntas que trae la app: se añaden al banco (sin bloquear el arranque)
+  await cargarPreguntasApp().catch(e => console.warn('Preguntas de la app:', e));
   await navegar();
   // PC con carpeta elegida: sincroniza solo. Si llegan cambios, repinta (salvo en pantallas donde se está escribiendo)
   if (estado.ajustes.configurado) arrancarAutomatica(r => {

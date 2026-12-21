@@ -25,7 +25,8 @@ export async function banco(main) {
     </div>
     <section class="tarjeta">
       ${banco_.pestana === 'ia'
-        ? `<p>Pide las preguntas a Claude en una conversación aparte, con tus apuntes o el texto de la ley, y guarda la respuesta como archivo <strong>.csv</strong>. Entran como <em>pendientes de revisar</em>.</p>
+        ? `${todas.some(p => p.app) ? `<p><strong>${todas.filter(p => p.app).length} preguntas vienen con la app</strong>: las ha redactado Claude a partir del contenido de cada tema, que está comprobado con el BOE. Están «sin revisar»: si ves un fallo, ábrela y corrígela (queda revisada y la app ya no la cambia).</p>` : ''}
+           <p>Para tener más, pide las preguntas a Claude en una conversación aparte, con tus apuntes o el texto de la ley, y guarda la respuesta como archivo <strong>.csv</strong>. Entran como <em>pendientes de revisar</em>.</p>
            <div class="fila"><button class="btn principal" id="imp">Importar archivo</button><button class="btn" id="copiar">Copiar instrucciones para Claude</button><button class="btn" id="plantilla">Descargar plantilla CSV</button></div>`
         : `<p>Para bancos de preguntas que consigas (academias, oposiciones anteriores…) en CSV separado por punto y coma.</p>
            <div class="fila"><button class="btn principal" id="imp">Importar archivo</button><button class="btn" id="plantilla">Descargar plantilla CSV</button></div>`}

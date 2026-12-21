@@ -1,0 +1,544 @@
+[
+ {
+  "id": "opo-valencia-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament de València",
+  "provincia": "Valencia",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 70,
+  "sistema": "oposición",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-10-23",
+   "inscripcionDesde": "2026-11-10",
+   "inscripcionHasta": "2026-12-07",
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-11-09",
+     "que": "Extracto en el BOE (BOE-A-2026-23429): se abre el plazo de 20 días hábiles"
+    },
+    {
+     "fecha": "2026-11-16",
+     "que": "Publicación en el DOGV núm. 10494"
+    },
+    {
+     "fecha": "2026-11-23",
+     "que": "BOP: rectificación de las bases (fase de concurso, turno de movilidad)"
+    }
+   ]
+  },
+  "requisitos": [
+   "Nacionalidad española",
+   "No estar inhabilitado/a ni separado/a del servicio de ninguna administración pública",
+   "Carecer de antecedentes penales",
+   "Título de Bachiller o Técnico, o equivalente (o cumplidas las condiciones para obtenerlo al acabar el plazo de instancias)",
+   "Tener al menos 18 años y no superar la edad de jubilación forzosa",
+   "Declaración responsable de compromiso de portar armas de fuego y, si es preciso, utilizarlas",
+   "Permisos de conducción B y A2",
+   "No sufrir enfermedad o defecto físico incluido en el cuadro de exclusiones médicas (anexo II del Decreto 179/2021)",
+   "Altura mínima: 1,65 m hombres y 1,58 m mujeres"
+  ],
+  "tasa": "35,97 €",
+  "boletin": "BOP València núm. 204, 23/10/2026; BOE núm. 279, 09/11/2026; DOGV núm. 10494, 16/11/2026",
+  "enlace": "https://www.valencia.es/cas/tramites/seguimiento-de-oposiciones?p_p_id=FrontOposiciones_INSTANCE_2eirpTaJ4QHi&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_esConcurso=false&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_jspPage=%2Ffront_ver_ficha_oposicion.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_valueVolver=%2Ffront_oposiciones.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicion=328&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicionTipo=O",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23429",
+   "https://www.valencia.es/documents/20142/594713/anuncio%20bases%20convoctoria%20bop%2023-10-2026%281%29.pdf",
+   "https://www.valencia.es/cas/actualidad/-/content/convocatoria-boe-plazas-polic%C3%ADa-local-bomberos",
+   "https://sede.valencia.es/sede/registro/procedimiento/PE.AF.675?lang=1"
+  ],
+  "notas": "Convocatoria total de 100 plazas: 70 por oposición en turno libre (21 reservadas a mujeres, según la nota de prensa municipal) y 30 por concurso en turno de movilidad. Las plazas de movilidad que queden vacantes pasan al turno libre. El plazo de instancias (10/11/2026-07/12/2026) figura en la ficha oficial del Ayuntamiento. Ejercicios del turno libre según las bases: 1) aptitud física con comprobación de altura y certificado médico (anexo VIII del Decreto 179/2021), apto/no apto; 2) psicotécnico, apto/no apto; 3) test de 50 preguntas con 4 opciones en 1 hora, de 0 a 50 puntos y mínimo 25, los errores restan; 4) supuesto práctico de 1 hora, de 0 a 50 puntos y mínimo 25; 5) valenciano, traducción en los dos sentidos en 30 minutos, hasta 4 puntos, obligatorio y no eliminatorio. A 21/12/2026 no se han publicado listas de admitidos, tribunal ni fecha del primer ejercicio. Hay que pagar la tasa y además registrar la solicitud electrónicamente. Hay bonificaciones según la ordenanza fiscal.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-benidorm-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament de Benidorm",
+  "provincia": "Alicante",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 15,
+  "sistema": null,
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2025-04-15",
+   "inscripcionDesde": "2026-09-21",
+   "inscripcionHasta": "2026-10-19",
+   "examen": "2027-01-25",
+   "otras": [
+    {
+     "fecha": "2026-09-04",
+     "que": "BOP Alicante núm. 168: modificación de bases específicas y ampliación de plazas"
+    },
+    {
+     "fecha": "2026-09-11",
+     "que": "DOGV núm. 10449: modificación de bases"
+    },
+    {
+     "fecha": "2026-09-18",
+     "que": "BOE núm. 231 (BOE-A-2026-19458): nuevo plazo de 20 días hábiles solo para las plazas objeto de la rectificación"
+    },
+    {
+     "fecha": "2026-11-13",
+     "que": "Lista provisional de admitidos/excluidos y composición del OTS"
+    },
+    {
+     "fecha": "2026-12-03",
+     "que": "BOP Alicante núm. 231: lista definitiva de admitidos/excluidos y fechas del primer ejercicio"
+    },
+    {
+     "fecha": "2027-01-25",
+     "que": "Turno libre, primer ejercicio: medición, velocidad, balón medicinal y resistencia (25, 26 y 27/01/2027, Ciudad Deportiva Camilo Cano, La Nucía)"
+    },
+    {
+     "fecha": "2027-01-28",
+     "que": "Turno libre, primer ejercicio: prueba de natación (28 y 29/01/2027, 9:00, piscina de la Ciudad Deportiva Camilo Cano, La Nucía)"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": "BOP Alicante núm. 72, 15/04/2025 (bases); BOE núm. 122, 21/05/2025; BOP Alicante núm. 168, 04/09/2026 (modificación); DOGV núm. 10449, 11/09/2026; BOE núm. 231, 18/09/2026; BOP Alicante núm. 231, 03/12/2026 (lista definitiva)",
+  "enlace": "https://benidorm.org/es/ayuntamiento/concejalias/recursos-humanos/procesos-selectivos/25-plazas-agente-policia-local",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-19458",
+   "https://contenidos.benidorm.org/sites/default/files/descargas/2026-12/LISTA%20DEFINITIVA%20AGENTE.pdf",
+   "https://benidorm.org/es/ayuntamiento/concejalias/recursos-humanos/procesos-selectivos/25-plazas-agente-policia-local"
+  ],
+  "notas": "25 plazas en total: 15 de turno libre y 10 de movilidad interadministrativa (según la lista definitiva, BOP 03/12/2026). La convocatoria se abrió en 2025 con 20 plazas y en septiembre de 2026 se amplió y se modificaron las bases. inscripcionDesde e inscripcionHasta son un cálculo: 20 días hábiles desde el día siguiente al BOE (18/09/2026, viernes), sin sábados, domingos ni festivos nacionales (12/10). Si cuenta el 9 de octubre (festivo autonómico), el plazo acaba el 20/10/2026. No incluye festivos locales. Ese plazo era solo para las plazas rectificadas. Hay que comprobarlo. Una noticia municipal del 01/12/2026 dice que Benidorm amplía hasta 39 las plazas de agente; no he verificado si se suman a este proceso. No he leído los requisitos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-torrent-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament de Torrent",
+  "provincia": "Valencia",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 18,
+  "sistema": "oposición",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-07-28",
+   "inscripcionDesde": null,
+   "inscripcionHasta": null,
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-07-13",
+     "que": "La Junta de Gobierno Local aprueba las bases específicas (12 plazas)"
+    },
+    {
+     "fecha": "2026-07-14",
+     "que": "Decreto 3514/2026: convocatoria del proceso"
+    },
+    {
+     "fecha": "2026-10-29",
+     "que": "BOP València núm. 208 (anuncio 2026/13079): se añaden 15 plazas de la OEP 2026, en total 27 (18 de turno libre y 9 de movilidad)"
+    }
+   ]
+  },
+  "requisitos": [
+   "Título de Bachiller o Técnico de FP, o equivalente (según la ficha GVA)"
+  ],
+  "tasa": null,
+  "boletin": "BOP València núm. 208, 29/10/2026 (ampliación de plazas)",
+  "enlace": "https://sede.gva.es/detall-ocupacio-publica?id_emp=113360",
+  "fuentes": [
+   "https://bop.dival.es/bop/downloads?anuncioNumReg=2026/13079&lang=es",
+   "https://sede.gva.es/detall-ocupacio-publica?id_emp=113360"
+  ],
+  "notas": "Total de 27 plazas: 18 de turno libre (oposición) y 9 de movilidad. La fecha de bases (28/07/2026) es la de la ficha GVA. El decreto de ampliación (19/10/2026) dice que en ese momento el plazo de solicitudes estaba abierto y no habían empezado las pruebas. No he localizado el anuncio del BOE ni el fin del plazo: compruébalo en la web o en el tablón de torrent.es. No he leído los requisitos completos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-peniscola-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament de Peníscola",
+  "provincia": "Castellón",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 4,
+  "sistema": "oposición",
+  "estado": "abierta",
+  "fechas": {
+   "bases": "2026-10-22",
+   "inscripcionDesde": "2026-12-17",
+   "inscripcionHasta": "2026-12-31",
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-11-20",
+     "que": "Extracto en el DOGV núm. 10498"
+    },
+    {
+     "fecha": "2026-12-16",
+     "que": "BOE núm. 311 (BOE-A-2026-26392): se abre el plazo de 10 días hábiles"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": "BOP Castellón núm. 128, 22/10/2026; DOGV núm. 10498, 20/11/2026; BOE núm. 311, 16/12/2026",
+  "enlace": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26392",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26392",
+   "https://sede.gva.es/detall-ocupacio-publica?id_emp=115001"
+  ],
+  "notas": "El mismo anuncio convoca además 3 plazas de agente por concurso de movilidad y 2 de oficial por promoción interna. El plazo es de 10 días hábiles desde el día siguiente a la publicación en el BOE. La fecha final (31/12/2026) es un cálculo: excluye sábados, domingos y el 25/12. No incluye festivos locales de Peníscola: compruébalo en las bases o en la sede. No he leído los requisitos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-burriana-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament de Borriana",
+  "provincia": "Castellón",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 9,
+  "sistema": "oposición",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-08-22",
+   "inscripcionDesde": "2026-11-04",
+   "inscripcionHasta": "2026-11-17",
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-10-29",
+     "que": "Extracto en el DOGV núm. 10482"
+    },
+    {
+     "fecha": "2026-11-03",
+     "que": "BOE núm. 273 (BOE-A-2026-23049): se abre el plazo de 10 días hábiles"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": "BOP Castellón núm. 101, 22/08/2026; DOGV núm. 10482, 29/10/2026; BOE núm. 273, 03/11/2026",
+  "enlace": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23049",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23049",
+   "https://sede.gva.es/detall-ocupacio-publica?id_emp=113653"
+  ],
+  "notas": "14 plazas en total: 9 de turno libre (oposición) y 5 de movilidad (concurso-oposición). El plazo es de 10 días hábiles desde el día siguiente al BOE. La fecha final es un cálculo que no incluye festivos locales: compruébalo. A 21/12/2026 el plazo está cerrado; no he buscado listas ni fechas de examen. No he leído los requisitos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-lalcora-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament de l'Alcora",
+  "provincia": "Castellón",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 1,
+  "sistema": "oposición",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-01-03",
+   "inscripcionDesde": "2026-11-09",
+   "inscripcionHasta": "2026-11-20",
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-10-29",
+     "que": "BOP Castellón núm. 131: rectificación de las bases"
+    },
+    {
+     "fecha": "2026-11-07",
+     "que": "BOE núm. 278 (BOE-A-2026-23355): se abre el plazo de 10 días hábiles"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": "BOP Castellón núm. 2, 03/01/2026 (bases); BOP Castellón núm. 131, 29/10/2026 (rectificación); BOE núm. 278, 07/11/2026",
+  "enlace": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23355",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23355",
+   "https://sede.gva.es/detall-ocupacio-publica?id_emp=109412"
+  ],
+  "notas": "El BOE dice 1 plaza (oposición, turno libre); la ficha GVA dice 3, así que compruébalo en las bases. El plazo es de 10 días hábiles. Las fechas son un cálculo: el BOE salió en sábado y el plazo empieza el primer día hábil siguiente. No incluyen festivos locales. A 21/12/2026 el plazo está cerrado. No he leído los requisitos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-almassera-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament d'Almàssera",
+  "provincia": "Valencia",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 2,
+  "sistema": "oposición",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-07-29",
+   "inscripcionDesde": "2026-10-23",
+   "inscripcionHasta": "2026-11-05",
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-10-22",
+     "que": "BOE núm. 262 (BOE-A-2026-21988): se abre el plazo de 10 días hábiles"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": "BOP València núm. 143, 29/07/2026; BOE núm. 262, 22/10/2026",
+  "enlace": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21988",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21988",
+   "https://sede.gva.es/detall-ocupacio-publica?id_emp=113374"
+  ],
+  "notas": "3 plazas en total: 2 de turno libre (oposición) y 1 de movilidad (concurso). El plazo es de 10 días hábiles. La fecha final (05/11/2026) es un cálculo. Si el 02/11/2026 fue festivo, por traslado del 1 de noviembre que cae en domingo, el plazo acabaría el 06/11/2026. No incluye festivos locales. A 21/12/2026 el plazo está cerrado. No he leído los requisitos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-orihuela-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament d'Oriola / Ayuntamiento de Orihuela",
+  "provincia": "Alicante",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 2,
+  "sistema": "concurso-oposición",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-04-30",
+   "inscripcionDesde": "2026-10-22",
+   "inscripcionHasta": "2026-11-04",
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-07-03",
+     "que": "BOP Alicante núm. 123: rectificación de las bases"
+    },
+    {
+     "fecha": "2026-09-24",
+     "que": "Extracto en el DOGV núm. 10458"
+    },
+    {
+     "fecha": "2026-10-21",
+     "que": "BOE núm. 261 (BOE-A-2026-21900): se abre el plazo de 10 días hábiles"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": "BOP Alicante núm. 80, 30/04/2026; BOP Alicante núm. 123, 03/07/2026; DOGV núm. 10458, 24/09/2026; BOE núm. 261, 21/10/2026",
+  "enlace": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21900",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21900",
+   "https://sede.gva.es/detall-ocupacio-publica?id_emp=111589"
+  ],
+  "notas": "3 plazas en total: 2 de turno libre y 1 de movilidad, todas por concurso-oposición según el BOE (raro para el turno libre: compruébalo en las bases). El plazo es de 10 días hábiles. La fecha final (04/11/2026) es un cálculo; si el 02/11/2026 fue festivo, sería el 05/11/2026. No incluye festivos locales. A 21/12/2026 el plazo está cerrado. No he leído los requisitos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "opo-naquera-2026",
+  "tipo": "oposicion",
+  "organismo": "Ajuntament de Nàquera",
+  "provincia": "Valencia",
+  "titulo": "Agente de Policía Local, turno libre",
+  "plazas": 2,
+  "sistema": "oposición",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-08-28",
+   "inscripcionDesde": "2026-09-11",
+   "inscripcionHasta": "2026-10-08",
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-09-10",
+     "que": "BOE (BOE-A-2026-18953): se abre el plazo de 20 días hábiles"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": "BOP València núm. 165, 28/08/2026; BOE de 10/09/2026 (BOE-A-2026-18953)",
+  "enlace": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-18953",
+  "fuentes": [
+   "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-18953",
+   "https://sede.gva.es/detall-ocupacio-publica?id_emp=113708"
+  ],
+  "notas": "4 plazas en total: 2 de turno libre (oposición) y 2 de movilidad (concurso). El plazo es de 20 días hábiles desde el día siguiente al BOE. La fecha final (08/10/2026) es un cálculo que no incluye festivos locales. El número de BOE no coincide entre fuentes (222 según GVA, 224 según el texto extraído), por eso no lo pongo. A 21/12/2026 el plazo está cerrado. No he leído los requisitos ni la tasa en las bases.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "marco-interinos",
+  "tipo": "otro",
+  "organismo": "Generalitat Valenciana",
+  "provincia": null,
+  "titulo": "Marco legal: agentes de Policía Local interinos (art. 41 bis Ley 17/2017)",
+  "plazas": null,
+  "sistema": null,
+  "estado": "resuelta",
+  "fechas": {
+   "bases": null,
+   "inscripcionDesde": null,
+   "inscripcionHasta": null,
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2020-01-01",
+     "que": "Entra en vigor el art. 41 bis, añadido por el art. 74 de la Ley 9/2019, de 23 de diciembre"
+    },
+    {
+     "fecha": "2022-01-01",
+     "que": "Ley 7/2021 (DA 7ª) modifica el apartado 4 del art. 41 bis"
+    },
+    {
+     "fecha": "2023-01-01",
+     "que": "Ley 8/2022 (art. 124) da la redacción vigente del apartado 4 del art. 41 bis"
+    }
+   ]
+  },
+  "requisitos": [
+   "Solo con carácter excepcional, cuando concurran motivos ciertos de urgencia y necesidad y no se puedan cubrir las vacantes por los procedimientos ordinarios de provisión",
+   "Solo en la categoría de agente; el interino no puede portar armas de fuego",
+   "Funciones limitadas a policía administrativa, custodia de edificios, medio ambiente, tráfico y seguridad vial",
+   "Cada nombramiento exige acreditar antes ante el órgano autonómico de coordinación la urgencia y necesidad y que se ofreció antes el puesto a funcionarios de carrera (informe en 10 días)",
+   "La vacante debe estar incluida en la oferta de empleo público vigente o en la siguiente y tener dotación presupuestaria",
+   "Solo puede ser nombrado quien forme parte de una bolsa de empleo temporal específica (municipal o autonómica)",
+   "Acceso a la bolsa por proceso selectivo basado en objetividad, transparencia, mérito y capacidad: pruebas físicas, psicotécnicas y de conocimientos",
+   "Después, curso teórico-práctico de al menos 60 horas impartido u homologado por el IVASPE",
+   "El nombramiento expresa su vigencia; a los 3 años se extingue la relación interina y la plaza solo puede cubrirse por funcionario de carrera (salvo proceso declarado desierto o convocatoria publicada dentro de esos 3 años, hasta su resolución)"
+  ],
+  "tasa": null,
+  "boletin": "DOGV / BOE-A-2018-98 (texto consolidado, última actualización 10-08-2026)",
+  "enlace": "https://www.boe.es/buscar/act.php?id=BOE-A-2018-98",
+  "fuentes": [
+   "https://www.boe.es/buscar/act.php?id=BOE-A-2018-98"
+  ],
+  "notas": "Resumen del art. 41 bis (Personal funcionario interino) de la Ley 17/2017, de 13 de diciembre, de coordinación de policías locales de la Comunitat Valenciana, según el texto consolidado del BOE. La Ley 17/2017 no preveía interinos en su redacción original; primero hubo disposiciones transitorias (DL 2/2018 y DL 2/2019) y después el régimen estable del art. 41 bis. No se han leído las disposiciones transitorias del texto consolidado ni el detalle de la Ley 5/2026, que también modificó la ley (no consta que tocara el art. 41 bis). Las bases municipales citan además el Decreto 179/2021 (pruebas físicas y psicotécnicas, cuadro de exclusiones médicas).",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "bolsa-crevillent-2026",
+  "tipo": "bolsa",
+  "organismo": "Ajuntament de Crevillent",
+  "provincia": "Alicante",
+  "titulo": "Bolsa de agentes de Policía Local interinos",
+  "plazas": null,
+  "sistema": "Oposición libre",
+  "estado": "en curso",
+  "fechas": {
+   "bases": "2026-08-06",
+   "inscripcionDesde": "2026-08-21",
+   "inscripcionHasta": "2026-09-03",
+   "examen": "2026-11-07",
+   "otras": [
+    {
+     "fecha": "2026-11-18",
+     "que": "Anuncio del 2º ejercicio (pruebas de aptitud física)"
+    },
+    {
+     "fecha": "2026-12-18",
+     "que": "Convocatoria del 4º ejercicio (prueba práctica)"
+    }
+   ]
+  },
+  "requisitos": [
+   "Nacionalidad española o de un Estado miembro de la UE (arts. 56 y 57 EBEP)",
+   "Tener 18 años cumplidos y no superar la edad máxima de jubilación",
+   "Título de Bachiller o Técnico o equivalente (C1)",
+   "Estatura mínima: 1,65 m hombres y 1,58 m mujeres",
+   "Aptitud física y psíquica según el cuadro de exclusiones médicas (Orden de 23-11-2005)",
+   "Permisos de conducción B y A2",
+   "Sin antecedentes penales por delitos dolosos; no separado ni inhabilitado",
+   "Pago de la tasa (27,04 €) con justificante junto a la solicitud"
+  ],
+  "tasa": "27,04 €",
+  "boletin": null,
+  "enlace": "https://crevillent.es/seleccion-personal/convocatoria-y-bases-especificas-constitucion-bolsa-de-trabajo-temporal-agentes-de-policia-local/",
+  "fuentes": [
+   "https://crevillent.es/seleccion-personal/convocatoria-y-bases-especificas-constitucion-bolsa-de-trabajo-temporal-agentes-de-policia-local/",
+   "https://crevillent.es/wp-content/uploads/2026/08/Edicto-convocatoria-y-aprobacion-bases-especificas-bolsa-empleo-temporal-agentes-PL-SEFYCU-7117389.pdf"
+  ],
+  "notas": "Resolución nº 1842/26, de 6 de agosto. Bolsa al amparo del art. 41 bis de la Ley 17/2017. Hay 4 ejercicios: 1) test de un máximo de 50 preguntas en 60 minutos, de 0 a 50 puntos; cada error resta 1/3 y hay que sacar 25 para aprobar; eliminatorio. 2) Pruebas físicas, apto/no apto, según el anexo V del Decreto 179/2021. 3) Psicotécnico, apto/no apto. 4) Caso práctico de 1 hora, de 0 a 50 puntos; no es eliminatorio. Las pruebas física y psicotécnica se pueden convalidar con un certificado de haberlas superado en los últimos 365 días. El orden de la bolsa es la suma del 1º y el 4º ejercicio. Si se renuncia a un llamamiento se pasa al último puesto; si se renuncia durante el nombramiento se sale de la bolsa. Los nombramientos duran como máximo 3 años sin prórroga. La bolsa está vigente hasta que se constituya otra que la sustituya. Las bases dicen que el plazo es de 10 días hábiles desde el extracto en el BOE; las fechas 21-08 a 03-09-2026 son las de la ficha municipal. La fecha del 4º ejercicio (18-12-2026) se toma del nombre del archivo publicado. El estado 'en curso' se deduce de los anuncios: la bolsa aún no está constituida. No se ha verificado el número del BOP de Alicante.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "bolsa-piles-2026",
+  "tipo": "bolsa",
+  "organismo": "Ajuntament de Piles",
+  "provincia": "Valencia",
+  "titulo": "Bolsa de agentes de Policía Local interinos",
+  "plazas": null,
+  "sistema": "Oposición",
+  "estado": "cerrada",
+  "fechas": {
+   "bases": "2026-10-22",
+   "inscripcionDesde": "2026-11-24",
+   "inscripcionHasta": null,
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2026-11-23",
+     "que": "Publicación de bases y convocatoria en el BOP de Valencia nº 225"
+    }
+   ]
+  },
+  "requisitos": [
+   "Nacionalidad española",
+   "Tener 18 años cumplidos y no superar la edad máxima de jubilación forzosa",
+   "Título de Bachiller o Técnico o equivalente",
+   "Permisos de conducción B y A2",
+   "Estatura mínima: 1,65 m hombres y 1,58 m mujeres",
+   "Sin antecedentes penales; no separado ni inhabilitado",
+   "Sin causa de exclusión médica (anexo II del Decreto 179/2021)",
+   "Certificado médico oficial (de menos de 3 meses) para hacer las pruebas físicas",
+   "Pagar la tasa de examen, si procede, según la ordenanza fiscal"
+  ],
+  "tasa": null,
+  "boletin": "BOP Valencia nº 225, 23-11-2026 (anuncio 2026/14229)",
+  "enlace": "https://bop.dival.es/bop/downloads?anuncioCSV=BOPV-2026/14229&lang=es",
+  "fuentes": [
+   "https://bop.dival.es/bop/downloads?anuncioCSV=BOPV-2026/14229&lang=es"
+  ],
+  "notas": "Resolución de Alcaldía nº 1344, de 22-10-2026. Bolsa para nombramientos interinos según el art. 41 bis de la Ley 17/2017; sin arma de fuego y con funciones limitadas. El plazo es de 10 días hábiles desde el día siguiente a la publicación en el BOP (24-11-2026); la fecha exacta de cierre no aparece en el anuncio. Pruebas: 1) física, apto/no apto, 4 ejercicios. 2) Test de conocimientos de 50 preguntas más 5 de reserva, en 60 minutos, de 0 a 50 puntos; cada error resta 1/3 y hay que sacar 25. 3) Psicotécnico, apto/no apto. La nota final es la del test. Quien sea llamado debe superar un curso teórico-práctico de al menos 60 horas del IVASPE (u homologado). La bolsa dura 4 años desde su constitución o hasta que se cree otra. Los llamamientos siguen el orden de puntuación: dos intentos de contacto y 24 horas para aceptar. Si se renuncia sin causa justificada se pasa al último lugar. El estado 'cerrada' se refiere al plazo de inscripción; no se ha verificado cómo van las pruebas.",
+  "revisado": "2026-12-21"
+ },
+ {
+  "id": "bolsa-valencia-2022",
+  "tipo": "bolsa",
+  "organismo": "Ajuntament de València",
+  "provincia": "Valencia",
+  "titulo": "Bolsa de agentes de Policía Local interinos (B121)",
+  "plazas": null,
+  "sistema": "Bolsa formada con aspirantes del proceso selectivo de 50 plazas de agente",
+  "estado": "resuelta",
+  "fechas": {
+   "bases": null,
+   "inscripcionDesde": null,
+   "inscripcionHasta": null,
+   "examen": null,
+   "otras": [
+    {
+     "fecha": "2022-10-21",
+     "que": "La Junta de Gobierno Local constituye la bolsa de trabajo de Agente de Policía Local"
+    },
+    {
+     "fecha": "2024-12-17",
+     "que": "Bases generales de bolsas de trabajo del Ayuntamiento (BOP nº 242)"
+    },
+    {
+     "fecha": "2025-03-05",
+     "que": "Modificación de las bases generales (BOP nº 44)"
+    },
+    {
+     "fecha": "2025-07-02",
+     "que": "Nueva modificación de las bases generales (BOP nº 124)"
+    }
+   ]
+  },
+  "requisitos": [],
+  "tasa": null,
+  "boletin": null,
+  "enlace": "https://www.valencia.es/cas/tramites/bolsas-de-trabajo",
+  "fuentes": [
+   "https://www.valencia.es/cas/tramites/bolsas-de-trabajo",
+   "https://www.valencia.es/documents/20142/1301743/anuncio%20bolsa%20trabajo%20agente%20polic%C3%ADa%20local.pdf"
+  ],
+  "notas": "No hay inscripción abierta: la bolsa la forman las 42 personas que superaron el proceso selectivo de 50 plazas de agente. Se constituyó por acuerdo de la JGL de 21-10-2022 según el art. 41 bis de la Ley 17/2017 y los arts. 32 a 37 del Decreto 3/2017. Antes de cada nombramiento se comprueban los requisitos (art. 18.7 de la Ley 4/2021). Sigue publicada en la web municipal como bolsa B121 con 42 integrantes; el campo 'último llamado' está vacío. La web no indica la vigencia. Las bases generales de bolsas (2024 y sus modificaciones de 2025) se aplican a todas las bolsas municipales; no se ha comprobado qué dicen sobre la caducidad de esta bolsa.",
+  "revisado": "2026-12-21"
+ }
+]

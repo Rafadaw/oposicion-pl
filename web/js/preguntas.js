@@ -1,5 +1,5 @@
 // Banco de preguntas: lectura de CSV/JSON, duplicados y corrección con la penalización del examen
-import { db } from './db.js';
+import { db, leerBorrados } from './db.js';
 import { GRUPOS } from './temario.js';
 import { barajar } from './util.js';
 
@@ -147,3 +147,34 @@ Condiciones:
 Devuélvelo como CSV separado por punto y coma, en UTF-8, con esta cabecera exacta:
 tema;enunciado;a;b;c;d;correcta;explicacion;fuente
 (en «tema» solo el número; en «correcta» la letra; entrecomilla los textos que lleven punto y coma).`;
+
+// ---------- Preguntas que trae la app (contenido/preguntas.json, generadas con IA a partir de los temas) ----------
+// Cada una lleva un _uid y una clave fijos («app:<id>»): así no se duplican al sincronizar PC y móvil, y si la borras no vuelve.
+// Si se corrige en una versión nueva de la app, se actualiza salvo que ya la hayas revisado o editado tú.
+const huella = p => [p.tema, p.enunciado, ...p.opciones, p.correcta, p.explicacion, p.fuente].join('|');
+export async function cargarPreguntasApp() {
+  const lista = await fetch('contenido/preguntas.json').then(r => r.ok ? r.json() : []).catch(() => []);
+  if (!lista.length) return 0;
+  let hash = 7;
+  for (const p of lista) for (const c of huella(p)) hash = (hash * 31 + c.charCodeAt(0)) % 2147483647;
+  const firma = `${lista.length}-${hash}`;
+  if (localStorage.getItem('preguntasApp') === firma) return 0;   // nada nuevo desde la última vez
+  const todas = await db.todos('preguntas');
+  const porUid = new Map(todas.map(p => [p._uid, p]));
+  const borrados = await leerBorrados();
+  const enunciados = new Set(todas.filter(p => !String(p._uid).startsWith('app:')).map(p => normalizar(p.enunciado)));
+  const guardar = [];
+  for (const q of lista) {
+    const uid = 'app:' + q.id, h = huella(q), ya = porUid.get(uid);
+    if (borrados[uid]) continue;
+    const datos = { tema: q.tema, enunciado: q.enunciado, opciones: q.opciones, correcta: q.correcta, explicacion: q.explicacion || '', fuente: q.fuente || '' };
+    if (!ya) {
+      if (enunciados.has(normalizar(q.enunciado))) continue;   // ya la tenías importada por tu cuenta
+      // clave fija (la misma en todos los aparatos, para que los tests sincronizados apunten a la misma pregunta)
+      guardar.push({ ...datos, id: 5e14 + q.n, _uid: uid, origen: 'ia', revisada: false, app: q.id, appHuella: h, creada: new Date().toISOString().slice(0, 10) });
+    } else if (ya.appHuella !== h && !ya.revisada) guardar.push({ ...ya, ...datos, appHuella: h });
+  }
+  if (guardar.length) await db.guardarVarios('preguntas', guardar);
+  localStorage.setItem('preguntasApp', firma);
+  return guardar.length;
+}

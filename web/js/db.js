@@ -1,7 +1,7 @@
 // Almacenamiento local en el navegador (IndexedDB). Nada sale del dispositivo.
 const NOMBRE = 'oposicion-pl';
-const VERSION = 4;
-export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'casos', 'practicas', 'medidas', 'comidas', 'alimentos'];
+const VERSION = 5;
+export const ALMACENES = ['ajustes', 'marcas', 'temas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'casos', 'practicas', 'medidas', 'comidas', 'alimentos', 'convocatorias'];
 
 let dbPromesa = null;
 
@@ -31,6 +31,8 @@ function abrir() {
       // v4: salud y dieta: pesos y medidas, lo que se come cada día y alimentos propios
       for (const n of ['medidas', 'comidas', 'alimentos'])
         if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'id', autoIncrement: true });
+      // v5: convocatorias propias o corregidas por el usuario (misma clave que las de la app para sustituirlas)
+      if (!db.objectStoreNames.contains('convocatorias')) db.createObjectStore('convocatorias', { keyPath: 'id' });
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => mal(req.error);
@@ -53,9 +55,12 @@ async function almacen(nombre, modo = 'readonly') {
 export const AUTONUM = ['marcas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'practicas', 'medidas', 'comidas', 'alimentos'];
 export const nuevoUid = () => (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
 const nuevoId = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
+// En los almacenes con clave natural, el _uid sale de la clave: es el mismo en todos los aparatos
+// (así, lo que se borra en uno se borra también en el otro al sincronizar)
+const NATURAL = { ajustes: 'clave', temas: 'n', casos: 'id', convocatorias: 'id' };
 function sellar(nombre, obj) {
   if (AUTONUM.includes(nombre) && obj.id == null) obj.id = nuevoId();
-  if (!obj._uid) obj._uid = nuevoUid();
+  if (!obj._uid) obj._uid = NATURAL[nombre] ? `${nombre}:${obj[NATURAL[nombre]]}` : nuevoUid();
   obj._mod = Date.now();
   aviso();
   return obj;
@@ -115,7 +120,8 @@ export const AJUSTES_DEFECTO = {
   ultimaCopia: '',
   plan: null,               // { id, inicio: 'AAAA-MM-DD', dias: [1,3,5] } plan físico activo
   asistente: null,          // última configuración del asistente de estudio
-  salud: null,              // { altura, nacimiento, actividad, pesoObjetivo, ritmo, atletico, kcalManual }
+  salud: null,
+  seguidas: [],             // ids de convocatorias marcadas con «Me interesa»              // { altura, nacimiento, actividad, pesoObjetivo, ritmo, atletico, kcalManual }
 };
 
 export async function leerAjustes() {

@@ -303,3 +303,4 @@ dialog .dlg-cab h2 { margin: 0; }
 .pareja label.campo { margin: .4rem 0; }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: .4rem; }
 a.chip { text-decoration: none; color: var(--texto); display: inline-flex; align-items: center; }
+.conv h3 { font-size: 1.05rem; }

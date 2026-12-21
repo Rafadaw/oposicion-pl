@@ -56,7 +56,7 @@ export async function pantalla(main) {
   ].filter(Boolean).join(' · ');
 
   main.innerHTML = `
-    <p><a href="#plan">‹ Plan</a></p>
+    <p><a href="#fisico">‹ Físico</a></p>
     <div class="fila entre"><h1>Historial de entrenos</h1><button class="btn principal" id="nuevo">+ Añadir entreno</button></div>
     <p class="sub">${entrenos.length ? `${entrenos.length} entreno${entrenos.length > 1 ? 's' : ''} guardado${entrenos.length > 1 ? 's' : ''}. Toca uno para editarlo o borrarlo.` : 'Aún no hay entrenos. Se guardan al acabar una sesión guiada, al importar del reloj o añadiéndolos a mano.'}</p>
     ${[...porMes].map(([k, lista]) => `<section class="tarjeta">

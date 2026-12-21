@@ -16,42 +16,56 @@ import * as simfisico from './pantallas/simfisico.js';
 import * as practicos from './pantallas/practicos.js';
 import * as salud from './pantallas/salud.js';
 import * as convocatorias from './pantallas/convocatorias.js';
+import * as portadas from './pantallas/portadas.js';
+import { ico } from './iconos.js';
 import { arrancarAutomatica } from './sincro.js';
 import { cargarPreguntasApp } from './preguntas.js';
 
+// nombre de la ruta: [pantalla, apartado al que pertenece (barra de abajo y enlace «‹ volver»)]
 const RUTAS = {
   hoy: [hoy.pantalla, 'hoy'],
-  fisico: [fisico.lista, 'fisico'],
+  // Estudiar
+  estudiar: [portadas.estudiar, 'estudiar'],
+  teoria: [teoria.temario, 'estudiar'],
+  tema: [teoria.temario, 'estudiar'],
+  banco: [tests.banco, 'estudiar'],
+  test: [tests.preparar, 'estudiar'],
+  examen: [tests.examen, 'estudiar'],
+  resultado: [tests.resultado, 'estudiar'],
+  estadisticas: [estadisticas.pantalla, 'estudiar'],
+  supuestos: [practicos.listaSupuestos, 'estudiar'],
+  valenciano: [practicos.listaValenciano, 'estudiar'],
+  practica: [practicos.hacer, 'estudiar'],
+  'practica-ver': [practicos.ver, 'estudiar'],
+  exportar: [pdf.pantallaExportar, 'estudiar'],
+  imprimir: [pdf.pantallaImprimir, 'estudiar'],
+  // Físico
+  fisico: [portadas.fisico, 'fisico'],
+  pruebas: [fisico.pruebas, 'fisico'],
   prueba: [fisico.detalle, 'fisico'],
   plan: [entreno.pantallaPlan, 'fisico'],
   personalizar: [entreno.pantallaPersonalizar, 'fisico'],
   historial: [historial.pantalla, 'fisico'],
   'simulacro-fisico': [simfisico.pantalla, 'fisico'],
-  exportar: [pdf.pantallaExportar, 'teoria'],
-  imprimir: [pdf.pantallaImprimir, 'teoria'],
   importar: [importar.pantalla, 'fisico'],
   sesion: [entreno.pantallaSesion, 'fisico'],
   ejercicios: [entreno.pantallaEjercicios, 'fisico'],
   guiada: [entreno.pantallaGuiada, 'fisico'],
-  teoria: [teoria.temario, 'teoria'],
-  tema: [teoria.temario, 'teoria'],
-  calendario: [calendario.pantalla, 'calendario'],
-  asistente: [asistente.pantalla, 'calendario'],
-  convocatorias: [convocatorias.pantalla, 'calendario'],
-  banco: [tests.banco, 'teoria'],
-  test: [tests.preparar, 'teoria'],
-  examen: [tests.examen, 'teoria'],
-  resultado: [tests.resultado, 'teoria'],
-  estadisticas: [estadisticas.pantalla, 'teoria'],
-  supuestos: [practicos.listaSupuestos, 'teoria'],
-  valenciano: [practicos.listaValenciano, 'teoria'],
-  practica: [practicos.hacer, 'teoria'],
-  'practica-ver': [practicos.ver, 'teoria'],
-  salud: [salud.pantalla, 'salud'],
+  // Salud
+  salud: [portadas.salud, 'salud'],
+  peso: [salud.pantalla, 'salud'],
   dieta: [salud.dieta, 'salud'],
+  // Agenda
+  agenda: [portadas.agenda, 'agenda'],
+  calendario: [calendario.pantalla, 'agenda'],
+  asistente: [asistente.pantalla, 'agenda'],
+  convocatorias: [convocatorias.pantalla, 'agenda'],
   ajustes: [ajustes.pantalla, 'ajustes'],
   bienvenida: [ajustes.bienvenida, ''],
 };
+const PORTADAS = { estudiar: 'Estudiar', fisico: 'Físico', salud: 'Salud', agenda: 'Agenda' };
+const SIN_VOLVER = ['bienvenida', 'examen', 'guiada', 'imprimir', 'hoy', 'ajustes'];
+
 
 const main = document.getElementById('contenido');
 let rutaAnterior = '';
@@ -74,6 +88,13 @@ async function navegar() {
     console.error(e);
     main.innerHTML = `<div class="aviso-caja mal">Algo ha fallado al abrir esta pantalla: ${e.message}</div>`;
   }
+  // Dentro de un apartado, un enlace para volver a su portada (si la pantalla no trae ya el suyo)
+  if (PORTADAS[seccion] && nombre !== seccion && !SIN_VOLVER.includes(nombre)) {
+    const primero = main.firstElementChild;
+    if (!(primero && primero.tagName === 'P' && /^‹/.test(primero.textContent.trim()))) {
+      main.insertAdjacentHTML('afterbegin', `<p class="volver"><a href="#${seccion}">‹ ${PORTADAS[seccion]}</a></p>`);
+    }
+  }
   if (nombre !== rutaAnterior) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
   rutaAnterior = nombre;
   pieNav();
@@ -90,6 +111,9 @@ function pieNav() {
 document.addEventListener('keydown', e => {
   if (e.altKey && e.key === 'h') location.hash = '#hoy';
 });
+
+// Iconos de la barra de apartados
+document.querySelectorAll('.nav a[data-ico]').forEach(a => a.insertAdjacentHTML('afterbegin', ico(a.dataset.ico)));
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarApariencia);
 // Teoría cambia entre lista+detalle (PC) y pantallas separadas (móvil): repintar al cruzar el ancho

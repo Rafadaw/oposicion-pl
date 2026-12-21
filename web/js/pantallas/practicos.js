@@ -25,7 +25,7 @@ export async function lista(main, tipo) {
   const ultima = id => hechas.find(p => p.caso === id);
   const media = hechas.length ? hechas.reduce((s, p) => s + p.total, 0) / hechas.length : null;
   main.innerHTML = `
-    <p><a href="#teoria">‹ Teoría</a></p>
+    <p><a href="#estudiar">‹ Estudiar</a></p>
     <h1>${ex.nombre}</h1>
     <p class="sub">${tipo === 'supuesto'
       ? 'Cuarto ejercicio: preguntas sobre un caso del temario. 1 hora, de 0 a 50 puntos; hacen falta 25. Se valora conocer la normativa y relacionarla con el caso.'

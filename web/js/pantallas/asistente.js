@@ -86,7 +86,7 @@ export function generar(cfg, temas, fechaExamen) {
 export async function pantalla(main) {
   const examen = estado.ajustes.fechaExamen;
   if (!examen || diasHasta(examen) < 7) {
-    main.innerHTML = `<p><a href="#calendario">‹ Calendario</a></p><h1>Asistente de estudio</h1>
+    main.innerHTML = `<p><a href="#agenda">‹ Agenda</a></p><h1>Asistente de estudio</h1>
       <div class="aviso-caja">Necesito una fecha de examen al menos a una semana vista. <a href="#ajustes">Ponla en Ajustes</a>.</div>`;
     return;
   }
@@ -100,7 +100,7 @@ export async function pantalla(main) {
     const semanas = Math.max(1, Math.round((deISO(examen) - deISO(cfg.desde)) / 604800000));
     const primeras = r.bloques.filter(b => b.fecha < sumarDias(cfg.desde, 14));
     main.innerHTML = `
-      <p><a href="#calendario">‹ Calendario</a></p>
+      <p><a href="#agenda">‹ Agenda</a></p>
       <h1>Asistente de estudio</h1>
       <p class="sub">Reparte los temas en tu calendario hasta el examen (${fechaCorta(examen)}, dentro de ${semanas} semanas). Los temas largos reciben más tiempo.</p>
       <section class="tarjeta">

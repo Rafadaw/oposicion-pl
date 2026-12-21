@@ -115,13 +115,14 @@ export const AJUSTES_DEFECTO = {
   minimas: null,            // si el usuario corrige las marcas mínimas: { p60: {H, M}, ... }
   tamano: 100,              // 90, 100, 115, 130
   modo: 'auto',             // auto, claro, oscuro, contraste
-  acento: 'azul',           // azul, verde, granate, naranja
+  acento: 'azul',           // (versión 9 y anteriores; ahora manda «tema»)
+  tema: '',                 // noche, menta, violeta, atardecer, bosque, sobrio ('' = según el antiguo acento)
   reducirAnimaciones: false,
   ultimaCopia: '',
   plan: null,               // { id, inicio: 'AAAA-MM-DD', dias: [1,3,5] } plan físico activo
   asistente: null,          // última configuración del asistente de estudio
-  salud: null,
-  seguidas: [],             // ids de convocatorias marcadas con «Me interesa»              // { altura, nacimiento, actividad, pesoObjetivo, ritmo, atletico, kcalManual }
+  salud: null,              // { altura, nacimiento, actividad, pesoObjetivo, ritmo, atletico, kcalManual }
+  seguidas: [],             // ids de convocatorias marcadas con «Me interesa»
 };
 
 export async function leerAjustes() {

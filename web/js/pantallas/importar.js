@@ -9,7 +9,7 @@ const DEPORTE = { carrera: 'Carrera', natacion: 'Natación', otro: 'Actividad' }
 
 export async function pantalla(main, params) {
   main.innerHTML = `
-    <p><a href="#fisico">‹ Pruebas físicas</a></p>
+    <p><a href="#fisico">‹ Físico</a></p>
     <h1>Importar del reloj</h1>
     <p class="sub">Carga el archivo de un entreno y la app busca tus 1.000 m o tus 50 m de piscina. No se guarda nada sin que lo confirmes.</p>
     <section class="tarjeta">

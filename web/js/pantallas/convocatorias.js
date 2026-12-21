@@ -73,7 +73,7 @@ export async function pantalla(main) {
     valores.map(([v, t]) => `<button class="chip" data-f="${campo}" data-v="${esc(v)}" aria-pressed="${filtro[campo] === v}">${esc(t)}</button>`).join('');
 
   main.innerHTML = `
-    <p><a href="#calendario">‹ Calendario</a></p>
+    <p><a href="#agenda">‹ Agenda</a></p>
     <div class="fila entre"><h1>Convocatorias</h1>
       <span class="fila"><button class="btn" id="mas">Actualizar o importar</button><button class="btn principal" id="nueva">+ Añadir</button></span></div>
     <p class="sub">Oposiciones de agente, bolsas de interinos y fechas clave de la Comunitat Valenciana.</p>

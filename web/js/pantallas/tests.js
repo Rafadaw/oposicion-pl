@@ -17,7 +17,7 @@ export async function banco(main) {
   const porTema = n => todas.filter(p => p.tema === n).length;
 
   main.innerHTML = `
-    <p><a href="#teoria">‹ Teoría</a></p>
+    <p><a href="#estudiar">‹ Estudiar</a></p>
     <div class="fila entre"><h1>Banco de preguntas</h1><a class="btn principal" href="#test">Hacer un test</a></div>
     <p class="sub">${todas.length} preguntas en total${pendientes ? ` · ${pendientes} generadas con IA sin revisar` : ''}</p>
     <div class="chips" role="tablist" style="margin-bottom:.8rem">
@@ -141,7 +141,7 @@ export async function preparar(main, params) {
     const sim = elegirSimulacro(pool);
     const examenPosible = !sim.faltan.length;
     main.innerHTML = `
-      <p><a href="#teoria">‹ Teoría</a></p>
+      <p><a href="#estudiar">‹ Estudiar</a></p>
       <div class="fila entre"><h1>Hacer un test</h1><a class="btn" href="#estadisticas">Estadísticas</a></div>
       <p class="sub">Corrección como en el examen: cada acierto suma, cada error resta 1/3 y en blanco no resta. Nota sobre 50; se aprueba con 25.</p>
       ${!todas.length ? `<div class="aviso-caja">Aún no hay preguntas. <a href="#banco">Carga preguntas en el banco</a>.</div>` : ''}
@@ -269,7 +269,7 @@ function pintarPregunta(main = document.getElementById('contenido')) {
   main.querySelector('#sig')?.addEventListener('click', () => ir(i + 1));
   main.querySelector('#fin')?.addEventListener('click', confirmarEntrega);
   main.querySelector('#fin2').onclick = confirmarEntrega;
-  main.querySelector('#salir').onclick = () => { if (salirPermitido()) location.hash = '#teoria'; };
+  main.querySelector('#salir').onclick = () => { if (salirPermitido()) location.hash = '#estudiar'; };
   main.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(Number(b.dataset.ir)));
 }
 
@@ -331,7 +331,7 @@ export async function resultado(main, [id]) {
   const mm = s => `${Math.floor(s / 60)} min ${s % 60} s`;
 
   main.innerHTML = `
-    <p><a href="#teoria">‹ Teoría</a></p>
+    <p><a href="#estudiar">‹ Estudiar</a></p>
     <h1>Resultado</h1>
     <p class="sub">${esc(it.modo)} · ${fechaCorta(it.fecha)} · ${it.n} preguntas · ${mm(it.duracion)}</p>
     <section class="tarjeta">

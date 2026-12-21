@@ -71,7 +71,7 @@ export async function pantallaPlan(main, params) {
     .map(t => `<span class="estado">${t}</span>`).join(' ');
 
   main.innerHTML = `
-    <p><a href="#fisico">‹ Pruebas físicas</a></p>
+    <p><a href="#fisico">‹ Físico</a></p>
     <div class="fila entre"><h1>Plan de entrenamiento</h1><a class="btn" href="#ejercicios">Ejercicios</a></div>
     <p class="sub">${esc(p.nombre)} · ${resumenDias(plan, n)} · desde el ${fechaCorta(plan.inicio)}</p>
     <section class="tarjeta">
@@ -136,7 +136,7 @@ function elegirPlan(main) {
   const pintar = () => {
     const p = planPorId(sel);
     main.innerHTML = `
-      <p><a href="#fisico">‹ Pruebas físicas</a></p>
+      <p><a href="#fisico">‹ Físico</a></p>
       <h1>Elegir plan</h1>
       <p class="sub">Un plan semanal que trabaja las cuatro pruebas. Se repite en ciclos de 8 semanas hasta el examen.</p>
       ${PLANES.map(x => `<button class="tarjeta opcion" data-plan="${x.id}" aria-pressed="${x.id === sel}" style="display:block"><strong>${esc(x.nombre)}</strong><br><span class="peq">${esc(x.desc)}</span></button>`).join('')}
@@ -446,7 +446,7 @@ export function pantallaEjercicios(main) {
   const todos = todosEjercicios();
   const vis = todos.filter(e => filtroEj.prueba === 'todas' || e.pruebas.includes(filtroEj.prueba));
   main.innerHTML = `
-    <p><a href="#plan">‹ Plan</a></p>
+    <p><a href="#fisico">‹ Físico</a></p>
     <div class="fila entre"><h1>Ejercicios</h1><button class="btn principal" id="crear">+ Crear ejercicio</button></div>
     <p class="sub">${todos.length} ejercicios para preparar las cuatro pruebas${ejerciciosPropios().length ? `, ${ejerciciosPropios().length} tuyo${ejerciciosPropios().length > 1 ? 's' : ''}` : ''}.</p>
     <div class="chips" style="margin-bottom:.8rem">${[['todas', 'Todas'], ...PRUEBAS.map(p => [p.id, p.corto])].map(([k, v]) => `<button class="chip" data-p="${k}" aria-pressed="${filtroEj.prueba === k}">${esc(v)}</button>`).join('')}</div>

@@ -29,7 +29,7 @@ export async function pantallaExportar(main, params) {
     const n = sel.size;
     const paginas = opciones.modo === 'repaso' ? Math.max(1, Math.round(n * 0.7)) : n * 5;
     main.innerHTML = `
-      <p><a href="#teoria">‹ Teoría</a></p>
+      <p><a href="#estudiar">‹ Estudiar</a></p>
       <h1>Exportar a PDF</h1>
       <p class="sub">Elige los temas y cómo los quieres. Después podrás guardarlos como PDF en este ${plataforma() === 'pc' ? 'ordenador' : 'móvil'}.</p>
       <section class="tarjeta">

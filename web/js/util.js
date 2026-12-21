@@ -17,13 +17,16 @@ export function minimaDe(idPrueba) {
   const m = (a.minimas && a.minimas[idPrueba]) || p.minima;
   return m[a.sexo] ?? p.minima[a.sexo];
 }
+// Combinación de colores. Quien venía de la versión anterior conserva un color parecido al «color principal» que eligió
+const DE_ACENTO = { azul: 'noche', verde: 'bosque', granate: 'atardecer', naranja: 'atardecer' };
+export const temaDe = a => a.tema || DE_ACENTO[a.acento] || 'noche';
 export function aplicarApariencia() {
   const a = estado.ajustes, html = document.documentElement;
   html.style.fontSize = a.tamano + '%';
   html.dataset.modo = a.modo;
-  html.dataset.acento = a.acento;
+  html.dataset.tema = temaDe(a);
   html.classList.toggle('sin-animaciones', !!a.reducirAnimaciones);
-  const color = getComputedStyle(html).getPropertyValue('--acento').trim();
+  const color = getComputedStyle(html).getPropertyValue('--cab').trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color || '#1F5FBF');
 }
 

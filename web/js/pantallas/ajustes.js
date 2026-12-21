@@ -2,12 +2,25 @@
 import { borrarFotos } from '../salud.js';
 import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO, ALMACENES } from '../db.js';
 import * as sincro from '../sincro.js';
-import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia } from '../util.js';
+import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia, temaDe } from '../util.js';
 import { PRUEBAS, formatearMarca, parsearMarca } from '../pruebas.js';
+import { ico } from '../iconos.js';
+import { fila } from './portadas.js';
+import { misDatos } from './salud.js';
+import * as S from '../salud.js';
 
 const TAMANOS = [[90, 'Pequeño'], [100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']];
 const MODOS = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro'], ['contraste', 'Alto contraste']];
-const ACENTOS = [['azul', 'Azul', '#1F5FBF'], ['verde', 'Verde', '#1E7B34'], ['granate', 'Granate', '#8C1D2C'], ['naranja', 'Naranja', '#B44D00']];
+// Combinaciones de color: [id, nombre, cabecera, fondo, colores de muestra]
+const TEMAS_COLOR = [
+  ['noche', 'Azul noche', '#0C447C', '#F4F6F9', ['#534AB7', '#A3441F', '#3B6D11']],
+  ['menta', 'Menta', '#173B4A', '#E9F6F1', ['#5DCAA5', '#9FE1CB', '#0F6E56']],
+  ['violeta', 'Violeta', '#3C3489', '#F5F4FB', ['#AFA9EC', '#F4C0D1', '#534AB7']],
+  ['atardecer', 'Atardecer', '#7A2E14', '#FBF6F3', ['#F0997B', '#FAC775', '#A3441F']],
+  ['bosque', 'Bosque', '#27500A', '#F4F7EF', ['#97C459', '#FAC775', '#3B6D11']],
+  ['sobrio', 'Sobrio', '#FFFFFF', '#F6F7F9', ['#1F5FBF', '#D3D8DE', '#5B6470']],
+];
+export const nombreTema = id => (TEMAS_COLOR.find(t => t[0] === id) || TEMAS_COLOR[0])[1];
 
 function bloqueApariencia(a) {
   const i = TAMANOS.findIndex(t => t[0] === a.tamano);
@@ -19,15 +32,21 @@ function bloqueApariencia(a) {
       <button class="btn" id="mas" aria-label="Aumentar tamaño" ${i >= TAMANOS.length - 1 ? 'disabled' : ''}>A+</button>
     </div>
     <p class="peq">También respeta el tamaño de letra del sistema y el zoom del navegador (Ctrl + / Ctrl −).</p>
-    <h3>Modo de color</h3>
-    <div class="chips" role="group" aria-label="Modo de color">${MODOS.map(([k, v]) => `<button class="chip" data-modo="${k}" aria-pressed="${a.modo === k}">${v}</button>`).join('')}</div>
-    <h3>Color principal</h3>
-    <div class="chips" role="group" aria-label="Color principal">${ACENTOS.map(([k, v, c]) => `<button class="chip" data-acento="${k}" aria-pressed="${a.acento === k}"><span aria-hidden="true" style="display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:${c};margin-right:.35rem"></span>${v}</button>`).join('')}</div>
+    <h3>Combinación de colores</h3>
+    <div class="temas" role="group" aria-label="Combinación de colores">${TEMAS_COLOR.map(([k, v, cab, fondo, cs]) => `<button type="button" data-tema="${k}" aria-pressed="${temaDe(a) === k}">
+      <div class="muestra" style="background:${fondo}"><div style="flex:1;align-self:stretch;border-radius:.45rem;background:${cab};${k === 'sobrio' ? 'border:1px solid #D3D8DE' : ''}"></div>${cs.map(c => `<i style="background:${c}"></i>`).join('')}</div>
+      <span>${v}</span></button>`).join('')}</div>
+    <h3>Modo</h3>
+    <div class="chips" role="group" aria-label="Modo claro u oscuro">${MODOS.map(([k, v]) => `<button class="chip" data-modo="${k}" aria-pressed="${a.modo === k}">${v}</button>`).join('')}</div>
+    <p class="peq">«Automático» se pone oscuro cuando el móvil o el PC están en modo oscuro. Cada combinación de colores tiene su versión oscura.</p>
     <label class="fila" style="margin-top:.8rem"><input type="checkbox" id="anim" ${a.reducirAnimaciones ? 'checked' : ''}> Reducir animaciones</label>
     <div class="tarjeta" style="margin-top:.8rem;background:var(--fondo)" aria-label="Vista previa">
       <p class="peq" style="margin-top:0">Vista previa</p>
-      <div class="fila"><span class="sema good" aria-hidden="true"></span><strong>60 m</strong> · 9,6 s <span class="espacio"></span><span class="estado repasado">Repasado</span></div>
-      <button class="btn principal" style="margin-top:.5rem" tabindex="-1">Botón principal</button>
+      <div class="cabecera" style="margin:0 0 .7rem;border-radius:.9rem;padding:.7rem .9rem"><strong>115 días</strong> <span class="suave">para el examen</span></div>
+      <div class="mosaico" style="margin-bottom:.6rem">
+        <span class="tesela s-estudiar" style="min-height:4.5rem">${ico('libro')}<strong>Estudiar</strong></span>
+        <span class="tesela s-fisico" style="min-height:4.5rem">${ico('pesa')}<strong>Físico</strong></span></div>
+      <div class="fila"><span class="sema good" aria-hidden="true"></span><strong>60 m</strong> · 9,6 s <span class="espacio"></span><button class="btn principal chico" tabindex="-1">Botón</button></div>
     </div>`;
 }
 
@@ -37,7 +56,7 @@ function enlazarApariencia(cont, repintar) {
   cont.querySelector('#menos').onclick = async () => { await cambiarAjustes({ tamano: TAMANOS[Math.max(0, i - 1)][0] }); repintar(); };
   cont.querySelector('#mas').onclick = async () => { await cambiarAjustes({ tamano: TAMANOS[Math.min(TAMANOS.length - 1, i + 1)][0] }); repintar(); };
   cont.querySelectorAll('[data-modo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ modo: b.dataset.modo }); repintar(); });
-  cont.querySelectorAll('[data-acento]').forEach(b => b.onclick = async () => { await cambiarAjustes({ acento: b.dataset.acento }); repintar(); });
+  cont.querySelectorAll('[data-tema]').forEach(b => b.onclick = async () => { await cambiarAjustes({ tema: b.dataset.tema }); repintar(); });
   cont.querySelector('#anim').onchange = async e => { await cambiarAjustes({ reducirAnimaciones: e.target.checked }); };
 }
 
@@ -82,14 +101,22 @@ export async function bienvenida(main) {
 }
 
 // ======================= Ajustes =======================
-export async function pantalla(main) {
+const APARTADOS = {
+  datos: 'Mis datos', apariencia: 'Apariencia', pruebas: 'Pruebas físicas',
+  sincro: 'Sincronizar PC y móvil', copia: 'Copia de seguridad', version: 'Versión de la app',
+};
+let apartado = '';   // se conserva al repintar desde dentro (pantalla(main) sin parámetros)
+
+export async function pantalla(main, params) {
+  if (params) apartado = APARTADOS[params[0]] ? params[0] : '';
+  if (!apartado) return portada(main);
   const a = estado.ajustes;
   const n = { marcas: (await db.todos('marcas')).length, preguntas: (await db.todos('preguntas')).length, intentos: (await db.todos('intentos')).length, bloques: (await db.todos('bloques')).length };
   main.innerHTML = `
-    <h1>Ajustes</h1>
-    <p class="sub">Todo se guarda solo en este dispositivo. No hay cuentas ni contraseñas.</p>
-    <section class="tarjeta">
-      <h2 style="margin-top:0">Perfil</h2>
+    <p class="volver"><a href="#ajustes">‹ Ajustes</a></p>
+    <h1>${APARTADOS[apartado]}</h1>
+    <section class="tarjeta" data-sub="datos">
+      <h2 style="margin-top:0">Examen y estudio</h2>
       <span class="peq">Marcas mínimas de</span>
       <div class="chips" role="group" aria-label="Marcas de" style="margin:.3rem 0">
         <button class="chip" data-sexo="H" aria-pressed="${a.sexo === 'H'}">Hombres</button>
@@ -99,8 +126,13 @@ export async function pantalla(main) {
         <label class="campo" style="flex:1 1 9rem"><span>Horas de estudio a la semana</span><input type="number" id="horas" min="1" max="60" value="${a.horasSemana}"></label>
       </div>
     </section>
-    <section class="tarjeta">
-      <h2 style="margin-top:0">Pruebas físicas</h2>
+    <section class="tarjeta" data-sub="datos">
+      <div class="fila entre"><h2 style="margin:0">Datos de salud</h2><button class="btn chico" id="cambiar-salud">Cambiar</button></div>
+      ${datosSaludHTML()}
+      <p class="peq">Con la altura se calcula el peso que admite el reconocimiento médico, y con el resto, las calorías de la dieta. Para corregir o borrar una pesada: <a href="#peso">Peso y medidas</a> → Historial → Editar.</p>
+    </section>
+    <section class="tarjeta" data-sub="pruebas">
+      <h2 style="margin-top:0">Semáforo y marcas mínimas</h2>
       <label class="campo"><span>Semáforo ámbar si pasas la mínima por menos de</span>
         <div class="fila"><input type="number" id="margen" min="0" max="30" value="${a.margenSemaforo}" style="max-width:6rem"> %</div></label>
       <details><summary style="cursor:pointer">Marcas mínimas (por si cambian en una convocatoria)</summary>
@@ -113,28 +145,29 @@ export async function pantalla(main) {
         <p class="peq">Oficiales: Decreto 179/2021, anexo V, verificadas con las bases de València (BOP núm. 204, 23/10/2026).</p>
       </details>
     </section>
-    <section class="tarjeta">
-      <h2 style="margin-top:0">Pantalla</h2>
+    <section class="tarjeta" data-sub="apariencia">
       <div id="apariencia"></div>
     </section>
-    <section class="tarjeta" id="sincro"></section>
-    <section class="tarjeta">
+    <section class="tarjeta" id="sincro" data-sub="sincro"></section>
+    <section class="tarjeta" data-sub="copia">
       <h2 style="margin-top:0">Copia de seguridad</h2>
       <p>${n.marcas} marcas · ${n.preguntas} preguntas · ${n.intentos} tests · ${n.bloques} bloques de calendario.</p>
       <p class="peq">${a.ultimaCopia ? `Última copia: ${a.ultimaCopia}.` : 'Aún no has hecho ninguna copia.'} Restaurar una copia sustituye todo lo de este aparato; para tener los mismos datos en el PC y el móvil usa «Sincronizar PC y móvil».</p>
       <div class="fila"><button class="btn principal" id="exportar">Hacer copia</button><button class="btn" id="restaurar">Restaurar copia</button></div>
     </section>
-    <section class="tarjeta">
+    <section class="tarjeta" data-sub="copia">
       <h2 style="margin-top:0">Zona de peligro</h2>
       <button class="btn peligro" id="borrar-todo">Borrar todos los datos</button>
     </section>
-    <section class="tarjeta">
+    <section class="tarjeta" data-sub="version">
       <h2 style="margin-top:0">Versión de la app</h2>
       <p id="version-txt">Comprobando…</p>
       <div class="fila"><button class="btn" id="buscar-act">Buscar actualización</button></div>
       <p class="peq">Con internet, la app se actualiza sola al abrirla; tus datos no se tocan. Los datos oficiales se revisaron el 14/12/2026.</p>
     </section>`;
 
+  main.querySelectorAll('[data-sub]').forEach(x => x.classList.toggle('oculto', x.dataset.sub !== apartado));
+  main.querySelector('#cambiar-salud').onclick = async () => { if (await misDatos()) pantalla(main); };
   pintarSincro(main.querySelector('#sincro'));
   pintarVersion(main);
   const pintarAp = () => { const c = main.querySelector('#apariencia'); c.innerHTML = bloqueApariencia(estado.ajustes); enlazarApariencia(c, pintarAp); };
@@ -170,6 +203,32 @@ export async function pantalla(main) {
     aplicarApariencia();
     location.hash = '#bienvenida';
   };
+}
+
+function datosSaludHTML() {
+  const s = S.datosSalud();
+  const act = S.ACTIVIDAD.find(x => x.id === s.actividad);
+  const filas = [['Altura', s.altura ? `${s.altura} cm` : ''], ['Año de nacimiento', s.nacimiento || ''], ['Actividad', act ? act.nombre : ''],
+    ['Peso objetivo', s.pesoObjetivo ? `${String(s.pesoObjetivo).replace('.', ',')} kg` : ''], ['Complexión atlética', s.atletico ? 'Sí' : 'No'],
+    ['Calorías al día', s.kcalManual ? `${s.kcalManual} kcal (puestas a mano)` : 'Las calcula la app']];
+  return `<table class="tabla" style="margin-top:.5rem"><tbody>${filas.map(([k, v]) => `<tr><th>${k}</th><td>${v ? esc(String(v)) : '<span class="peq">Sin poner</span>'}</td></tr>`).join('')}</tbody></table>`;
+}
+
+async function portada(main) {
+  const a = estado.ajustes;
+  main.innerHTML = `
+    <header class="cabecera s-ajustes">
+      <div class="cab-sup"><h1>Ajustes</h1></div>
+      <p class="suave" style="margin:.2rem 0 0">Todo se guarda solo en tus aparatos. No hay cuentas ni contraseñas.</p>
+    </header>
+    <ul class="subs dos">
+      ${fila({ href: '#ajustes/datos', i: 'usuario', titulo: 'Mis datos', desc: 'Fecha del examen, sexo, altura, peso objetivo…', s: 'ajustes' })}
+      ${fila({ href: '#ajustes/apariencia', i: 'paleta', titulo: 'Apariencia', desc: 'Colores, modo oscuro y tamaño de letra', dato: nombreTema(temaDe(a)), s: 'ajustes' })}
+      ${fila({ href: '#ajustes/pruebas', i: 'pesa', titulo: 'Pruebas físicas', desc: 'Semáforo y marcas mínimas', s: 'ajustes' })}
+      ${fila({ href: '#ajustes/sincro', i: 'sincro', titulo: 'Sincronizar PC y móvil', desc: 'Los mismos datos en los dos aparatos', s: 'ajustes' })}
+      ${fila({ href: '#ajustes/copia', i: 'escudo', titulo: 'Copia de seguridad', desc: 'Guardar o restaurar todos tus datos', dato: a.ultimaCopia || '', s: 'ajustes' })}
+      ${fila({ href: '#ajustes/version', i: 'info', titulo: 'Versión de la app', desc: 'Ver la versión y buscar actualización', s: 'ajustes' })}
+    </ul>`;
 }
 
 async function restaurar() {

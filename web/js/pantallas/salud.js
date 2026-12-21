@@ -6,7 +6,7 @@ import * as S from '../salud.js';
 const n1 = v => v == null || isNaN(v) ? '—' : (Math.round(v * 10) / 10).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const num = s => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
 const pestanas = activa => `<div class="chips" role="tablist" aria-label="Salud" style="margin:.2rem 0 1rem">
-  <a class="chip" role="tab" href="#salud" aria-selected="${activa === 'salud'}" aria-pressed="${activa === 'salud'}">Peso y medidas</a>
+  <a class="chip" role="tab" href="#peso" aria-selected="${activa === 'salud'}" aria-pressed="${activa === 'salud'}">Peso y medidas</a>
   <a class="chip" role="tab" href="#dieta" aria-selected="${activa === 'dieta'}" aria-pressed="${activa === 'dieta'}">Dieta</a></div>`;
 const semaforo = { good: 'dentro del margen', warn: 'cerca del límite', bad: 'fuera del límite', none: 'sin datos' };
 
@@ -41,7 +41,7 @@ export async function pantalla(main) {
   }
 
   main.innerHTML = `
-    <div class="fila entre"><h1>Salud</h1><button class="btn principal" id="reg">+ Registrar peso</button></div>
+    <div class="fila entre"><h1>Peso y medidas</h1><button class="btn principal" id="reg">+ Registrar peso</button></div>
     ${pestanas('salud')}
     ${!s.altura ? `<div class="aviso-caja">Pon tu altura y tus datos para ver el límite del reconocimiento médico y calcular tus calorías. <button class="btn chico" id="datos2">Poner mis datos</button></div>` : ''}
     <div class="rejilla">
@@ -275,7 +275,7 @@ export async function dieta(main, [fechaParam]) {
     ${meta ? `<div class="barra" aria-hidden="true"><i style="width:${Math.min(100, v / meta * 100)}%"></i></div>` : ''}</div>`;
 
   main.innerHTML = `
-    <div class="fila entre"><h1>Salud</h1><button class="btn chico" id="datos">Mis datos</button></div>
+    <div class="fila entre"><h1>Dieta</h1><button class="btn chico" id="datos">Mis datos</button></div>
     ${pestanas('dieta')}
     <div class="fila entre" style="margin-bottom:.6rem">
       <a class="btn chico" href="#dieta/${sumarDias(fecha, -1)}" aria-label="Día anterior">‹</a>

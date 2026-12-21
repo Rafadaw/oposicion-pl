@@ -1,83 +1,84 @@
-// Pantalla Hoy: resumen del día
+// Pantalla Inicio: cuenta atrás, preparación global, mosaico de apartados y lo que toca hoy
 import { db } from '../db.js';
-import { esc, estado, minimaDe, hoyISO, diasHasta, fechaLarga, mayus } from '../util.js';
-import { formatearMarca, estadoMarca } from '../pruebas.js';
-import { resumenPruebas } from '../datos.js';
+import { esc, estado, hoyISO, diasHasta, fechaLarga, mayus } from '../util.js';
 import { TEMAS } from '../temario.js';
 import { registrarMarca } from './fisico.js';
 import { alternarBloque } from './calendario.js';
 import { sesionDeHoy } from './entreno.js';
 import { resumenHoy, registrarMedida } from './salud.js';
-import { proximosPlazos } from './convocatorias.js';
+import { todas as todasConv, estadoDe, proximosPlazos } from './convocatorias.js';
+import { resumenEstudio, resumenFisico, nota } from './portadas.js';
+import { ico } from '../iconos.js';
 
 export async function pantalla(main) {
   const a = estado.ajustes;
   const hoy = hoyISO();
   const d = diasHasta(a.fechaExamen);
-  const resumen = await resumenPruebas();
+  const [est, fis, sal, ses, plazos, conv] = await Promise.all([resumenEstudio(), resumenFisico(), resumenHoy(), sesionDeHoy(), proximosPlazos(), todasConv()]);
   const bloques = (await db.todos('bloques')).filter(b => b.fecha === hoy);
-  const intentos = (await db.todos('intentos')).sort((x, y) => y.id - x.id);
-  const ultimo = intentos[0];
-  const nPreg = (await db.todos('preguntas')).length;
-  const ses = await sesionDeHoy();
-  const sal = await resumenHoy();
-  const plazos = await proximosPlazos();
+  const abiertas = conv.filter(c => estadoDe(c) === 'abierta').length;
+  const pendientes = bloques.filter(b => !b.hecho).length + (ses && !ses.hecha ? 1 : 0);
 
-  const filasPruebas = resumen.map(r => {
-    const min = minimaDe(r.prueba.id);
-    const v = r.ultima?.valor;
-    const est = estadoMarca(r.prueba, v, min, a.margenSemaforo);
-    return `<li><a href="#prueba/${r.prueba.id}">
-      <span class="sema ${est}" role="img" aria-label="${etiquetaSema(est)}"></span>
-      <span class="espacio"><strong>${esc(r.prueba.corto)}</strong> · ${v != null ? formatearMarca(r.prueba, v) : 'sin marcas'}</span>
-      <span class="peq">mín. ${formatearMarca(r.prueba, min)}</span></a></li>`;
-  }).join('');
+  // Preparación global: 40 % temario, 30 % pruebas físicas, 30 % nota media de los tests
+  const pTests = est.media != null ? Math.min(1, est.media / 50) : 0;
+  const prep = Math.round((est.avance * 0.4 + fis.avance * 0.3 + pTests * 0.3) * 100);
+  const r = 26, circ = 2 * Math.PI * r;
 
-  const filasEstudio = bloques.length ? bloques.map(b => {
-    const t = TEMAS.find(x => x.n === b.tema);
-    return `<div class="bloque ${b.tipo === 'fisico' ? 'f' : ''} ${b.hecho ? 'hecho' : ''}">
-      <input type="checkbox" data-bloque="${b.id}" ${b.hecho ? 'checked' : ''} aria-label="Hecho">
-      <span class="txt espacio">${b.tipo === 'repaso' ? 'Repaso · ' : b.tipo === 'fisico' ? 'Entreno · ' : ''}${t ? `<a href="#tema/${t.n}">Tema ${t.n} · ${esc(t.corto)}</a>` : esc(b.nota || 'Entreno')}</span>
-      <span class="peq">${b.minutos ? b.minutos + ' min' : ''}</span></div>`;
-  }).join('') : `<p class="vacio">No hay nada planificado para hoy. <a href="#calendario">Abrir calendario</a></p>`;
+  const urgentes = plazos.filter(x => diasHasta(x.fecha) <= 10);
+  const filasHoy = [
+    ...(ses ? [`<div class="bloque f ${ses.hecha ? 'hecho' : ''}"><span class="sema ${ses.hecha ? 'good' : 'none'}" role="img" aria-label="${ses.hecha ? 'hecha' : 'pendiente'}"></span>
+      <span class="txt espacio">Entreno · <a href="#sesion/${ses.semana}/${ses.id}">${esc(ses.nombre)}</a></span></div>`] : []),
+    ...bloques.map(b => {
+      const t = TEMAS.find(x => x.n === b.tema);
+      return `<div class="bloque ${b.tipo === 'fisico' ? 'f' : ''} ${b.hecho ? 'hecho' : ''}">
+        <input type="checkbox" data-bloque="${b.id}" ${b.hecho ? 'checked' : ''} aria-label="Hecho">
+        <span class="txt espacio">${b.tipo === 'repaso' ? 'Repaso · ' : b.tipo === 'fisico' ? 'Entreno · ' : ''}${t ? `<a href="#tema/${t.n}">Tema ${t.n} · ${esc(t.corto)}</a>` : esc(b.nota || 'Entreno')}</span>
+        <span class="peq">${b.minutos ? b.minutos + ' min' : ''}</span></div>`;
+    }),
+    ...urgentes.map(x => {
+      const dd = diasHasta(x.fecha);
+      return `<div class="bloque" style="border-left-color:var(--s-conv)"><span class="sema ${dd <= 3 ? 'bad' : 'warn'}" role="img" aria-label="plazo cercano"></span>
+        <span class="txt espacio"><a href="#convocatorias">${esc(x.que.length > 60 ? x.que.slice(0, 58) + '…' : x.que)}</a> · ${esc(x.c.organismo || '')}</span>
+        <span class="peq">${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></div>`;
+    }),
+  ];
+
+  const tesela = (href, s, i, titulo, dato) => `<a class="tesela s-${s}" href="${href}">${ico(i)}<strong>${titulo}</strong><span>${dato}</span></a>`;
+  const pesoTxt = sal.ult ? String(Math.round(sal.ult.peso * 10) / 10).replace('.', ',') + ' kg' : 'Apunta tu peso';
 
   main.innerHTML = `
-    <h1>Hoy</h1>
-    <p class="sub">${mayus(fechaLarga(hoy))} · ${d == null ? '<a href="#ajustes">Pon la fecha del examen</a>' : d >= 0 ? `faltan <strong>${d}</strong> días para el examen` : 'la fecha de examen ya ha pasado'}</p>
-    <div class="rejilla">
-      <section class="tarjeta">
-        <div class="fila entre"><h2 style="margin:0">Pruebas físicas</h2><button class="btn chico suave" id="reg">+ Marca</button></div>
-        <ul class="lista">${filasPruebas}</ul>
-        <p class="peq">El semáforo compara tu última marca con la mínima (${a.sexo === 'H' ? 'hombres' : 'mujeres'}).</p>
-      </section>
-      <section class="tarjeta">
-        <div class="fila entre"><h2 style="margin:0">Estudio de hoy</h2><a class="btn chico" href="#calendario">Calendario</a></div>
-        ${ses ? `<div class="bloque f ${ses.hecha ? 'hecho' : ''}"><span class="sema ${ses.hecha ? 'good' : 'none'}" role="img" aria-label="${ses.hecha ? 'hecha' : 'pendiente'}"></span>
-          <span class="txt espacio">Entreno · <a href="#sesion/${ses.semana}/${ses.id}">${esc(ses.nombre)}</a></span></div>` : ''}
-        ${filasEstudio}
-      </section>
-      <section class="tarjeta">
-        <div class="fila entre"><h2 style="margin:0">Salud</h2><button class="btn chico suave" id="peso">+ Peso</button></div>
-        <p>Peso: <strong>${sal.ult ? String(Math.round(sal.ult.peso * 10) / 10).replace('.', ',') + ' kg' : '—'}</strong>${sal.ult ? ` <span class="peq">(${sal.ult.fecha === hoy ? 'hoy' : 'último'})</span>` : ''}</p>
-        <p>Comido hoy: <strong>${sal.kcal} kcal</strong>${sal.c ? ` de ${sal.c.objetivo}` : ''}</p>
-        ${sal.c ? `<div class="barra" aria-hidden="true"><i style="width:${Math.min(100, sal.kcal / sal.c.objetivo * 100)}%"></i></div>` : ''}
-        <a class="btn ancho" href="#dieta" style="margin-top:.6rem">Apuntar lo que como</a>
-      </section>
-      <section class="tarjeta">
-        <div class="fila entre"><h2 style="margin:0">Convocatorias</h2><a class="btn chico" href="#convocatorias">Ver todas</a></div>
-        ${plazos.length ? `<ul class="lista">${plazos.slice(0, 4).map(x => {
-          const d = diasHasta(x.fecha);
-          return `<li><a href="#convocatorias"><span class="sema ${d <= 3 ? 'bad' : d <= 10 ? 'warn' : 'good'}" role="img" aria-label="${d <= 3 ? 'urgente' : d <= 10 ? 'pronto' : 'con tiempo'}"></span>
-            <span class="espacio"><strong>${esc(x.que.length > 70 ? x.que.slice(0, 68) + '…' : x.que)}</strong> · ${esc(x.c.organismo || x.c.titulo)}</span><span class="peq">${d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`}</span></a></li>`;
-        }).join('')}</ul>` : '<p class="peq">Marca «Me interesa» en las convocatorias que sigas y aquí verás sus próximos plazos.</p>'}
-      </section>
-      <section class="tarjeta">
-        <h2>Tests</h2>
-        ${ultimo ? `<p>Último test: <strong>${ultimo.nota50.toFixed(1).replace('.', ',')}</strong> sobre 50 ${ultimo.nota50 >= 25 ? '<span class="sema good" role="img" aria-label="aprobado"></span>' : '<span class="sema bad" role="img" aria-label="suspenso"></span>'}
-          <br><span class="peq">${ultimo.aciertos} aciertos, ${ultimo.errores} errores, ${ultimo.blanco} en blanco · <a href="#resultado/${ultimo.id}">ver</a></span></p>` : '<p class="peq">Aún no has hecho ningún test.</p>'}
-        ${nPreg ? `<a class="btn principal ancho" href="#test/rapido">Test rápido · 10 preguntas</a>`
-          : `<p class="peq">Primero carga preguntas en el <a href="#banco">banco de preguntas</a>.</p>`}
-      </section>
+    <header class="cabecera">
+      <div class="cab-sup"><span class="suave">${mayus(fechaLarga(hoy))}</span>
+        <a class="btn-redondo" href="#ajustes" aria-label="Ajustes">${ico('ajustes')}</a></div>
+      <div class="fila" style="gap:1rem;margin-top:.4rem;flex-wrap:nowrap">
+        <svg class="anillo" width="84" height="84" viewBox="0 0 64 64" role="img" aria-label="Preparación global: ${prep} %">
+          <circle class="fondo" cx="32" cy="32" r="${r}" fill="none" stroke-width="7"/>
+          <circle class="valor" cx="32" cy="32" r="${r}" fill="none" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray="${(circ * prep / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 32 32)" ${prep ? '' : 'opacity="0"'}/>
+          <text x="32" y="37" text-anchor="middle">${prep}%</text></svg>
+        <div style="min-width:0">
+          ${d == null ? '<a class="grande" href="#ajustes/datos" style="font-size:1.2rem">Pon la fecha del examen</a>'
+            : d >= 0 ? `<div class="grande">${d} día${d === 1 ? '' : 's'}</div><div class="suave">para el examen</div>` : '<div class="grande" style="font-size:1.2rem">Examen pasado</div>'}
+          <div class="suave" style="margin-top:.3rem">Temario ${Math.round(est.avance * 100)} % · Físico ${Math.round(fis.avance * 100)} % · Tests ${Math.round(pTests * 100)} %</div>
+        </div>
+      </div>
+    </header>
+    <nav class="mosaico" aria-label="Accesos a los apartados">
+      ${tesela('#estudiar', 'estudiar', 'libro', 'Estudiar', `${est.dominados}/40 temas dominados`)}
+      ${tesela('#test', 'tests', 'test', 'Tests', est.ultimo ? `Último: ${nota(est.ultimo.nota50)} / 50` : est.nPreg ? `${est.nPreg} preguntas` : 'Sin preguntas')}
+      ${tesela('#fisico', 'fisico', 'pesa', 'Físico', fis.filas.some(f => f.v != null) ? `${fis.aptas} de 4 aptas` : 'Sin marcas aún')}
+      ${tesela('#salud', 'salud', 'corazon', 'Salud', pesoTxt)}
+      ${tesela('#agenda', 'agenda', 'calendario', 'Agenda', pendientes ? `${pendientes} pendiente${pendientes > 1 ? 's' : ''} hoy` : 'Nada pendiente hoy')}
+      ${tesela('#convocatorias', 'conv', 'megafono', 'Convocatorias', abiertas ? `${abiertas} plazo${abiertas > 1 ? 's' : ''} abierto${abiertas > 1 ? 's' : ''}` : 'Oposiciones y bolsas')}
+    </nav>
+    <div class="fila entre"><h2 style="margin:0">Hoy toca</h2><a class="btn-txt" href="#calendario">Calendario</a></div>
+    <div style="margin:.4rem 0 1rem">${filasHoy.length ? filasHoy.join('') : '<p class="vacio">No hay nada planificado para hoy. <a href="#asistente">Planifica con el asistente</a></p>'}</div>
+    <p class="titulo-grupo">Apuntar rápido</p>
+    <div class="herr">
+      <button type="button" id="reg">${ico('diana')} Marca física</button>
+      <button type="button" id="peso">${ico('bascula')} Peso</button>
+      <a href="#dieta">${ico('cubiertos')} Comida</a>
+      ${est.nPreg ? `<a href="#test/rapido">${ico('test')} Test rápido</a>` : ''}
     </div>`;
 
   main.querySelector('#reg').onclick = async () => { if (await registrarMarca()) pantalla(main); };

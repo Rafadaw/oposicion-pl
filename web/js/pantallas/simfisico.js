@@ -45,7 +45,7 @@ function intro(main) {
   const cfg = { descanso: 10, nadoAparte: false };
   const pintar = () => {
     main.innerHTML = `
-      <p><a href="#fisico">‹ Pruebas físicas</a></p>
+      <p><a href="#fisico">‹ Físico</a></p>
       <h1>Simulacro físico</h1>
       <p class="sub">Las cuatro pruebas seguidas, con sus intentos y nulos, como el día del examen. Al final sabrás si serías apto.</p>
       <section class="tarjeta">
@@ -182,7 +182,7 @@ async function fin(main, s) {
   const res = PRUEBAS.map((p, k) => ({ prueba: p.id, intentos: s.intentos[k], ...evaluarPrueba(p.id, s.intentos[k]) }));
   const apto = res.every(r => r.apto);
   main.innerHTML = `
-    <p><a href="#fisico">‹ Pruebas físicas</a></p>
+    <p><a href="#fisico">‹ Físico</a></p>
     <h1>Resultado del simulacro</h1>
     <section class="tarjeta" style="text-align:center">
       <div class="cifra" style="font-size:2.6rem;color:var(${apto ? '--bien' : '--mal'})">${apto ? 'APTO' : 'NO APTO'}</div>

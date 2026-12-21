@@ -4,27 +4,14 @@ import { esc, estado, minimaDe, hoyISO, fechaCorta, abrirDialogo, avisar, confir
 import { PRUEBAS, pruebaPorId, parsearMarca, formatearMarca, estadoMarca, mejorDe } from '../pruebas.js';
 import { resumenPruebas, marcasDe } from '../datos.js';
 import { etiquetaSema } from './hoy.js';
-import { sesionDeHoy, semanaActual } from './entreno.js';
-import { simulacroEnCurso } from './simfisico.js';
 
-export async function lista(main) {
+// «Mis pruebas»: las cuatro pruebas con su última marca, la mejor y la gráfica (la portada de Físico está en portadas.js)
+export async function pruebas(main) {
   const a = estado.ajustes;
   const resumen = await resumenPruebas();
-  const hoySes = await sesionDeHoy();
   main.innerHTML = `
-    <div class="fila entre"><h1>Pruebas físicas</h1><button class="btn principal" id="reg">+ Registrar marca</button></div>
+    <div class="fila entre"><h1>Mis pruebas</h1><button class="btn principal" id="reg">+ Registrar marca</button></div>
     <p class="sub">Marcas mínimas de agente para ${a.sexo === 'H' ? 'hombres' : 'mujeres'} (Decreto 179/2021, anexo V). Hay que ser apto en las cuatro.</p>
-    <section class="tarjeta">
-      <div class="fila entre"><h2 style="margin:0">Plan de entrenamiento</h2>
-        <span class="fila"><a class="btn chico" href="#ejercicios">Ejercicios</a><button class="btn chico" id="importar">Importar del reloj</button></span></div>
-      ${a.plan ? `<p>Semana ${semanaActual(a.plan)}. ${hoySes ? `Hoy toca: <strong>${esc(hoySes.nombre)}</strong>${hoySes.hecha ? ' ✓ hecha' : ''}` : 'Hoy no hay sesión.'}</p>
-        <div class="fila">${hoySes && !hoySes.hecha ? `<a class="btn principal" href="#sesion/${hoySes.semana}/${hoySes.id}">Ver la sesión de hoy</a>` : ''}<a class="btn" href="#plan">Ver el plan</a></div>`
-        : `<p class="peq">Elige un plan semanal y la app te guía en cada sesión: series, descansos con cuenta atrás y tests.</p><a class="btn principal" href="#plan">Elegir plan</a>`}
-    </section>
-    <section class="tarjeta">
-      <div class="fila entre"><span><h2 style="margin:0">Simulacro físico</h2><span class="peq">Las cuatro pruebas seguidas, como el día del examen: apto o no apto.</span></span>
-        <a class="btn ${simulacroEnCurso() ? 'principal' : ''}" href="#simulacro-fisico">${simulacroEnCurso() ? 'Continuar simulacro' : 'Hacer simulacro'}</a></div>
-    </section>
     <div class="rejilla">${resumen.map(r => {
       const min = minimaDe(r.prueba.id), v = r.ultima?.valor;
       const est = estadoMarca(r.prueba, v, min, a.margenSemaforo);
@@ -36,8 +23,7 @@ export async function lista(main) {
         ${r.marcas.length > 1 ? `<div class="grafica" aria-hidden="true">${grafica(r.prueba, r.marcas, min, a.objetivos[r.prueba.id], true)}</div>` : ''}
       </a>`;
     }).join('')}</div>`;
-  main.querySelector('#reg').onclick = async () => { if (await registrarMarca()) lista(main); };
-  main.querySelector('#importar').onclick = () => { location.hash = '#importar'; };
+  main.querySelector('#reg').onclick = async () => { if (await registrarMarca()) pruebas(main); };
 }
 
 export async function detalle(main, [id]) {
@@ -57,7 +43,7 @@ export async function detalle(main, [id]) {
   const est = estadoMarca(p, todas.at(-1)?.valor, min, a.margenSemaforo);
 
   main.innerHTML = `
-    <p><a href="#fisico">‹ Pruebas físicas</a></p>
+    <p><a href="#pruebas">‹ Mis pruebas</a></p>
     <div class="fila"><span class="sema ${est}" role="img" aria-label="${etiquetaSema(est)}"></span><h1 style="margin:0">${esc(p.nombre)}</h1></div>
     <p class="sub">Mínima ${formatearMarca(p, min)}${obj ? ` · objetivo ${formatearMarca(p, obj)}` : ''}${p.peso ? ` · balón de ${p.peso[a.sexo]}` : ''}</p>
     <section class="tarjeta">

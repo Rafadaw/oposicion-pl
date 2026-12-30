@@ -2,7 +2,7 @@
 // - la revisada a mano que trae la app (contenido/convocatorias.json);
 // - las que el buscador automático detecta en los boletines (novedades.js). Si una es de la lista revisada, solo le añade lo nuevo;
 // - las tuyas y tus correcciones, en el almacén «convocatorias»: con la misma clave, sustituyen a la de la app.
-import { db } from '../db.js';
+import { db, nuevoId } from '../db.js';
 import { esc, estado, hoyISO, fechaCorta, diasHasta, abrirDialogo, avisar, cambiarAjustes, descargar, elegirArchivo } from '../util.js';
 import { cabecera, pastilla } from '../vista.js';
 import { novedades, cuando } from '../novedades.js';
@@ -358,7 +358,7 @@ async function dialogoImportar() {
         let datos = JSON.parse((await archivo.text()).replace(/^\s*```(json)?|```\s*$/g, ''));
         if (!Array.isArray(datos)) datos = datos.convocatorias || [];
         const validas = datos.filter(c => c && c.titulo && c.organismo).map(c => ({
-          ...c, id: String(c.id || `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`), fechas: c.fechas || {},
+          ...c, id: String(c.id || `u-${nuevoId().toString(36)}`), fechas: c.fechas || {},
           requisitos: Array.isArray(c.requisitos) ? c.requisitos.map(String) : [], enlace: /^https:\/\//i.test(c.enlace || '') ? c.enlace : null, oculta: false,
         }));
         if (!validas.length) { fb('<div class="aviso-caja mal">El archivo no tiene convocatorias con organismo y título.</div>'); return; }

@@ -3,6 +3,15 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 17,
+   "fecha": "2026-12-30",
+   "temas": [],
+   "app": [
+    "Al guardar muchas cosas a la vez ya no se pierde ninguna. Antes podían faltar algunos bloques de la propuesta del asistente de estudio y alguna pregunta importada.",
+    "Si usaste el asistente, vuelve a pulsar «Poner en el calendario» para tener la propuesta completa. Si importaste preguntas, importa otra vez el mismo archivo: solo se añaden las que falten."
+   ]
+  },
+  {
    "version": 16,
    "fecha": "2026-12-30",
    "temas": [],

@@ -4,7 +4,7 @@
 // - Móvil (o navegadores sin acceso a carpetas): «Traer» abre el archivo de la carpeta y lo fusiona;
 //   «Enviar» guarda un oposicion-pl-movil-….json que el PC recoge la próxima vez.
 // La fusión une los registros, se queda con el último cambio de cada cosa y respeta lo borrado.
-import { db, ALMACENES, AUTONUM, nuevoUid, separar, juntar, enTexto, fechasDe } from './db.js';
+import { db, ALMACENES, AUTONUM, nuevoUid, nuevoId, separar, juntar, enTexto, fechasDe } from './db.js';
 import { cargarAjustes, hoyISO } from './util.js';
 
 const ARCHIVO_PC = 'oposicion-pl-sincro.json';
@@ -101,7 +101,7 @@ export function fusionar(a, b) {
       const k = idDe(o), ya = mapa.get(k);
       let nuevo = o;
       if (AUTONUM.includes(n)) {
-        const id = ya ? ya.id : usadas.has(o.id) ? Date.now() * 1000 + Math.floor(Math.random() * 1000) + remap.size : o.id;
+        const id = ya ? ya.id : usadas.has(o.id) ? nuevoId() : o.id;
         if (id !== o.id) { remap.set(o.id, id); nuevo = { ...o, id }; }
         usadas.add(id);
       }

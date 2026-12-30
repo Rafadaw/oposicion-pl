@@ -1,5 +1,5 @@
 // Pruebas de la sincronización PC ↔ móvil, sin navegador ni internet.   node robot/pruebas-sincro.mjs
-import { ALMACENES, AJUSTES_DEFECTO, fechado, separar, enTexto } from '../web/js/db.js';
+import { ALMACENES, AJUSTES_DEFECTO, nuevoId, fechado, separar, enTexto } from '../web/js/db.js';
 import { fusionar, paraViajar } from '../web/js/sincro.js';
 
 let fallos = 0;
@@ -33,6 +33,18 @@ const sincronizar = (a, b) => { traer(a, archivo(b)); traer(b, archivo(a)); };
 const PLAN = { id: 'base3', inicio: '2026-12-14', dias: [1, 3, 5] };
 const LLENO = { fechaExamen: '2027-05-15', horasSemana: 12, sexo: 'M', plan: PLAN, salud: { ritmo: 0.25, actividad: 'alta', atletico: true, altura: 170 }, objetivos: { p60: 8.5 }, seguidas: ['a', 'b'], corregidos: ['13-29-1'] };
 const quitar = (o, ...ks) => Object.fromEntries(Object.entries(o).filter(([k]) => !ks.includes(k)));
+
+// ---------- Los números de lo que se guarda no se repiten ----------
+const nums = Array.from({ length: 5000 }, nuevoId);
+igual('5.000 números seguidos: cada uno mayor que el anterior', nums.every((x, i) => !i || x > nums[i - 1]) && Number.isSafeInteger(nums.at(-1)), true);
+{ // Dos aparatos con los mismos números para cosas distintas (así guardaban las primeras versiones)
+  const a = aparato(), b = aparato(), N = 300;
+  for (let i = 1; i <= N; i++) for (const [d, x] of [[a, 'a'], [b, 'b']]) d.marcas.push({ id: i, _uid: x + i, _mod: 1 });
+  b.entrenos.push({ id: 1, _uid: 'e1', _mod: 1, marcas: [1, 2, N] });
+  traer(a, archivo(b));
+  igual('mismos números en los dos aparatos: no se pierde nada', new Set(a.marcas.map(o => o.id)).size, 2 * N);
+  igual('y el entreno sigue apuntando a sus marcas', a.entrenos[0].marcas.map(id => a.marcas.find(o => o.id === id)._uid), ['b1', 'b2', 'b' + N]);
+}
 
 // ---------- Un aparato recién instalado no borra nada en el otro ----------
 for (const [caso, pc, movil] of [

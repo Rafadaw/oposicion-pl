@@ -54,7 +54,9 @@ async function almacen(nombre, modo = 'readonly') {
 // Las claves autonuméricas nuevas se generan grandes y al azar para no chocar entre aparatos.
 export const AUTONUM = ['marcas', 'bloques', 'preguntas', 'intentos', 'entrenos', 'practicas', 'medidas', 'comidas', 'alimentos'];
 export const nuevoUid = () => (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
-const nuevoId = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
+// Cada una es mayor que la anterior: aunque se guarden muchas cosas en el mismo instante, ninguna repite la de otra (la borraría)
+let ultimoId = 0;
+export const nuevoId = () => (ultimoId = Math.max(ultimoId + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000)));
 // En los almacenes con clave natural, el _uid sale de la clave: es el mismo en todos los aparatos
 // (así, lo que se borra en uno se borra también en el otro al sincronizar)
 const NATURAL = { ajustes: 'clave', temas: 'n', casos: 'id', convocatorias: 'id' };

@@ -8,7 +8,7 @@ import { markdownAHtml } from '../markdown.js';
 import { leyesDelTema } from '../novedades.js';
 import { registro, porCorregir } from '../cambios.js';
 
-const filtro = { estado: 'todos', texto: '', abiertos: new Set() };
+const filtro = { estado: 'todos', texto: '', abiertos: new Set(), lista: 0 };      // lista: por dónde iba la del PC
 
 export async function temario(main, params) {
   const sel = params[0] ? Number(params[0]) : null;
@@ -20,9 +20,12 @@ export async function temario(main, params) {
   if (sel && !ancho) { await detalleTema(main, temas.find(t => t.n === sel)); return; }
 
   const dominados = temas.filter(t => t.estado === 'dominado').length;
-  main.innerHTML = `
+  // Si se repinta el mismo tema (marcar su estado, deshacer, sincronizar) solo cambian las filas y el detalle: así nada pierde el sitio
+  const nueva = !(ancho && main.querySelector('#detalle'));
+  if (nueva) main.innerHTML = `
+    <p class="volver"><a href="#estudiar">‹ Estudiar</a></p>
     <div class="fila entre"><h1>Temario</h1><a class="btn principal" href="#test">Hacer un test</a></div>
-    <p class="sub">${dominados} de 40 temas dominados · temario oficial de agente (Decreto 179/2021, anexo III)</p>
+    <p class="sub"><span id="dominados"></span> de 40 temas dominados · temario oficial de agente (Decreto 179/2021, anexo III)</p>
     <div class="${ancho ? 'dos-col' : ''}">
       <div class="col-lista">
         <div class="tarjeta">
@@ -35,6 +38,7 @@ export async function temario(main, params) {
       </div>
       ${ancho ? '<div id="detalle"></div>' : ''}
     </div>`;
+  main.querySelector('#dominados').textContent = dominados;
 
   const pintarGrupos = () => {
     const txt = filtro.texto.toLowerCase();
@@ -71,6 +75,14 @@ export async function temario(main, params) {
   });
 
   if (ancho) {
+    if (nueva) {
+      // La lista sigue por donde iba, para no tener que bajarla otra vez al elegir un tema. Si el elegido no queda a la vista, baja hasta él
+      const lista = main.querySelector('.col-lista');
+      lista.scrollTop = filtro.lista;
+      const fila = lista.querySelector('.sel')?.getBoundingClientRect(), caja = lista.getBoundingClientRect();
+      if (fila && (fila.top < caja.top || fila.bottom > Math.min(caja.bottom, innerHeight))) lista.scrollTop += fila.top - caja.top - caja.height / 2;
+      lista.onscroll = () => { if (lista.isConnected) filtro.lista = lista.scrollTop; };
+    }
     const det = main.querySelector('#detalle');
     if (sel) await detalleTema(det, temas.find(t => t.n === sel), true);
     else det.innerHTML = '<div class="tarjeta vacio">Elige un tema de la lista para ver sus apuntes.</div>';
@@ -83,6 +95,7 @@ async function detalleTema(cont, t, enPanel = false) {
   const bloques = (await db.todos('bloques')).filter(b => b.tema === t.n && b.fecha >= hoyISO()).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const leyes = leyesDelTema(t.n);       // leyes tocadas después de revisar el tema (las detecta el buscador automático)
   const correcciones = porCorregir(t.n);
+  const hueco = cont.querySelector('#contenido-tema')?.offsetHeight || 0;      // al repintarlo, lo que ocupaba el texto, mientras vuelve a llegar
   cont.innerHTML = `
     ${enPanel ? '' : '<p><a href="#teoria">‹ Temario</a></p>'}
     <section class="tarjeta">
@@ -98,7 +111,7 @@ async function detalleTema(cont, t, enPanel = false) {
       <ul style="margin:.3rem 0 0;padding-left:1.2rem">${leyes.map(x => `<li><a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc(x.titulo)} ↗</a> (${fechaCorta(x.fecha)}). ${esc(x.texto)}</li>`).join('')}</ul></div>` : ''}
     <details class="tarjeta" id="temario-txt" ${localStorage.getItem('contenidoAbierto') === '0' ? '' : 'open'}>
       <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Contenido del tema</h2> <a class="btn chico" href="#imprimir/${t.n}/completo/sin-apuntes" style="float:right">PDF</a></summary>
-      <div class="contenido-tema" id="contenido-tema"><p class="peq">Cargando…</p></div>
+      <div class="contenido-tema" id="contenido-tema" style="min-height:${hueco}px"><p class="peq">Cargando…</p></div>
     </details>
     <section class="tarjeta">
       <div class="fila entre"><h2 style="margin:0">Apuntes</h2><span class="peq" id="guardado"></span></div>
@@ -166,4 +179,5 @@ async function cargarContenido(caja, n) {
   } catch {
     caja.innerHTML = '<p class="peq">El contenido de este tema todavía no está disponible.</p>';
   }
+  caja.style.minHeight = '';
 }

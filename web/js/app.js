@@ -83,6 +83,7 @@ const TONO = { test: 'tests', banco: 'tests', examen: 'tests', resultado: 'tests
 let main = document.getElementById('contenido');
 let rutaAnterior = '';
 let pintada = null, completa = false;      // dirección de la pantalla que hay, y si ya ha terminado de cargar
+history.scrollRestoration = 'manual';      // por dónde se abre cada pantalla lo decide navegar(), no el navegador al ir atrás o recargar
 
 async function navegar() {
   const direccion = location.hash, [nombre, ...params] = (direccion.slice(1) || 'hoy').split('/').map(decodeURIComponent);
@@ -99,7 +100,10 @@ async function navegar() {
   // quitado y no pisa la que se ve. Para repintar la misma vale el que hay (así no salta arriba).
   const otra = direccion !== pintada;
   if (otra || !completa) { const nuevo = main.cloneNode(false); main.replaceWith(nuevo); main = nuevo; }
-  if (otra) document.getElementById('dialogo').close();      // si la anterior dejó un diálogo abierto, tampoco se queda encima
+  if (otra) {
+    document.getElementById('dialogo').close();      // si la anterior dejó un diálogo abierto, tampoco se queda encima
+    window.scrollTo(0, 0);      // toda pantalla se abre por arriba. Va antes de pintarla: la que quiera otro sitio se coloca ella después
+  }
   pintada = direccion; completa = false;
   const mio = main, tono = TONO[nombre] || seccion;
   mio.className = tono && tono !== 'hoy' ? 's-' + tono : '';
@@ -118,7 +122,7 @@ async function navegar() {
   else if (PORTADAS[seccion] && nombre !== seccion && !SIN_VOLVER.includes(nombre) && !(primero && primero.classList.contains('cabecera'))) {
     main.insertAdjacentHTML('afterbegin', `<p class="volver"><a href="#${seccion}">‹ ${PORTADAS[seccion]}</a></p>`);
   }
-  if (nombre !== rutaAnterior) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  if (nombre !== rutaAnterior) main.focus({ preventScroll: true });
   rutaAnterior = nombre;
   pieNav();
 }

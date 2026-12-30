@@ -16,10 +16,6 @@ const revisado = md => md.match(/Revisado:\s*(\d{4}-\d{2}-\d{2})/)?.[1];
 const nBloque = n => BLOQUES.find(b => b.n === n)?.nombre || '';
 const nota = it => `${it.n - it.fallos}/${it.n}`;
 
-// Entre pantallas de la misma ruta (de un bloque al siguiente) hay que volver arriba
-let ultima = '';
-const arriba = clave => { if (clave !== ultima) window.scrollTo(0, 0); ultima = clave; };
-
 // ======================= Portada =======================
 export async function portada(main) {
   const [preguntas, hechos, yo] = await Promise.all([banco(), intentos(), mio()]);
@@ -75,7 +71,6 @@ function editarExamen(e, x) {
 
 // ======================= Temario del teórico, circulación y papeles =======================
 export async function tema(main, [clave = '']) {
-  arriba(clave);
   if (!clave) return temario(main);
   const b = BLOQUES.find(x => String(x.n) === clave), pag = PAGINAS[clave];
   if (!b && !pag) { location.replace('#a2'); return; }

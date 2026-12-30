@@ -3,6 +3,16 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 20,
+   "fecha": "2026-12-30",
+   "temas": [],
+   "app": [
+    "Cada pantalla se abre por arriba. Antes, al elegir otro tema en el PC u otro día en Dieta, a veces se abría por el medio, y siempre al corregir un supuesto o una traducción. En los tests, cada pregunta empieza por su enunciado.",
+    "En el PC, la lista de temas se queda donde estaba al elegir otro.",
+    "El enlace «mira qué cambia» de un tema corregido lleva directo a su ficha."
+   ]
+  },
+  {
    "version": 19,
    "fecha": "2026-12-30",
    "temas": [],

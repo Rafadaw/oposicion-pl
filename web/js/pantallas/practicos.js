@@ -151,7 +151,7 @@ function enCurso(main, c, s, ex) {
     </section>`).join('')}
     <button class="btn principal ancho" id="fin">Terminar y corregir</button>`;
   main.querySelectorAll('[data-r]').forEach(t => t.oninput = () => { s.respuestas[t.dataset.r] = t.value; guardarEstado(s); });
-  const terminar = () => { clearInterval(reloj); s.fase = 'corregir'; s.minutos = Math.round((Date.now() - s.inicio) / 60000); guardarEstado(s); corregir(main, c, s); };
+  const terminar = () => { clearInterval(reloj); s.fase = 'corregir'; s.minutos = Math.round((Date.now() - s.inicio) / 60000); guardarEstado(s); corregir(main, c, s); window.scrollTo(0, 0); };
   main.querySelector('#fin').onclick = async () => {
     const vacios = campos.filter(f => !(s.respuestas[f.clave] || '').trim()).length;
     if (vacios && !await confirmar(`Hay ${vacios} ${vacios > 1 ? 'respuestas' : 'respuesta'} sin escribir. ¿Corregir igualmente?`, 'Corregir')) return;

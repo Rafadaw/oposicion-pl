@@ -290,7 +290,7 @@ function responder(j) {
   ex.respuestas[ex.actual] = ex.respuestas[ex.actual] === j ? null : j;
   pintarPregunta();
 }
-function ir(j) { if (j >= 0 && j < ex.preguntas.length) { ex.actual = j; pintarPregunta(); } }
+function ir(j) { if (j >= 0 && j < ex.preguntas.length) { ex.actual = j; pintarPregunta(); window.scrollTo(0, 0); } }
 
 function teclas(e) {
   if (!ex || location.hash !== '#examen' || document.getElementById('dialogo').open) return;

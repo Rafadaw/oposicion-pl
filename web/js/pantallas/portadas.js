@@ -12,6 +12,7 @@ import * as S from '../salud.js';
 import { todas as todasConv, estadoDe, proximosPlazos } from './convocatorias.js';
 import { sinVer, leyesSinRecoger } from '../novedades.js';
 import { registro, porCorregir } from '../cambios.js';
+import { resumen as resumenA2 } from '../a2.js';
 import { cabecera, pastilla, fila } from '../vista.js';
 import { esRepaso, datosTests, colaFallos } from '../analisis.js';
 import { coma } from '../graficas.js';
@@ -49,7 +50,7 @@ export const textoEstado = f => ({ good: 'Apto', warn: 'Apto justo', none: 'Sin 
 
 // ===================== Estudiar =====================
 export async function estudiar(main) {
-  const [r, t] = await Promise.all([resumenEstudio(), datosTests(), registro()]);
+  const [r, t, , a2] = await Promise.all([resumenEstudio(), datosTests(), registro(), resumenA2()]);
   const corregir = porCorregir().length, leyes = leyesSinRecoger().length;
   const cola = colaFallos(t.intentos, t.banco);
   const pct = Math.round(r.avance * 100);
@@ -80,6 +81,8 @@ export async function estudiar(main) {
       ${fila({ href: '#supuestos', i: 'documento', titulo: 'Supuesto práctico', desc: 'Casos de examen, 1 hora cada uno', s: 'estudiar' })}
       ${fila({ href: '#valenciano', i: 'idioma', titulo: 'Valenciano', desc: 'Traducción, 30 minutos', s: 'estudiar' })}
     </ul>
+    <p class="titulo-grupo">Permiso de moto</p>
+    <ul class="subs">${fila({ href: '#a2', i: 'moto', titulo: 'Carnet A2', desc: 'Teórico, circuito y circulación', dato: a2, s: 'estudiar' })}</ul>
     <p class="titulo-grupo">Herramientas</p>
     <div class="herr">
       <a href="#banco">${ico('banco')} Banco de preguntas</a>

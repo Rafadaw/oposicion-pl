@@ -1,0 +1,2290 @@
+[
+ {
+  "id": "a2-1-01",
+  "bloque": 1,
+  "enunciado": "¿Qué motocicletas autoriza a conducir el permiso A2?",
+  "opciones": [
+   "Las de hasta 25 kW y 0,3 kW/kg.",
+   "Las de hasta 35 kW y 0,2 kW/kg.",
+   "Las de hasta 500 cm³, con cualquier potencia."
+  ],
+  "correcta": 1,
+  "explicacion": "Cuentan la potencia (35 kW) y la relación potencia/peso (0,2 kW/kg). No hay límite de cilindrada.",
+  "fuente": "Reglamento General de Conductores, art. 4"
+ },
+ {
+  "id": "a2-1-02",
+  "bloque": 1,
+  "enunciado": "Una moto está limitada a 35 kW, pero la versión original tiene 80 kW. ¿Puedes llevarla con el A2?",
+  "opciones": [
+   "Sí, si hace más de un año que tienes el A2.",
+   "No, deriva de una con más del doble de su potencia.",
+   "Sí, solo cuenta la potencia con la que circula."
+  ],
+  "correcta": 1,
+  "explicacion": "El doble de 35 son 70 kW. Como la original tiene 80, no vale.",
+  "fuente": "Reglamento General de Conductores, art. 4"
+ },
+ {
+  "id": "a2-1-03",
+  "bloque": 1,
+  "enunciado": "¿Cuál es la edad mínima para obtener el permiso A2?",
+  "opciones": [
+   "18 años.",
+   "20 años.",
+   "16 años."
+  ],
+  "correcta": 0,
+  "explicacion": "A los 16 se puede obtener el A1, y a los 20, el A.",
+  "fuente": "Reglamento General de Conductores, art. 4"
+ },
+ {
+  "id": "a2-1-04",
+  "bloque": 1,
+  "enunciado": "Con un permiso B de más de tres años, ¿qué motos puedes conducir en España?",
+  "opciones": [
+   "Las que autoriza el A1.",
+   "Ninguna, solo ciclomotores.",
+   "Las que autoriza el A2."
+  ],
+  "correcta": 0,
+  "explicacion": "Hasta 125 cm³, 11 kW y 0,1 kW/kg. Solo vale dentro de España.",
+  "fuente": "Reglamento General de Conductores, art. 4"
+ },
+ {
+  "id": "a2-1-05",
+  "bloque": 1,
+  "enunciado": "¿Qué hace falta para pasar del permiso A2 al A?",
+  "opciones": [
+   "Un año con el A2 y otro examen teórico.",
+   "Dos años con el A2 y un curso de formación.",
+   "Cumplir 20 años: el cambio es automático."
+  ],
+  "correcta": 1,
+  "explicacion": "Hay que tener además 20 años. El curso dura 9 horas como mínimo.",
+  "fuente": "Reglamento General de Conductores, arts. 4 y 5, y Orden INT/210/2025"
+ },
+ {
+  "id": "a2-1-06",
+  "bloque": 1,
+  "enunciado": "¿Desde qué edad puede ir un menor de pasajero en una moto que conduce su madre?",
+  "opciones": [
+   "Desde los 12 años, sin excepción.",
+   "Desde los 5 años.",
+   "Desde los 7 años."
+  ],
+  "correcta": 2,
+  "explicacion": "La regla general son los 12. Baja a 7 si conduce el padre, la madre, el tutor o un mayor de edad autorizado por ellos, siempre con casco homologado.",
+  "fuente": "Reglamento General de Circulación, art. 12"
+ },
+ {
+  "id": "a2-1-07",
+  "bloque": 1,
+  "enunciado": "¿Cómo debe ir sentado el pasajero de una moto?",
+  "opciones": [
+   "De lado, si así va más cómodo y lleva casco.",
+   "Entre el conductor y el manillar, si es menor de 12 años.",
+   "A horcajadas, detrás y con los pies en los reposapiés."
+  ],
+  "correcta": 2,
+  "explicacion": "Va en el asiento de detrás y nunca entre el conductor y el manillar.",
+  "fuente": "Reglamento General de Circulación, art. 12"
+ },
+ {
+  "id": "a2-1-08",
+  "bloque": 1,
+  "enunciado": "El pasajero de una moto va sin casco. ¿Quién responde de la infracción?",
+  "opciones": [
+   "El pasajero, si es mayor de edad.",
+   "El conductor.",
+   "El titular de la moto, aunque no vaya en ella."
+  ],
+  "correcta": 1,
+  "explicacion": "La ley hace responsable al conductor, tanto por el casco como por la edad mínima del pasajero.",
+  "fuente": "Ley sobre Tráfico, art. 82"
+ },
+ {
+  "id": "a2-1-09",
+  "bloque": 1,
+  "enunciado": "En una moto de menos de un metro de ancho, ¿cuánto puede sobresalir la carga por detrás?",
+  "opciones": [
+   "0,25 metros.",
+   "Un metro.",
+   "0,50 metros."
+  ],
+  "correcta": 0,
+  "explicacion": "Detrás, 0,25 m. A cada lado, 0,50 m desde el eje de la moto. Delante, nada.",
+  "fuente": "Reglamento General de Circulación, art. 15"
+ },
+ {
+  "id": "a2-1-10",
+  "bloque": 1,
+  "enunciado": "¿Puede sobresalir la carga por la parte delantera de una moto de menos de un metro de ancho?",
+  "opciones": [
+   "Sí, hasta 0,50 metros.",
+   "No, en ningún caso.",
+   "Sí, hasta 0,25 metros."
+  ],
+  "correcta": 1,
+  "explicacion": "Por delante no puede sobresalir nada. Por detrás, hasta 0,25 m.",
+  "fuente": "Reglamento General de Circulación, art. 15"
+ },
+ {
+  "id": "a2-1-11",
+  "bloque": 1,
+  "enunciado": "¿Puede una moto arrastrar un remolque fuera de poblado?",
+  "opciones": [
+   "Sí, de día y si no pasa de la mitad de su masa en vacío.",
+   "No, está prohibido siempre.",
+   "Sí, a cualquier hora del día, si no pasa de 100 kg de masa."
+  ],
+  "correcta": 0,
+  "explicacion": "También hay que bajar un 10 % la velocidad y no llevar personas en el remolque.",
+  "fuente": "Reglamento General de Circulación, art. 12"
+ },
+ {
+  "id": "a2-1-12",
+  "bloque": 1,
+  "enunciado": "Una moto con remolque va por una carretera convencional con límite genérico de 90 km/h. ¿Cuál es su máxima?",
+  "opciones": [
+   "90 km/h.",
+   "70 km/h.",
+   "81 km/h."
+  ],
+  "correcta": 2,
+  "explicacion": "Con remolque, la velocidad se reduce un 10 %: 90 − 9 = 81 km/h.",
+  "fuente": "Reglamento General de Circulación, arts. 12 y 48"
+ },
+ {
+  "id": "a2-1-13",
+  "bloque": 1,
+  "enunciado": "¿Cuándo debe llevar encendida la luz de cruce una motocicleta?",
+  "opciones": [
+   "De día, solo si circula fuera de poblado.",
+   "Siempre que circule, también de día.",
+   "De noche y en los túneles."
+  ],
+  "correcta": 1,
+  "explicacion": "Las motos llevan la luz de cruce durante el día en cualquier vía. De noche, como los demás, llevan alumbrado.",
+  "fuente": "Reglamento General de Circulación, art. 104"
+ },
+ {
+  "id": "a2-1-14",
+  "bloque": 1,
+  "enunciado": "Fuera de poblado vas en moto y adelantas a un turismo. ¿Qué separación lateral mínima dejas?",
+  "opciones": [
+   "1 metro.",
+   "No hay un mínimo fijado.",
+   "1,50 metros."
+  ],
+  "correcta": 2,
+  "explicacion": "Es una regla propia de los vehículos de dos ruedas: fuera de poblado, 1,50 m con cualquier vehículo.",
+  "fuente": "Reglamento General de Circulación, art. 85"
+ },
+ {
+  "id": "a2-1-15",
+  "bloque": 1,
+  "enunciado": "¿Puedes escuchar música con auriculares mientras conduces la moto?",
+  "opciones": [
+   "Sí, si solo llevas uno puesto.",
+   "Sí, si oyes el tráfico.",
+   "No, está prohibido."
+  ],
+  "correcta": 2,
+  "explicacion": "Se prohíben los cascos de audio y los auriculares. Además, quita 3 puntos.",
+  "fuente": "Reglamento General de Circulación, art. 18, y Ley sobre Tráfico, anexo II"
+ },
+ {
+  "id": "a2-1-16",
+  "bloque": 1,
+  "enunciado": "¿Qué intercomunicador puede usar quien conduce una moto?",
+  "opciones": [
+   "Uno inalámbrico homologado o certificado, integrado en el casco.",
+   "Unos auriculares con cable, si van bien sujetos debajo del casco.",
+   "El móvil, sujeto entre el casco y la cabeza."
+  ],
+  "correcta": 0,
+  "explicacion": "Y solo para comunicarse o para la navegación, si no afecta a la seguridad.",
+  "fuente": "Reglamento General de Circulación, art. 18"
+ },
+ {
+  "id": "a2-1-17",
+  "bloque": 1,
+  "enunciado": "Hay una retención con el tráfico parado. ¿Cuándo puedes avanzar en moto por el arcén?",
+  "opciones": [
+   "Solo en los tramos habilitados y señalizados.",
+   "Solo si es una autopista.",
+   "Siempre que vayas despacio y sin adelantar."
+  ],
+  "correcta": 0,
+  "explicacion": "Tiene que haber señal vertical y marcas en el suelo que lo permitan.",
+  "fuente": "Reglamento General de Circulación, art. 36"
+ },
+ {
+  "id": "a2-1-18",
+  "bloque": 1,
+  "enunciado": "¿A qué velocidad máxima circula una moto por un tramo de arcén habilitado en una retención?",
+  "opciones": [
+   "20 km/h.",
+   "30 km/h.",
+   "45 km/h."
+  ],
+  "correcta": 1,
+  "explicacion": "A 30 km/h como máximo, de uno en uno y con mucha precaución.",
+  "fuente": "Reglamento General de Circulación, art. 36"
+ },
+ {
+  "id": "a2-1-19",
+  "bloque": 1,
+  "enunciado": "Si no hay otra señal, ¿qué límite tiene una moto en una carretera convencional?",
+  "opciones": [
+   "80 km/h.",
+   "90 km/h.",
+   "100 km/h."
+  ],
+  "correcta": 1,
+  "explicacion": "El mismo que un turismo. Solo sube a 100 si hay separación física entre los sentidos y el titular de la vía lo señaliza.",
+  "fuente": "Reglamento General de Circulación, art. 48"
+ },
+ {
+  "id": "a2-1-20",
+  "bloque": 1,
+  "enunciado": "¿Qué es el «avanza-motos»?",
+  "opciones": [
+   "Un carril para que las motos adelanten en autopista y autovía.",
+   "Un semáforo que da paso antes a las motos.",
+   "Un espacio ante un semáforo para los vehículos dibujados en él."
+  ],
+  "correcta": 2,
+  "explicacion": "Está entre dos líneas continuas separadas 4 metros. Con el semáforo en rojo, solo pueden ocuparlo los vehículos dibujados.",
+  "fuente": "Reglamento General de Circulación, anexo I"
+ },
+ {
+  "id": "a2-1-21",
+  "bloque": 1,
+  "enunciado": "¿Puedes circular en moto por la acera para llegar a donde vas a aparcar?",
+  "opciones": [
+   "Sí, si no hay peatones cerca.",
+   "Sí, a la velocidad de una persona andando.",
+   "No, está prohibido."
+  ],
+  "correcta": 2,
+  "explicacion": "Las aceras son para los peatones. Baja y empuja la moto.",
+  "fuente": "Reglamento General de Circulación, art. 152"
+ },
+ {
+  "id": "a2-1-22",
+  "bloque": 1,
+  "enunciado": "Tu moto es nueva. ¿Cuándo pasa su primera ITV?",
+  "opciones": [
+   "A los 2 años.",
+   "A los 4 años.",
+   "A los 5 años."
+  ],
+  "correcta": 1,
+  "explicacion": "Está exenta los 4 primeros años y después la pasa cada 2.",
+  "fuente": "Real Decreto 920/2017, art. 6"
+ },
+ {
+  "id": "a2-1-23",
+  "bloque": 1,
+  "enunciado": "Una moto tiene 12 años. ¿Cada cuánto pasa la ITV?",
+  "opciones": [
+   "Cada 2 años.",
+   "Cada 6 meses.",
+   "Cada año."
+  ],
+  "correcta": 0,
+  "explicacion": "En las motos es siempre cada 2 años. En los turismos pasa a ser anual a partir de los 10.",
+  "fuente": "Real Decreto 920/2017, art. 6"
+ },
+ {
+  "id": "a2-1-24",
+  "bloque": 1,
+  "enunciado": "¿Cuántas placas de matrícula lleva una motocicleta?",
+  "opciones": [
+   "Una, en la parte de atrás.",
+   "Dos, una delante y otra detrás.",
+   "Una, delante o detrás."
+  ],
+  "correcta": 0,
+  "explicacion": "Es una sola placa, en la parte posterior.",
+  "fuente": "Reglamento General de Vehículos, anexo XVIII"
+ },
+ {
+  "id": "a2-1-25",
+  "bloque": 1,
+  "enunciado": "Una moto alcanza los 160 km/h. ¿Cuántos espejos debe llevar como mínimo?",
+  "opciones": [
+   "Uno, a la izquierda.",
+   "Ninguno.",
+   "Dos, uno a cada lado."
+  ],
+  "correcta": 2,
+  "explicacion": "Si no pasa de 100 km/h basta el izquierdo. Si pasa, son obligatorios los dos.",
+  "fuente": "Reglamento General de Vehículos, anexo III"
+ },
+ {
+  "id": "a2-1-26",
+  "bloque": 1,
+  "enunciado": "¿Cuántos puntos se pierden por conducir una moto sin casco?",
+  "opciones": [
+   "3 puntos.",
+   "4 puntos.",
+   "2 puntos."
+  ],
+  "correcta": 1,
+  "explicacion": "Son 4 puntos por no usar el casco o no usarlo de forma adecuada. Los agentes pueden además inmovilizar la moto.",
+  "fuente": "Ley sobre Tráfico, arts. 104 y anexo II"
+ },
+ {
+  "id": "a2-1-27",
+  "bloque": 1,
+  "enunciado": "Llevas el móvil en la mano mientras conduces la moto. ¿Cuántos puntos pierdes?",
+  "opciones": [
+   "6 puntos.",
+   "3 puntos.",
+   "4 puntos."
+  ],
+  "correcta": 0,
+  "explicacion": "Son 6 por sujetarlo con la mano, y 3 por llevarlo metido entre el casco y la cabeza.",
+  "fuente": "Ley sobre Tráfico, anexo II"
+ },
+ {
+  "id": "a2-1-28",
+  "bloque": 1,
+  "enunciado": "Retención en una autovía con dos carriles por sentido. ¿Dónde se deja hueco a los vehículos de emergencia?",
+  "opciones": [
+   "En el centro, entre los dos carriles.",
+   "En el arcén de la derecha, junto al borde.",
+   "En el carril izquierdo."
+  ],
+  "correcta": 0,
+  "explicacion": "Con tres carriles o más, el hueco se abre entre el de la izquierda y el siguiente.",
+  "fuente": "Reglamento General de Circulación, art. 32"
+ },
+ {
+  "id": "a2-1-29",
+  "bloque": 1,
+  "enunciado": "¿Cuál de estos vehículos no puede usar un carril VAO?",
+  "opciones": [
+   "Una motocicleta.",
+   "Un ciclomotor.",
+   "Un turismo con los ocupantes exigidos."
+  ],
+  "correcta": 1,
+  "explicacion": "El carril VAO está limitado a motocicletas, turismos y vehículos mixtos adaptables.",
+  "fuente": "Reglamento General de Circulación, art. 35"
+ },
+ {
+  "id": "a2-1-30",
+  "bloque": 1,
+  "enunciado": "¿Qué tasa máxima de alcohol en aire tienen los conductores noveles, con menos de dos años de permiso?",
+  "opciones": [
+   "0,25 mg/l.",
+   "0,30 mg/l.",
+   "0,15 mg/l."
+  ],
+  "correcta": 2,
+  "explicacion": "La general es de 0,25 mg/l. La de noveles y profesionales, 0,15 mg/l.",
+  "fuente": "Reglamento General de Circulación, art. 20"
+ },
+ {
+  "id": "a2-1-31",
+  "bloque": 1,
+  "enunciado": "¿Debe llevar una moto el chaleco reflectante?",
+  "opciones": [
+   "No, solo turismos, camiones y autobuses.",
+   "Solo si circula de noche.",
+   "Sí, desde el 1 de octubre de 2026."
+  ],
+  "correcta": 2,
+  "explicacion": "Forma parte de la dotación obligatoria de las motocicletas desde esa fecha.",
+  "fuente": "Reglamento General de Vehículos, anexo XII"
+ },
+ {
+  "id": "a2-1-32",
+  "bloque": 1,
+  "enunciado": "¿Está obligada una motocicleta a llevar la baliza V-16?",
+  "opciones": [
+   "No, a la moto se le exige el chaleco.",
+   "Sí, como todos los vehículos.",
+   "Sí, si pasa de 125 cm³."
+  ],
+  "correcta": 0,
+  "explicacion": "La lista de vehículos que deben llevarla no incluye las motos. Aun así, conviene tenerla.",
+  "fuente": "Reglamento General de Vehículos, anexo XII"
+ },
+ {
+  "id": "a2-1-33",
+  "bloque": 1,
+  "enunciado": "En ciudad vas en moto detrás de un ciclista, por su mismo carril. ¿Qué distancia mínima dejas?",
+  "opciones": [
+   "1,5 metros.",
+   "5 metros.",
+   "3 metros."
+  ],
+  "correcta": 1,
+  "explicacion": "Es una norma de las vías urbanas, en vigor desde el 1 de octubre de 2026.",
+  "fuente": "Reglamento General de Circulación, art. 153"
+ },
+ {
+  "id": "a2-1-34",
+  "bloque": 1,
+  "enunciado": "Carretera limitada a 90 km/h. Vas a adelantar a un ciclista. ¿A qué velocidad como máximo?",
+  "opciones": [
+   "70 km/h.",
+   "80 km/h.",
+   "90 km/h."
+  ],
+  "correcta": 0,
+  "explicacion": "Fuera de poblado hay que ir al menos 20 km/h por debajo del límite, antes y durante el adelantamiento.",
+  "fuente": "Reglamento General de Circulación, art. 85"
+ },
+ {
+  "id": "a2-1-35",
+  "bloque": 1,
+  "enunciado": "En una carretera nocturna sin iluminar te cruzas con un coche. ¿Qué haces con la luz larga?",
+  "opciones": [
+   "La mantengo, si él también la lleva puesta.",
+   "La apago y dejo solo la de posición.",
+   "La cambio por la de cruce hasta rebasarlo."
+  ],
+  "correcta": 2,
+  "explicacion": "Hay que quitarla en cuanto pueda deslumbrar, aunque el otro no lo haga.",
+  "fuente": "Reglamento General de Circulación, art. 102"
+ },
+ {
+  "id": "a2-2-01",
+  "bloque": 2,
+  "enunciado": "¿Quién debe llevar casco en una motocicleta y dónde?",
+  "opciones": [
+   "Solo el conductor, en todas las vías.",
+   "Conductor y pasajero, en todas las vías.",
+   "Conductor y pasajero, solo fuera de poblado."
+  ],
+  "correcta": 1,
+  "explicacion": "Tiene que ser un casco homologado y debe ir abrochado.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-02",
+  "bloque": 2,
+  "enunciado": "¿Dónde son obligatorios los guantes de protección en moto?",
+  "opciones": [
+   "En todas las vías.",
+   "En las vías interurbanas.",
+   "En ninguna, solo se aconsejan."
+  ],
+  "correcta": 1,
+  "explicacion": "Es obligatorio desde el 1 de octubre de 2026, para el conductor y el pasajero.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-03",
+  "bloque": 2,
+  "enunciado": "¿Qué calzado exige la norma para ir en moto?",
+  "opciones": [
+   "Cualquiera con suela de goma.",
+   "Botas homologadas hasta la rodilla.",
+   "Cerrado y que cubra todo el pie."
+  ],
+  "correcta": 2,
+  "explicacion": "Lo aconsejable es una bota de moto, pero la norma pide calzado cerrado que cubra todo el pie.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-04",
+  "bloque": 2,
+  "enunciado": "¿En qué vías es obligatorio llevar calzado cerrado en la moto?",
+  "opciones": [
+   "Solo en autopista y autovía.",
+   "En todas.",
+   "Solo en las interurbanas."
+  ],
+  "correcta": 1,
+  "explicacion": "Los guantes son obligatorios en interurbanas. El casco y el calzado cerrado, en todas las vías.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-05",
+  "bloque": 2,
+  "enunciado": "¿Qué tipo de casco protege más?",
+  "opciones": [
+   "El modular con la parte de abajo levantada.",
+   "El integral.",
+   "El abierto o jet."
+  ],
+  "correcta": 1,
+  "explicacion": "El integral cubre también la cara y la mandíbula. El modular hay que llevarlo cerrado.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-06",
+  "bloque": 2,
+  "enunciado": "Tu casco ha recibido un golpe fuerte, pero por fuera no se nota. ¿Qué haces?",
+  "opciones": [
+   "Lo sigo usando hasta que se agriete.",
+   "Lo dejo para la ciudad.",
+   "Lo cambio por otro."
+  ],
+  "correcta": 2,
+  "explicacion": "El material interior que absorbe el golpe se deforma y ya no protege igual, aunque no se vea.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-07",
+  "bloque": 2,
+  "enunciado": "¿Cómo debe quedar un casco de tu talla?",
+  "opciones": [
+   "Muy apretado, hasta que duela un poco.",
+   "Ajustado, sin moverse al girar la cabeza.",
+   "Algo suelto, para que entre aire."
+  ],
+  "correcta": 1,
+  "explicacion": "Si se mueve, puede salirse en una caída. Si duele, no es tu talla.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-08",
+  "bloque": 2,
+  "enunciado": "Llevas el casco puesto, pero sin abrochar. ¿Cumples la norma?",
+  "opciones": [
+   "Sí, si vas por ciudad.",
+   "Sí, si es integral.",
+   "No, debe ir abrochado."
+  ],
+  "correcta": 2,
+  "explicacion": "La norma exige el casco «adecuadamente abrochado». Suelto, se sale en el primer golpe.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-09",
+  "bloque": 2,
+  "enunciado": "¿Con qué se limpia un casco por fuera?",
+  "opciones": [
+   "Con disolvente o acetona.",
+   "Con agua y jabón neutro.",
+   "Con un poco de gasolina."
+  ],
+  "correcta": 1,
+  "explicacion": "Los disolventes y la gasolina dañan el material del casco.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-10",
+  "bloque": 2,
+  "enunciado": "El casco y la ropa de protección son elementos de seguridad…",
+  "opciones": [
+   "pasiva, porque reducen las lesiones.",
+   "activa, porque mejoran el agarre.",
+   "activa, porque evitan la caída."
+  ],
+  "correcta": 0,
+  "explicacion": "La seguridad pasiva actúa cuando el accidente ya se ha producido.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-11",
+  "bloque": 2,
+  "enunciado": "¿Por qué la ropa de moto debe quedar ajustada?",
+  "opciones": [
+   "Porque la norma fija una talla máxima.",
+   "Porque así pesa menos.",
+   "Porque si ondea cansa y desestabiliza."
+  ],
+  "correcta": 2,
+  "explicacion": "El aire que mueve la ropa cansa y puede afectar a la estabilidad, sobre todo a alta velocidad.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-12",
+  "bloque": 2,
+  "enunciado": "En verano, por ciudad, ¿conviene llevar guantes?",
+  "opciones": [
+   "Sí, aunque en ciudad no sean obligatorios.",
+   "No, porque el calor quita sensibilidad.",
+   "No, solo sirven para el frío."
+  ],
+  "correcta": 0,
+  "explicacion": "En una caída, lo primero que se apoya son las manos, haga frío o calor.",
+  "fuente": "Temario del A2, bloque 2 y Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-13",
+  "bloque": 2,
+  "enunciado": "Para que te vean de noche, ¿qué material es mejor?",
+  "opciones": [
+   "El reflectante.",
+   "El de color blanco mate.",
+   "El fluorescente."
+  ],
+  "correcta": 0,
+  "explicacion": "El fluorescente destaca de día. De noche funciona el reflectante, porque devuelve la luz de los faros.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-14",
+  "bloque": 2,
+  "enunciado": "Va a llover. ¿Dónde te pones el traje de agua?",
+  "opciones": [
+   "Debajo de la chaqueta de moto.",
+   "En lugar de la ropa de protección.",
+   "Encima de la ropa de protección."
+  ],
+  "correcta": 2,
+  "explicacion": "El traje de agua no protege en una caída: solo evita que te mojes.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-15",
+  "bloque": 2,
+  "enunciado": "¿Para qué sirve el tacón de la bota de moto?",
+  "opciones": [
+   "Para que el pie no resbale del reposapiés.",
+   "Para frenar apoyando el pie.",
+   "Para cambiar de marcha sin el embrague."
+  ],
+  "correcta": 0,
+  "explicacion": "Fija el pie al reposapiés. La bota además protege el tobillo.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-16",
+  "bloque": 2,
+  "enunciado": "Bajas de la moto en el arcén de una carretera. ¿Qué debes llevar puesto?",
+  "opciones": [
+   "Nada especial, si es de día.",
+   "Los guantes y el casco.",
+   "El chaleco reflectante."
+  ],
+  "correcta": 2,
+  "explicacion": "El conductor se lo pone cuando sale del vehículo y ocupa la calzada o el arcén de una vía interurbana.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-17",
+  "bloque": 2,
+  "enunciado": "Un cuatriciclo tiene estructura de autoprotección y cinturones, y consta en su tarjeta ITV. ¿Qué debes usar?",
+  "opciones": [
+   "El cinturón, y no hace falta casco.",
+   "El casco y el cinturón.",
+   "El casco, y no hace falta cinturón."
+  ],
+  "correcta": 0,
+  "explicacion": "En ese caso quedan exentos de casco, guantes y calzado cerrado, pero el cinturón es obligatorio.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-2-18",
+  "bloque": 2,
+  "enunciado": "¿Qué hace un chaleco con airbag de motorista?",
+  "opciones": [
+   "Se infla al salir despedido y protege el tronco.",
+   "Sustituye al casco cuando vas por ciudad.",
+   "Se infla en cada frenada fuerte para sujetarte."
+  ],
+  "correcta": 0,
+  "explicacion": "Protege tórax, espalda y cuello. No es obligatorio para circular.",
+  "fuente": "Temario del A2, bloque 2"
+ },
+ {
+  "id": "a2-2-19",
+  "bloque": 2,
+  "enunciado": "¿Qué protecciones debe tener la chaqueta para los exámenes prácticos del A2?",
+  "opciones": [
+   "Ninguna, si es de cuero.",
+   "Espalda, hombros y codos.",
+   "Solo los codos."
+  ],
+  "correcta": 1,
+  "explicacion": "También piden casco, guantes, pantalón con protección de rodillas y botas que cubran el tobillo.",
+  "fuente": "Reglamento General de Conductores, anexo VI"
+ },
+ {
+  "id": "a2-2-20",
+  "bloque": 2,
+  "enunciado": "Trabajas de repartidor en moto. ¿Cuándo llevas el chaleco reflectante?",
+  "opciones": [
+   "Siempre que circulo trabajando.",
+   "Solo de noche.",
+   "Solo si bajo de la moto en el arcén."
+  ],
+  "correcta": 0,
+  "explicacion": "Quienes trabajan circulando en moto deben llevarlo puesto en todo tipo de vías.",
+  "fuente": "Reglamento General de Circulación, art. 118"
+ },
+ {
+  "id": "a2-3-01",
+  "bloque": 3,
+  "enunciado": "¿Por qué cuesta más ver una moto que un coche?",
+  "opciones": [
+   "Porque lleva la luz apagada de día.",
+   "Porque circula por el arcén.",
+   "Porque su silueta es más estrecha."
+  ],
+  "correcta": 2,
+  "explicacion": "De frente ocupa poco y se confunde con el fondo.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-02",
+  "bloque": 3,
+  "enunciado": "Un conductor ve venir una moto de frente. ¿Qué error suele cometer?",
+  "opciones": [
+   "Creer que va a parar.",
+   "Creer que está más lejos de lo que está.",
+   "Creer que está más cerca de lo que está."
+  ],
+  "correcta": 1,
+  "explicacion": "Los objetos pequeños parecen más lejanos y más lentos. Por eso muchos giran delante de una moto.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-03",
+  "bloque": 3,
+  "enunciado": "¿Para qué sirve, sobre todo, llevar la luz de cruce de día?",
+  "opciones": [
+   "Para ver mejor el asfalto.",
+   "Para que los demás te vean.",
+   "Para que cargue la batería."
+  ],
+  "correcta": 1,
+  "explicacion": "De día no ilumina la calzada, pero te hace visible.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-04",
+  "bloque": 3,
+  "enunciado": "¿Conviene llevar la luz larga de día para que te vean mejor?",
+  "opciones": [
+   "No, deslumbra y engaña sobre la distancia.",
+   "Sí, sobre todo en ciudad y con mucho sol.",
+   "Sí, si circulas por debajo de 40 km/h."
+  ],
+  "correcta": 0,
+  "explicacion": "Se usa la de cruce. La larga molesta y hace más difícil calcular a qué distancia vienes.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-05",
+  "bloque": 3,
+  "enunciado": "Tu espejo es convexo. ¿Cómo ves los vehículos de detrás?",
+  "opciones": [
+   "Más lejos de lo que están.",
+   "Más cerca de lo que están.",
+   "A la distancia real."
+  ],
+  "correcta": 0,
+  "explicacion": "El espejo convexo da más campo de visión, pero todo parece más pequeño y más lejano.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-06",
+  "bloque": 3,
+  "enunciado": "Vas a cambiar de carril. ¿Qué haces antes?",
+  "opciones": [
+   "Miro solo el espejo de ese lado y paso.",
+   "Aviso con el intermitente y paso a la vez.",
+   "Miro el espejo, giro la cabeza y aviso."
+  ],
+  "correcta": 2,
+  "explicacion": "El espejo no cubre el ángulo muerto: hay que girar un poco la cabeza.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-07",
+  "bloque": 3,
+  "enunciado": "Vas junto a un camión y no ves al conductor en su espejo. ¿Qué significa?",
+  "opciones": [
+   "Que seguramente él tampoco me ve.",
+   "Que lleva mal puesto el espejo.",
+   "Que me ha cedido el paso."
+  ],
+  "correcta": 0,
+  "explicacion": "Es la regla práctica para saber si estás en su ángulo muerto. Sal de ahí.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-08",
+  "bloque": 3,
+  "enunciado": "¿Dónde es más peligroso situarse respecto a un turismo?",
+  "opciones": [
+   "A su lado y un poco por detrás.",
+   "Delante, a su misma velocidad.",
+   "Detrás, a más de dos segundos."
+  ],
+  "correcta": 0,
+  "explicacion": "Ahí está su ángulo muerto: puede cambiar de carril sin verte.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-09",
+  "bloque": 3,
+  "enunciado": "¿Por qué zona del carril debe ir una moto normalmente?",
+  "opciones": [
+   "Pegada a la línea central, para ver más lejos.",
+   "Pegada al arcén, para dejar sitio a los coches.",
+   "Por el medio del carril, con margen a los lados."
+  ],
+  "correcta": 2,
+  "explicacion": "Pegada al borde te adelantan sin espacio. Pegada a la línea central te acercas a los que vienen de frente.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-10",
+  "bloque": 3,
+  "enunciado": "Un coche de frente espera para girar a su izquierda. Tienes prioridad. ¿Qué haces?",
+  "opciones": [
+   "Acelero para pasar antes que él.",
+   "Reduzco y me preparo para frenar.",
+   "Sigo igual, porque la prioridad es mía."
+  ],
+  "correcta": 1,
+  "explicacion": "Es el accidente típico: el conductor no ve la moto o calcula mal su velocidad.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-11",
+  "bloque": 3,
+  "enunciado": "¿En qué te fijas para saber si un coche parado va a salir?",
+  "opciones": [
+   "En su matrícula.",
+   "En sus ruedas delanteras.",
+   "En su luz de posición."
+  ],
+  "correcta": 1,
+  "explicacion": "Las ruedas giran o avanzan antes de que se note en la carrocería.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-12",
+  "bloque": 3,
+  "enunciado": "Reduces la velocidad solo con el motor, soltando gas. ¿Se enciende la luz de freno en una moto convencional?",
+  "opciones": [
+   "No, por eso conviene tocar el freno.",
+   "Sí, si además reduces una marcha.",
+   "Sí, siempre que baja la velocidad."
+  ],
+  "correcta": 0,
+  "explicacion": "La luz se enciende al accionar el freno delantero o el trasero. Un toque avisa al de detrás.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-13",
+  "bloque": 3,
+  "enunciado": "Acabas de girar con la moto. ¿Qué compruebas?",
+  "opciones": [
+   "Que la luz larga está encendida.",
+   "Que el intermitente está apagado.",
+   "Que la moto sigue en primera."
+  ],
+  "correcta": 1,
+  "explicacion": "En muchas motos no se quita solo y anuncias un giro que no vas a hacer.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-14",
+  "bloque": 3,
+  "enunciado": "Circulas junto a una fila de coches aparcados. ¿Qué haces?",
+  "opciones": [
+   "Acelero para pasar cuanto antes.",
+   "Me pego a ellos para dejar libre el carril.",
+   "Dejo espacio por si se abre una puerta."
+  ],
+  "correcta": 2,
+  "explicacion": "También puede salir un peatón o un coche que se incorpora.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-15",
+  "bloque": 3,
+  "enunciado": "¿Es recomendable avanzar en zigzag entre los coches en un atasco?",
+  "opciones": [
+   "Sí, para que no se caliente el motor.",
+   "No, nadie espera una moto ahí.",
+   "Sí, si no pasas de 50 km/h."
+  ],
+  "correcta": 1,
+  "explicacion": "Se abren puertas y se cambia de carril sin mirar.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-16",
+  "bloque": 3,
+  "enunciado": "El sol está bajo y lo llevas a la espalda. ¿Qué riesgo tienes?",
+  "opciones": [
+   "Que me deslumbre a mí al mirar al frente.",
+   "Ninguno: me ven mejor.",
+   "Que no me vean los que vienen de frente."
+  ],
+  "correcta": 2,
+  "explicacion": "El sol deslumbra a quienes te tienen enfrente. Trátalo como si fueras invisible.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-17",
+  "bloque": 3,
+  "enunciado": "Un vehículo de frente te deslumbra. ¿Qué haces?",
+  "opciones": [
+   "Pongo la luz larga para avisarle.",
+   "Acelero para salir antes.",
+   "Reduzco, y si hace falta me paro."
+  ],
+  "correcta": 2,
+  "explicacion": "La norma obliga a reducir lo necesario, incluso hasta detenerse.",
+  "fuente": "Reglamento General de Circulación, art. 102"
+ },
+ {
+  "id": "a2-3-18",
+  "bloque": 3,
+  "enunciado": "Para que te vean de día, ¿qué ropa ayuda más?",
+  "opciones": [
+   "Colores oscuros con reflectantes.",
+   "Colores claros o fluorescentes.",
+   "Cuero negro brillante."
+  ],
+  "correcta": 1,
+  "explicacion": "De día destaca el color claro o fluorescente. El reflectante solo funciona cuando lo iluminan.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-3-19",
+  "bloque": 3,
+  "enunciado": "¿Cuándo puedes usar el claxon en ciudad?",
+  "opciones": [
+   "Para evitar un posible accidente.",
+   "Para que arranque el de delante.",
+   "Para saludar a un conocido."
+  ],
+  "correcta": 0,
+  "explicacion": "Está prohibido usarlo sin motivo o de forma exagerada.",
+  "fuente": "Reglamento General de Circulación, art. 110"
+ },
+ {
+  "id": "a2-3-20",
+  "bloque": 3,
+  "enunciado": "¿Qué freno enciende la luz de freno de la moto?",
+  "opciones": [
+   "Cualquiera de los dos.",
+   "Solo el trasero.",
+   "Solo el delantero."
+  ],
+  "correcta": 0,
+  "explicacion": "Compruébalo antes de salir: primero con la maneta y después con el pedal.",
+  "fuente": "Temario del A2, bloque 3"
+ },
+ {
+  "id": "a2-4-01",
+  "bloque": 4,
+  "enunciado": "¿Cómo se cruzan los raíles de un tranvía en moto?",
+  "opciones": [
+   "Lo más perpendicular posible y sin frenar.",
+   "En paralelo, con la rueda dentro de la ranura.",
+   "Inclinando la moto y frenando."
+  ],
+  "correcta": 0,
+  "explicacion": "Los raíles resbalan y la rueda puede encajarse en la ranura si los cruzas en diagonal.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-02",
+  "bloque": 4,
+  "enunciado": "Las líneas y flechas pintadas en el suelo, cuando llueve…",
+  "opciones": [
+   "agarran más que el asfalto.",
+   "agarran igual que el asfalto.",
+   "resbalan más que el asfalto."
+  ],
+  "correcta": 2,
+  "explicacion": "No frenes, aceleres ni te inclines encima.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-03",
+  "bloque": 4,
+  "enunciado": "Empieza a llover. ¿Cuándo resbala más la calzada?",
+  "opciones": [
+   "Cuando ya ha dejado de llover.",
+   "En los primeros minutos.",
+   "Después de varias horas de lluvia."
+  ],
+  "correcta": 1,
+  "explicacion": "El agua se mezcla con el polvo, la grasa y el gasóleo, y forma una película.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-04",
+  "bloque": 4,
+  "enunciado": "Con la calzada mojada, la distancia de frenado…",
+  "opciones": [
+   "puede llegar a ser el doble.",
+   "es menor, porque se enfrían los frenos.",
+   "es la misma si tienes ABS."
+  ],
+  "correcta": 0,
+  "explicacion": "Aumenta la separación con el de delante y hazlo todo con más suavidad.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-05",
+  "bloque": 4,
+  "enunciado": "Con hielo, la distancia de frenado puede multiplicarse…",
+  "opciones": [
+   "hasta por 10.",
+   "hasta por 3.",
+   "hasta por 2."
+  ],
+  "correcta": 0,
+  "explicacion": "Si hay riesgo de hielo, lo mejor es no coger la moto.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-06",
+  "bloque": 4,
+  "enunciado": "Notas que la moto flota sobre un charco (aquaplaning). ¿Qué haces?",
+  "opciones": [
+   "Muevo el manillar de lado a lado.",
+   "Freno a fondo con los dos frenos a la vez.",
+   "Sujeto el manillar y suelto gas poco a poco."
+  ],
+  "correcta": 2,
+  "explicacion": "Sin contacto con el suelo, frenar o girar no sirve y te tira cuando el neumático vuelve a agarrar.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-07",
+  "bloque": 4,
+  "enunciado": "¿Qué favorece más el aquaplaning?",
+  "opciones": [
+   "Ir rápido con neumáticos gastados.",
+   "Llevar pasajero a poca velocidad.",
+   "Ir despacio con neumáticos nuevos."
+  ],
+  "correcta": 0,
+  "explicacion": "También lo favorece la presión baja. El dibujo sirve para expulsar el agua.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-08",
+  "bloque": 4,
+  "enunciado": "Hay gravilla a la entrada de una curva. ¿Qué haces?",
+  "opciones": [
+   "Me inclino más para pasar pronto.",
+   "Freno con el delantero al pisarla.",
+   "Reduzco antes y no freno encima."
+  ],
+  "correcta": 2,
+  "explicacion": "La gravilla rueda bajo el neumático. Hay que llegar despacio y pasar con suavidad.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-09",
+  "bloque": 4,
+  "enunciado": "¿Dónde es más fácil encontrar gasóleo en el suelo?",
+  "opciones": [
+   "En glorietas y cerca de gasolineras.",
+   "En las rectas largas de autopista.",
+   "En las calles peatonales."
+  ],
+  "correcta": 0,
+  "explicacion": "Los depósitos muy llenos derraman al girar. Busca manchas brillantes o el olor.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-10",
+  "bloque": 4,
+  "enunciado": "Sopla viento fuerte de lado. ¿Qué haces?",
+  "opciones": [
+   "Suelto un poco el manillar y acelero.",
+   "Sujeto firme el manillar y reduzco.",
+   "Me pego al vehículo de delante."
+  ],
+  "correcta": 1,
+  "explicacion": "El viento lateral te saca de la trayectoria, más si llevas pasajero, baúl o carenado.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-11",
+  "bloque": 4,
+  "enunciado": "¿Dónde es más probable un golpe de viento repentino?",
+  "opciones": [
+   "Al salir de un túnel.",
+   "En la mitad de un túnel largo.",
+   "Al parar en un semáforo."
+  ],
+  "correcta": 0,
+  "explicacion": "También en los puentes y al terminar de adelantar a un camión.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-12",
+  "bloque": 4,
+  "enunciado": "¿Qué te dice una manga de viento junto a la carretera?",
+  "opciones": [
+   "Que empieza una zona de obras en la calzada.",
+   "De dónde sopla el viento y con qué fuerza.",
+   "La temperatura del asfalto."
+  ],
+  "correcta": 1,
+  "explicacion": "Cuanto más horizontal está, más fuerte sopla.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-13",
+  "bloque": 4,
+  "enunciado": "No puedes esquivar un bache. ¿Cómo lo pasas?",
+  "opciones": [
+   "Freno fuerte justo cuando lo voy a pisar.",
+   "Freno antes y suelto el freno al pasar.",
+   "Giro el manillar al llegar."
+  ],
+  "correcta": 1,
+  "explicacion": "Con el freno apretado la suspensión va hundida y el golpe es mayor.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-14",
+  "bloque": 4,
+  "enunciado": "Las tapas de alcantarilla mojadas…",
+  "opciones": [
+   "solo afectan a los coches.",
+   "agarran más que el asfalto, por el relieve.",
+   "resbalan: las evito o las paso en recto."
+  ],
+  "correcta": 2,
+  "explicacion": "El metal mojado ofrece muy poca adherencia.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-15",
+  "bloque": 4,
+  "enunciado": "En una curva hay marcas de guiado para motoristas. ¿Qué indican?",
+  "opciones": [
+   "La trazada más rápida para salir de ella.",
+   "Un carril reservado para motos.",
+   "La zona del carril que conviene evitar."
+  ],
+  "correcta": 2,
+  "explicacion": "También avisan de que es una curva de especial riesgo.",
+  "fuente": "Reglamento General de Circulación, anexo I (marca M-8.4)"
+ },
+ {
+  "id": "a2-4-16",
+  "bloque": 4,
+  "enunciado": "¿Para qué sirven los sistemas de protección para motoristas de las barreras?",
+  "opciones": [
+   "Para que se vean mejor de noche.",
+   "Para reducir las lesiones si caes contra ellas.",
+   "Para avisar con un ruido si te sales del carril."
+  ],
+  "correcta": 1,
+  "explicacion": "Son barreras diseñadas para proteger a los vehículos de dos ruedas.",
+  "fuente": "Reglamento General de Circulación, anexo I"
+ },
+ {
+  "id": "a2-4-17",
+  "bloque": 4,
+  "enunciado": "Entras en un banco de niebla. ¿Qué haces?",
+  "opciones": [
+   "Me pego a las luces del de delante.",
+   "Reduzco para poder parar en lo que veo.",
+   "Dejo solo la luz de posición."
+  ],
+  "correcta": 1,
+  "explicacion": "Usa la luz de cruce o la antiniebla y aumenta la separación.",
+  "fuente": "Reglamento General de Circulación, arts. 45 y 106"
+ },
+ {
+  "id": "a2-4-18",
+  "bloque": 4,
+  "enunciado": "¿Cuándo se enciende la luz antiniebla trasera?",
+  "opciones": [
+   "Con niebla espesa o lluvia muy intensa.",
+   "Siempre que llueva, aunque sea poco.",
+   "De noche, en autopistas sin iluminar."
+  ],
+  "correcta": 0,
+  "explicacion": "También con fuerte nevada o nubes densas de polvo o humo. En otros casos deslumbra.",
+  "fuente": "Reglamento General de Circulación, art. 106"
+ },
+ {
+  "id": "a2-4-19",
+  "bloque": 4,
+  "enunciado": "Has cruzado un charco y los frenos están mojados. ¿Cómo los secas?",
+  "opciones": [
+   "Con una frenada a fondo.",
+   "Con toques suaves de freno, en recta.",
+   "Subiendo de marcha y acelerando fuerte."
+  ],
+  "correcta": 1,
+  "explicacion": "El roce los calienta y evapora el agua. Hazlo donde no molestes a nadie.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-20",
+  "bloque": 4,
+  "enunciado": "En invierno, ¿por qué vigilas las zonas de sombra?",
+  "opciones": [
+   "Porque ahí duran más el hielo y la humedad.",
+   "Porque el motor pierde fuerza con el frío.",
+   "Porque el casco se empaña."
+  ],
+  "correcta": 0,
+  "explicacion": "Lo mismo pasa en puentes y junto a los ríos.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-4-21",
+  "bloque": 4,
+  "enunciado": "Unos conos delimitan una zona de la calzada. ¿Puedes pasar entre dos de ellos con la moto?",
+  "opciones": [
+   "Sí, si cabes sin tocarlos.",
+   "Sí, si vas a menos de 30 km/h y sin tocarlos.",
+   "No, prohíben cruzar la línea que los une."
+  ],
+  "correcta": 2,
+  "explicacion": "Los conos prohíben el paso a través de la línea, real o imaginaria, que los une.",
+  "fuente": "Reglamento General de Circulación, anexo I"
+ },
+ {
+  "id": "a2-4-22",
+  "bloque": 4,
+  "enunciado": "¿Qué pasa con la adherencia del neumático si frenas e inclinas a la vez?",
+  "opciones": [
+   "Aumenta, porque al frenar la moto pesa el doble.",
+   "Nada: frenar e inclinarse no tienen relación.",
+   "Se reparte: si freno, me queda menos para inclinarme."
+  ],
+  "correcta": 2,
+  "explicacion": "El agarre es limitado. Por eso se frena antes de la curva y con la moto recta.",
+  "fuente": "Temario del A2, bloque 4"
+ },
+ {
+  "id": "a2-5-01",
+  "bloque": 5,
+  "enunciado": "¿Cuándo se mide la presión de los neumáticos?",
+  "opciones": [
+   "En frío.",
+   "En caliente, después de rodar.",
+   "Con la moto cargada y en marcha."
+  ],
+  "correcta": 0,
+  "explicacion": "Al rodar se calientan y la presión sube. No los desinfles en caliente.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-02",
+  "bloque": 5,
+  "enunciado": "¿Qué presión deben llevar los neumáticos de la moto?",
+  "opciones": [
+   "La misma en las dos ruedas.",
+   "La máxima que admitan.",
+   "La que indica el fabricante."
+  ],
+  "correcta": 2,
+  "explicacion": "Está en el manual o en una etiqueta de la moto. Con pasajero o carga puede ser otra.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-03",
+  "bloque": 5,
+  "enunciado": "Un neumático con poca presión se desgasta más…",
+  "opciones": [
+   "por el centro.",
+   "igual en toda la banda.",
+   "por los lados."
+  ],
+  "correcta": 2,
+  "explicacion": "Con poca presión apoya más por los hombros. Con demasiada, por el centro.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-04",
+  "bloque": 5,
+  "enunciado": "Acabas de montar neumáticos nuevos. ¿Cómo conduces al principio?",
+  "opciones": [
+   "Con suavidad y sin inclinar mucho.",
+   "Como siempre: agarran más.",
+   "Con menos presión de la indicada."
+  ],
+  "correcta": 0,
+  "explicacion": "Necesitan unos kilómetros de rodaje para tener todo su agarre.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-05",
+  "bloque": 5,
+  "enunciado": "Un neumático tiene un bulto en un lado. ¿Puedes usarlo?",
+  "opciones": [
+   "No, hay que cambiarlo.",
+   "Sí, si aún tiene dibujo.",
+   "Sí, bajándole la presión."
+  ],
+  "correcta": 0,
+  "explicacion": "No pueden tener ampollas, deformaciones ni roturas que dejen ver los hilos.",
+  "fuente": "Reglamento General de Vehículos, anexo VII"
+ },
+ {
+  "id": "a2-5-06",
+  "bloque": 5,
+  "enunciado": "En una moto con cambio manual, ¿qué acciona la maneta derecha?",
+  "opciones": [
+   "El embrague.",
+   "El freno delantero.",
+   "El freno trasero."
+  ],
+  "correcta": 1,
+  "explicacion": "El trasero va en el pedal derecho y el embrague en la maneta izquierda.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-07",
+  "bloque": 5,
+  "enunciado": "En una moto con cambio manual, ¿qué acciona la maneta izquierda?",
+  "opciones": [
+   "El freno trasero.",
+   "El cambio de marchas.",
+   "El embrague."
+  ],
+  "correcta": 2,
+  "explicacion": "El cambio va en la palanca del pie izquierdo.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-08",
+  "bloque": 5,
+  "enunciado": "¿Dónde está el punto muerto en la mayoría de las motos?",
+  "opciones": [
+   "Por encima de la última.",
+   "Por debajo de la primera.",
+   "Entre la primera y la segunda."
+  ],
+  "correcta": 2,
+  "explicacion": "Una luz verde en el cuadro indica que está metido.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-09",
+  "bloque": 5,
+  "enunciado": "¿Qué hace el ABS?",
+  "opciones": [
+   "Evita que la rueda patine al acelerar.",
+   "Evita que se bloqueen las ruedas al frenar.",
+   "Reparte la frenada entre las dos ruedas."
+  ],
+  "correcta": 1,
+  "explicacion": "Repartir la frenada es cosa de la frenada combinada, y evitar que patine, del control de tracción.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-10",
+  "bloque": 5,
+  "enunciado": "¿Qué hace la frenada combinada (CBS)?",
+  "opciones": [
+   "Reparte la frenada entre las dos ruedas.",
+   "Evita que las ruedas se bloqueen al frenar.",
+   "Frena sola ante un obstáculo."
+  ],
+  "correcta": 0,
+  "explicacion": "Con un solo mando frenan las dos. No es lo mismo que el ABS.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-11",
+  "bloque": 5,
+  "enunciado": "¿Qué hace el control de tracción?",
+  "opciones": [
+   "Mantiene fija la velocidad.",
+   "Evita que la rueda trasera patine al acelerar.",
+   "Evita que se bloquee la delantera al frenar."
+  ],
+  "correcta": 1,
+  "explicacion": "Ayuda sobre todo al acelerar en mojado o a la salida de las curvas.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-12",
+  "bloque": 5,
+  "enunciado": "Frenas a fondo y notas que la maneta vibra por el ABS. ¿Qué haces?",
+  "opciones": [
+   "Suelto y vuelvo a apretar.",
+   "Sigo apretando.",
+   "Suelto y uso solo el trasero."
+  ],
+  "correcta": 1,
+  "explicacion": "Las pulsaciones indican que está trabajando. Si sueltas, alargas la frenada.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-13",
+  "bloque": 5,
+  "enunciado": "¿Qué puede pasar si la cadena va demasiado floja?",
+  "opciones": [
+   "Que el motor se caliente demasiado.",
+   "Que la rueda pierda aire.",
+   "Que se salga y bloquee la rueda."
+  ],
+  "correcta": 2,
+  "explicacion": "También da tirones. Demasiado tensa estropea piñones y rodamientos.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-14",
+  "bloque": 5,
+  "enunciado": "¿Cómo se comprueba la holgura de la cadena?",
+  "opciones": [
+   "Con el motor en marcha, en primera.",
+   "Con el pie, circulando despacio.",
+   "Con el motor parado y en varios puntos."
+  ],
+  "correcta": 2,
+  "explicacion": "Nunca se tocan la cadena ni los piñones con el motor en marcha.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-15",
+  "bloque": 5,
+  "enunciado": "¿Cuándo hay que engrasar la cadena más a menudo?",
+  "opciones": [
+   "Si la moto está parada.",
+   "Si circulas con lluvia.",
+   "Si circulas por autopista."
+  ],
+  "correcta": 1,
+  "explicacion": "El agua se lleva la grasa. No manches el neumático ni el freno.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-16",
+  "bloque": 5,
+  "enunciado": "¿Cómo se comprueba el nivel de aceite?",
+  "opciones": [
+   "En cuesta y con el motor un poco acelerado.",
+   "En llano y con la moto como dice el manual.",
+   "En marcha, mirando el cuadro."
+  ],
+  "correcta": 1,
+  "explicacion": "El nivel debe quedar entre las marcas de mínimo y máximo.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-17",
+  "bloque": 5,
+  "enunciado": "En marcha se enciende el testigo de presión de aceite. ¿Qué haces?",
+  "opciones": [
+   "Sigo despacio hasta casa.",
+   "Acelero un poco para que suba la presión.",
+   "Paro en un sitio seguro y apago el motor."
+  ],
+  "correcta": 2,
+  "explicacion": "Sin presión de aceite el motor puede griparse en muy poco tiempo.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-18",
+  "bloque": 5,
+  "enunciado": "El motor se gripa y la rueda trasera se bloquea. ¿Qué haces primero?",
+  "opciones": [
+   "Bajo una marcha.",
+   "Freno con el trasero.",
+   "Aprieto el embrague."
+  ],
+  "correcta": 2,
+  "explicacion": "Así separas el motor de la rueda y la moto puede rodar hasta un lugar seguro.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-19",
+  "bloque": 5,
+  "enunciado": "¿Cuándo puedes abrir el tapón del circuito de refrigeración?",
+  "opciones": [
+   "Con el motor caliente.",
+   "Con el motor frío.",
+   "Con el motor en marcha."
+  ],
+  "correcta": 1,
+  "explicacion": "En caliente el líquido está a presión y puede quemarte.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-20",
+  "bloque": 5,
+  "enunciado": "¿Qué indica el testigo azul del cuadro?",
+  "opciones": [
+   "Que llevas la luz larga.",
+   "Que falla el ABS.",
+   "Que está en punto muerto."
+  ],
+  "correcta": 0,
+  "explicacion": "El verde es el punto muerto o los intermitentes. El del ABS suele ser ámbar.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-21",
+  "bloque": 5,
+  "enunciado": "Se funde un fusible. ¿Por cuál lo cambias?",
+  "opciones": [
+   "Por otro del mismo amperaje.",
+   "Por un trozo de cable.",
+   "Por otro de más amperaje."
+  ],
+  "correcta": 0,
+  "explicacion": "Si pones uno mayor, puede quemarse la instalación. Si vuelve a fundirse, hay una avería.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-22",
+  "bloque": 5,
+  "enunciado": "¿Cuál es la rueda motriz de una motocicleta?",
+  "opciones": [
+   "Las dos.",
+   "La trasera.",
+   "La delantera."
+  ],
+  "correcta": 1,
+  "explicacion": "La trasera empuja la moto. La delantera dirige y hace la mayor parte de la frenada.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-23",
+  "bloque": 5,
+  "enunciado": "¿Qué debes apagar para repostar?",
+  "opciones": [
+   "El motor, las luces y el móvil.",
+   "Solo las luces.",
+   "Solo el motor, si no hay nadie más."
+  ],
+  "correcta": 0,
+  "explicacion": "También la radio y los demás sistemas eléctricos.",
+  "fuente": "Reglamento General de Circulación, art. 115"
+ },
+ {
+  "id": "a2-5-24",
+  "bloque": 5,
+  "enunciado": "¿Para qué sirve el interruptor de parada del manillar?",
+  "opciones": [
+   "Para cortar el motor en una emergencia.",
+   "Para bloquear la dirección.",
+   "Para encender los cuatro intermitentes."
+  ],
+  "correcta": 0,
+  "explicacion": "Se maneja sin soltar el puño derecho. Si la moto no arranca, mira si está en posición de parada.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-25",
+  "bloque": 5,
+  "enunciado": "Llevas pasajero y maletas. ¿Qué pasa con la luz del faro?",
+  "opciones": [
+   "Que alumbra menos por la batería.",
+   "Que apunta más alto y deslumbra.",
+   "Que apunta más bajo."
+  ],
+  "correcta": 1,
+  "explicacion": "La parte de atrás baja y la delantera sube. Regula el faro.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-26",
+  "bloque": 5,
+  "enunciado": "La maneta del freno está blanda, como una esponja. ¿Qué puede pasar?",
+  "opciones": [
+   "Que haya aire en el circuito.",
+   "Que falte aceite en el motor.",
+   "Que los discos sean nuevos."
+  ],
+  "correcta": 0,
+  "explicacion": "No salgas sin revisarlo: el freno puede fallar.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-27",
+  "bloque": 5,
+  "enunciado": "¿Cuál de estas luces es optativa en una motocicleta?",
+  "opciones": [
+   "La de la matrícula.",
+   "La de freno.",
+   "La antiniebla."
+  ],
+  "correcta": 2,
+  "explicacion": "Son obligatorias la de cruce, la larga, las de posición, la de freno y la de matrícula.",
+  "fuente": "Reglamento General de Vehículos, arts. 16 y 17"
+ },
+ {
+  "id": "a2-5-28",
+  "bloque": 5,
+  "enunciado": "¿Qué transmisión necesita menos mantenimiento?",
+  "opciones": [
+   "La cadena.",
+   "El cardán.",
+   "La correa."
+  ],
+  "correcta": 1,
+  "explicacion": "El cardán es un eje cerrado: solo hay que vigilar fugas y cambiar su aceite.",
+  "fuente": "Temario del A2, bloque 5"
+ },
+ {
+  "id": "a2-5-29",
+  "bloque": 5,
+  "enunciado": "¿Cuántos dispositivos de frenado debe tener una motocicleta?",
+  "opciones": [
+   "Dos: uno delante y otro detrás.",
+   "Dos, los dos en la rueda delantera.",
+   "Uno, en cualquiera de las ruedas."
+  ],
+  "correcta": 0,
+  "explicacion": "Uno actúa al menos sobre la rueda trasera y el otro sobre la delantera.",
+  "fuente": "Reglamento General de Vehículos, art. 12"
+ },
+ {
+  "id": "a2-6-01",
+  "bloque": 6,
+  "enunciado": "En una frenada normal en seco, ¿qué freno hace la mayor parte del trabajo?",
+  "opciones": [
+   "Los dos por igual.",
+   "El delantero.",
+   "El trasero."
+  ],
+  "correcta": 1,
+  "explicacion": "Al frenar, el peso se va hacia delante y la rueda delantera agarra más. Se usan siempre los dos.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-02",
+  "bloque": 6,
+  "enunciado": "En seco, ¿qué reparto de la frenada se toma como referencia?",
+  "opciones": [
+   "30–40 % delante y el resto detrás.",
+   "50 % en cada rueda.",
+   "60–70 % delante y el resto detrás."
+  ],
+  "correcta": 2,
+  "explicacion": "Con pasajero se puede cargar algo más el trasero.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-03",
+  "bloque": 6,
+  "enunciado": "¿Cuándo debes frenar para tomar una curva?",
+  "opciones": [
+   "En mitad de la curva.",
+   "Dentro, cuando ya se ve el final.",
+   "Antes de entrar, con la moto recta."
+  ],
+  "correcta": 2,
+  "explicacion": "Con la moto inclinada queda menos agarre para frenar.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-04",
+  "bloque": 6,
+  "enunciado": "Frenas fuerte sin ABS y se bloquea la rueda delantera. ¿Qué haces?",
+  "opciones": [
+   "Suelto un instante y vuelvo a frenar.",
+   "Giro el manillar hacia el arcén.",
+   "Aprieto todavía más."
+  ],
+  "correcta": 0,
+  "explicacion": "Con la rueda delantera bloqueada no hay dirección y la moto se cae.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-05",
+  "bloque": 6,
+  "enunciado": "¿Hacia dónde miras al tomar una curva?",
+  "opciones": [
+   "Hacia la salida de la curva.",
+   "Al borde de fuera, para no salirme.",
+   "Al suelo, delante de la rueda."
+  ],
+  "correcta": 0,
+  "explicacion": "La moto va hacia donde miras.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-06",
+  "bloque": 6,
+  "enunciado": "La curva se cierra más de lo que esperabas. ¿Qué haces?",
+  "opciones": [
+   "Enderezo la moto y acelero para salir.",
+   "Miro a la salida e inclino un poco más.",
+   "Freno a fondo con el freno delantero."
+  ],
+  "correcta": 1,
+  "explicacion": "Deja de acelerar con suavidad y no frenes fuerte. Si no veías el final, has entrado demasiado rápido.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-07",
+  "bloque": 6,
+  "enunciado": "¿Qué marcha llevas en una bajada larga?",
+  "opciones": [
+   "Una corta, para usar el freno motor.",
+   "Punto muerto, para no forzar.",
+   "La más larga, para gastar menos."
+  ],
+  "correcta": 0,
+  "explicacion": "Así los frenos trabajan menos y no se calientan.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-08",
+  "bloque": 6,
+  "enunciado": "¿Qué pasa si bajas un puerto frenando todo el rato?",
+  "opciones": [
+   "Que baja la presión de las ruedas.",
+   "Que los frenos se calientan y pierden fuerza.",
+   "Que se descarga la batería por la luz de freno."
+  ],
+  "correcta": 1,
+  "explicacion": "Es el «fading». Se evita con una marcha corta y frenadas cortas.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-09",
+  "bloque": 6,
+  "enunciado": "En una curva a la derecha, ¿qué debe hacer el pasajero?",
+  "opciones": [
+   "Inclinarse a la derecha, como el conductor.",
+   "Mantenerse siempre vertical.",
+   "Inclinarse a la izquierda, para compensar."
+  ],
+  "correcta": 0,
+  "explicacion": "Conductor y pasajero se inclinan juntos, hacia el mismo lado que la moto.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-10",
+  "bloque": 6,
+  "enunciado": "Llevas pasajero. ¿Qué ocurre con la distancia de frenado?",
+  "opciones": [
+   "Que aumenta.",
+   "Que disminuye.",
+   "Que no cambia."
+  ],
+  "correcta": 0,
+  "explicacion": "Hay más masa que detener. Aumenta la separación con el de delante.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-11",
+  "bloque": 6,
+  "enunciado": "¿Dónde conviene colocar la carga más pesada?",
+  "opciones": [
+   "Toda en el mismo lado.",
+   "Abajo y cerca del centro.",
+   "Arriba y atrás del todo."
+  ],
+  "correcta": 1,
+  "explicacion": "Alta y atrás descarga la rueda delantera y hace la moto inestable.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-12",
+  "bloque": 6,
+  "enunciado": "¿Con qué controlas la moto a muy baja velocidad?",
+  "opciones": [
+   "Freno delantero y manillar girado.",
+   "Gas constante, embrague y freno trasero.",
+   "Punto muerto y los pies en el suelo."
+  ],
+  "correcta": 1,
+  "explicacion": "El freno delantero con el manillar girado te tira hacia dentro.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-13",
+  "bloque": 6,
+  "enunciado": "A alta velocidad el manillar empieza a oscilar. ¿Qué haces?",
+  "opciones": [
+   "Freno a fondo para parar lo antes posible.",
+   "Suelto las manos hasta que se calme.",
+   "Lo sujeto firme y suelto gas poco a poco."
+  ],
+  "correcta": 2,
+  "explicacion": "Después revisa neumáticos, dirección y reparto de la carga.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-14",
+  "bloque": 6,
+  "enunciado": "Se te revienta un neumático en marcha. ¿Qué haces?",
+  "opciones": [
+   "Freno a fondo con los dos frenos a la vez.",
+   "Manillar firme y dejo que pierda velocidad.",
+   "Acelero para estabilizar la moto."
+  ],
+  "correcta": 1,
+  "explicacion": "Una frenada fuerte con una rueda sin aire te tira.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-15",
+  "bloque": 6,
+  "enunciado": "¿Cómo se reducen las marchas?",
+  "opciones": [
+   "Sin tocar el embrague.",
+   "De una en una y con suavidad.",
+   "Varias de golpe, soltando rápido."
+  ],
+  "correcta": 1,
+  "explicacion": "Una reducción brusca puede bloquear la rueda trasera.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-16",
+  "bloque": 6,
+  "enunciado": "En un grupo de motos, ¿dónde va quien tiene menos experiencia?",
+  "opciones": [
+   "En las primeras posiciones.",
+   "Al lado del más experto.",
+   "En la última posición."
+  ],
+  "correcta": 0,
+  "explicacion": "El grupo se adapta a su ritmo y no tiene que correr para alcanzar a los demás.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-17",
+  "bloque": 6,
+  "enunciado": "¿Cómo debe circular un grupo de motos por su carril?",
+  "opciones": [
+   "En paralelo, de dos en dos y juntas.",
+   "En hilera o escalonadas, con distancia.",
+   "Muy juntas, para ocupar menos."
+  ],
+  "correcta": 1,
+  "explicacion": "Cada moto necesita espacio para frenar y esquivar.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-18",
+  "bloque": 6,
+  "enunciado": "¿Qué es el contramanillar?",
+  "opciones": [
+   "Tirar de los dos puños a la vez hacia el cuerpo.",
+   "Girar el manillar con la moto parada.",
+   "Empujar el manillar del lado al que quieres ir."
+  ],
+  "correcta": 2,
+  "explicacion": "A cierta velocidad sirve para inclinar la moto y que gire.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-19",
+  "bloque": 6,
+  "enunciado": "La caída ya es inevitable. ¿Qué es lo más aconsejable?",
+  "opciones": [
+   "Soltar la moto y separarme de ella.",
+   "Intentar pararla con las piernas.",
+   "Agarrarme fuerte al manillar."
+  ],
+  "correcta": 0,
+  "explicacion": "Si sigues sujeto, la moto puede atraparte. No te levantes hasta que te hayas parado del todo.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-20",
+  "bloque": 6,
+  "enunciado": "Al inclinar la moto en una curva a la izquierda, ¿qué vigilas?",
+  "opciones": [
+   "Que la rueda delantera pise la línea del centro.",
+   "Que el pie toque el suelo.",
+   "Que mi cabeza no entre en el carril contrario."
+  ],
+  "correcta": 2,
+  "explicacion": "Inclinada, la moto ocupa más ancho. Aunque la rueda vaya bien, el cuerpo puede invadir.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-21",
+  "bloque": 6,
+  "enunciado": "Aparece un obstáculo y tienes que frenar y esquivar. ¿Cómo lo haces?",
+  "opciones": [
+   "Primero freno, suelto y después esquivo.",
+   "Freno a fondo mientras giro.",
+   "Freno con el delantero, ya inclinado."
+  ],
+  "correcta": 0,
+  "explicacion": "Frenar y girar a la vez reparte el agarre y es fácil caerse.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-22",
+  "bloque": 6,
+  "enunciado": "Hay barro en la salida. ¿Cómo arrancas?",
+  "opciones": [
+   "Con el freno delantero apretado.",
+   "En primera y acelerando fuerte.",
+   "En una marcha larga y con gas suave."
+  ],
+  "correcta": 2,
+  "explicacion": "Una marcha larga, normalmente la segunda, da menos fuerza a la rueda y evita que patine.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-23",
+  "bloque": 6,
+  "enunciado": "¿En qué se diferencia un quad de una moto al tomar una curva?",
+  "opciones": [
+   "En que no se inclina y puede volcar.",
+   "En que no necesita reducir.",
+   "En que se inclina más que la moto."
+  ],
+  "correcta": 0,
+  "explicacion": "Los cuatriciclos y las motos con sidecar no se inclinan como una moto de dos ruedas.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-24",
+  "bloque": 6,
+  "enunciado": "Terminas de adelantar a un camión grande. ¿Qué puedes notar?",
+  "opciones": [
+   "Que el motor pierde aceite.",
+   "Que la moto frena sola por el peso.",
+   "Un golpe de aire que mueve la moto."
+  ],
+  "correcta": 2,
+  "explicacion": "Mientras adelantas te protege del viento. Al salir, el aire vuelve de golpe.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-6-25",
+  "bloque": 6,
+  "enunciado": "¿Dónde llevas las rodillas al frenar?",
+  "opciones": [
+   "Estiradas hacia delante.",
+   "Abiertas, para equilibrar.",
+   "Apretadas contra el depósito."
+  ],
+  "correcta": 2,
+  "explicacion": "Así sujetas el cuerpo sin cargar el peso en el manillar.",
+  "fuente": "Temario del A2, bloque 6"
+ },
+ {
+  "id": "a2-7-01",
+  "bloque": 7,
+  "enunciado": "¿Cuál es el tiempo de reacción normal de un conductor?",
+  "opciones": [
+   "Una décima de segundo.",
+   "Alrededor de 1 segundo.",
+   "Alrededor de 4 segundos."
+  ],
+  "correcta": 1,
+  "explicacion": "Aumenta con el cansancio, el alcohol, algunos medicamentos y las distracciones.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-02",
+  "bloque": 7,
+  "enunciado": "Circulas a 90 km/h. ¿Cuántos metros recorres en un segundo?",
+  "opciones": [
+   "9 metros.",
+   "25 metros.",
+   "50 metros."
+  ],
+  "correcta": 1,
+  "explicacion": "Divide la velocidad entre 3,6: 90 / 3,6 = 25. Es lo que avanzas antes de empezar a frenar.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-03",
+  "bloque": 7,
+  "enunciado": "¿Qué es la distancia de detención?",
+  "opciones": [
+   "La de reacción más la de frenado.",
+   "La que dejas con el de delante.",
+   "Solo la de frenado."
+  ],
+  "correcta": 0,
+  "explicacion": "Cuenta desde que ves el peligro hasta que la moto está parada.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-04",
+  "bloque": 7,
+  "enunciado": "Vas al doble de velocidad. ¿Qué pasa con la distancia de frenado?",
+  "opciones": [
+   "Que es unas cuatro veces mayor.",
+   "Que no cambia si llevas ABS.",
+   "Que es el doble."
+  ],
+  "correcta": 0,
+  "explicacion": "Crece con el cuadrado de la velocidad.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-05",
+  "bloque": 7,
+  "enunciado": "En seco, ¿qué separación con el de delante se usa como guía?",
+  "opciones": [
+   "Medio segundo.",
+   "Dos segundos como mínimo.",
+   "10 metros a cualquier velocidad."
+  ],
+  "correcta": 1,
+  "explicacion": "Cuenta desde que el de delante pasa por un punto fijo hasta que pasas tú. Con lluvia, más.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-06",
+  "bloque": 7,
+  "enunciado": "En un viaje largo en moto, ¿cada cuánto conviene parar?",
+  "opciones": [
+   "Solo cuando tengas sueño.",
+   "Cada 2 horas o 200 km.",
+   "Cada 4 horas o 500 km."
+  ],
+  "correcta": 1,
+  "explicacion": "Y antes si tienes frío, calor o pierdes la atención.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-07",
+  "bloque": 7,
+  "enunciado": "Vas en moto y te entra sueño. ¿Qué es lo único eficaz?",
+  "opciones": [
+   "Tomar un café y seguir.",
+   "Abrir la visera para que entre aire.",
+   "Parar en un lugar seguro y dormir."
+  ],
+  "correcta": 2,
+  "explicacion": "El aire fresco o la música solo lo disimulan unos minutos.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-08",
+  "bloque": 7,
+  "enunciado": "¿Qué efecto tiene el alcohol, aunque sea poco?",
+  "opciones": [
+   "Alarga el tiempo de reacción.",
+   "Mejora los reflejos.",
+   "Ninguno si no superas la tasa."
+  ],
+  "correcta": 0,
+  "explicacion": "También empeora el equilibrio y da una falsa seguridad.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-09",
+  "bloque": 7,
+  "enunciado": "¿Qué hace que baje el alcohol en sangre?",
+  "opciones": [
+   "El paso del tiempo.",
+   "Una ducha fría.",
+   "Un café cargado."
+  ],
+  "correcta": 0,
+  "explicacion": "No hay trucos: el cuerpo lo elimina poco a poco.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-10",
+  "bloque": 7,
+  "enunciado": "Empiezas a tomar un medicamento. ¿Qué haces antes de conducir?",
+  "opciones": [
+   "Conduzco solo por ciudad.",
+   "Nada, si no necesita receta.",
+   "Miro si afecta a la conducción."
+  ],
+  "correcta": 2,
+  "explicacion": "Lee el prospecto y el dibujo del coche en la caja, y pregunta en la farmacia.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-11",
+  "bloque": 7,
+  "enunciado": "¿Qué significa PAS en un accidente?",
+  "opciones": [
+   "Parar, apartar y señalizar.",
+   "Preguntar, ayudar y salir.",
+   "Proteger, avisar y socorrer."
+  ],
+  "correcta": 2,
+  "explicacion": "Primero se protege el lugar para que no haya más víctimas.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-12",
+  "bloque": 7,
+  "enunciado": "Un motorista ha caído. ¿Le quitas el casco?",
+  "opciones": [
+   "Sí, cuanto antes, para que respire mejor.",
+   "No, salvo necesidad vital y sabiendo hacerlo.",
+   "Sí, si él dice que le molesta."
+  ],
+  "correcta": 1,
+  "explicacion": "Mover la cabeza puede agravar una lesión de cuello.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-13",
+  "bloque": 7,
+  "enunciado": "¿Se puede tomar el pulso en el cuello a un herido con el casco puesto?",
+  "opciones": [
+   "Solo si el casco es abierto.",
+   "No, primero hay que quitarlo.",
+   "Sí, el casco no lo impide."
+  ],
+  "correcta": 2,
+  "explicacion": "La arteria del cuello queda por debajo del casco.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-14",
+  "bloque": 7,
+  "enunciado": "Eres el primero en llegar a un accidente con heridos, pero no tienes nada que ver. ¿Qué obligación tienes?",
+  "opciones": [
+   "Ninguna, si no estoy implicado.",
+   "Solo dejar mi teléfono.",
+   "Auxiliar o pedir auxilio."
+  ],
+  "correcta": 2,
+  "explicacion": "La obligación es de quien está implicado, lo presencia o lo conoce.",
+  "fuente": "Reglamento General de Circulación, art. 129"
+ },
+ {
+  "id": "a2-7-15",
+  "bloque": 7,
+  "enunciado": "¿A qué teléfono llamas para avisar de un accidente?",
+  "opciones": [
+   "Al 1004.",
+   "Al 112.",
+   "Al 010."
+  ],
+  "correcta": 1,
+  "explicacion": "Di dónde estás, cuántos heridos hay y si alguno no respira.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-16",
+  "bloque": 7,
+  "enunciado": "¿Qué partes del cuerpo se lesionan más en los accidentes de moto?",
+  "opciones": [
+   "La cabeza, las piernas y los brazos.",
+   "El pecho, el abdomen y la espalda.",
+   "El cuello y las manos."
+  ],
+  "correcta": 0,
+  "explicacion": "Las de cabeza son las más graves.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-17",
+  "bloque": 7,
+  "enunciado": "Tienes prioridad en una intersección. ¿Qué garantiza eso?",
+  "opciones": [
+   "Que los demás van a parar siempre.",
+   "Que no hace falta reducir.",
+   "Nada: el otro puede no haberme visto."
+  ],
+  "correcta": 2,
+  "explicacion": "Llega preparado para frenar aunque la preferencia sea tuya.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-18",
+  "bloque": 7,
+  "enunciado": "¿Qué es conducir a la defensiva?",
+  "opciones": [
+   "Avisar con el claxon en cada cruce.",
+   "Prever los errores de los demás.",
+   "Circular siempre muy despacio."
+  ],
+  "correcta": 1,
+  "explicacion": "Se trata de dejar tiempo y espacio para que el error de otro no te alcance.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-19",
+  "bloque": 7,
+  "enunciado": "Miras el navegador dos segundos a 100 km/h. ¿Cuántos metros recorres sin mirar?",
+  "opciones": [
+   "Más de 50.",
+   "Unos 25.",
+   "Unos 10."
+  ],
+  "correcta": 0,
+  "explicacion": "A 100 km/h se recorren casi 28 metros cada segundo.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-20",
+  "bloque": 7,
+  "enunciado": "Llevas una hora por autovía y sales a una carretera. ¿Qué te pasa con la velocidad?",
+  "opciones": [
+   "Que voy más rápido de lo que creo.",
+   "Que voy más despacio de lo que creo.",
+   "Nada, si la vía es recta."
+  ],
+  "correcta": 0,
+  "explicacion": "La vista se acostumbra. Al salir, mira el velocímetro.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-21",
+  "bloque": 7,
+  "enunciado": "Según la ley, ¿quiénes son usuarios vulnerables?",
+  "opciones": [
+   "Solo los niños y los mayores.",
+   "Solo los peatones y los ciclistas, por ir despacio.",
+   "Motoristas, ciclistas y peatones, entre otros."
+  ],
+  "correcta": 2,
+  "explicacion": "Son quienes tienen más riesgo de lesiones graves en un accidente.",
+  "fuente": "Ley sobre Tráfico, anexo I"
+ },
+ {
+  "id": "a2-7-22",
+  "bloque": 7,
+  "enunciado": "¿Cuál es un accidente típico de moto sin otro vehículo implicado?",
+  "opciones": [
+   "Salirse de la vía en una curva.",
+   "Caerse en un semáforo en verde.",
+   "Chocar al salir del garaje."
+  ],
+  "correcta": 0,
+  "explicacion": "Suele ser por entrar demasiado rápido. Reduce antes de la curva.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-23",
+  "bloque": 7,
+  "enunciado": "¿Qué efecto tiene el frío intenso en el conductor?",
+  "opciones": [
+   "Reacciona más tarde y siente menos las manos.",
+   "Ninguno, si la moto lleva carenado.",
+   "Está más despierto y reacciona antes que con calor."
+  ],
+  "correcta": 0,
+  "explicacion": "Si tiritas, para y entra en calor.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-24",
+  "bloque": 7,
+  "enunciado": "Tienes mucha experiencia con el coche y empiezas con la moto. ¿Qué riesgo tienes?",
+  "opciones": [
+   "Solo no conocer las señales.",
+   "Confiarme: conozco el tráfico, no la moto.",
+   "Ninguno: el examen teórico es el mismo."
+  ],
+  "correcta": 1,
+  "explicacion": "Frenar, girar y repartir el peso en una moto se entrena desde cero.",
+  "fuente": "Temario del A2, bloque 7"
+ },
+ {
+  "id": "a2-7-25",
+  "bloque": 7,
+  "enunciado": "En un túnel, si no vas a adelantar, ¿qué separación mínima dejas con el de delante?",
+  "opciones": [
+   "25 metros o 1 segundo.",
+   "50 metros o 2 segundos.",
+   "100 metros o 4 segundos."
+  ],
+  "correcta": 2,
+  "explicacion": "En los vehículos de más de 3.500 kg son 150 metros o 6 segundos.",
+  "fuente": "Reglamento General de Circulación, art. 95"
+ }
+]

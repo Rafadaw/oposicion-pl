@@ -202,7 +202,7 @@ export async function preparar(main, params) {
 }
 
 // ======================= Examen en curso =======================
-let ex = null;          // { preguntas, respuestas[], dudas:Set, actual, inicio, limite, modo, tiempo }
+let ex = null;          // { preguntas, respuestas[], dudas:Set, actual, inicio, limite, modo, tiempo, aparte }
 let reloj = null;
 
 export const hayExamenEnCurso = () => !!ex;
@@ -212,9 +212,10 @@ export function salirPermitido() {
 }
 function terminarSinGuardar() { ex = null; clearInterval(reloj); document.removeEventListener('keydown', teclas); }
 
-function empezar({ preguntas, modo, tiempo, nReserva = 0, limite = null }) {
+// aparte: para un test que no es de la oposición (el del carnet A2): { etiqueta(pregunta), enBlanco, volver, guardar(hecho) → ruta del resultado }
+export function empezar({ preguntas, modo, tiempo, nReserva = 0, limite = null, aparte = null }) {
   if (!preguntas.length) { avisar('No hay preguntas para esa selección'); return; }
-  ex = { preguntas, respuestas: Array(preguntas.length).fill(null), dudas: new Set(), actual: 0, inicio: Date.now(), modo, tiempo, nReserva,
+  ex = { preguntas, respuestas: Array(preguntas.length).fill(null), dudas: new Set(), actual: 0, inicio: Date.now(), modo, tiempo, nReserva, aparte,
     limite: tiempo ? (limite || preguntas.length * SEG_POR_PREGUNTA) : null };
   location.hash = '#examen';
 }
@@ -252,7 +253,7 @@ function pintarPregunta(main = document.getElementById('contenido')) {
     <div class="barra" style="margin:.6rem 0"><i style="width:${respondidas / ex.preguntas.length * 100}%"></i></div>
     <section class="tarjeta">
       ${esReserva && i === nPrin ? '<div class="aviso-caja">Empiezan las preguntas de reserva: no cuentan en la nota salvo que se anule alguna de las 50.</div>' : ''}
-      <p class="peq">${esReserva ? '<strong>Reserva</strong> · ' : ''}Tema ${p.tema} · ${esc(t?.corto || '')}${p.origen === 'ia' && !p.revisada ? ' · generada con IA sin revisar' : ''}</p>
+      <p class="peq">${ex.aparte ? esc(ex.aparte.etiqueta(p)) : `${esReserva ? '<strong>Reserva</strong> · ' : ''}Tema ${p.tema} · ${esc(t?.corto || '')}${p.origen === 'ia' && !p.revisada ? ' · generada con IA sin revisar' : ''}`}</p>
       <h2 style="margin:.3rem 0 .8rem;font-size:1.15rem">${esc(p.enunciado)}</h2>
       ${p.opciones.map((o, j) => `<button class="opcion" data-op="${j}" aria-pressed="${r === j}"><b>${'ABCD'[j]}</b><span>${esc(o)}</span></button>`).join('')}
       <div class="fila entre" style="margin-top:.6rem">
@@ -268,7 +269,7 @@ function pintarPregunta(main = document.getElementById('contenido')) {
       <div class="mapa" style="margin-top:.6rem">${ex.preguntas.map((_, j) => `<button data-ir="${j}" class="${ex.respuestas[j] != null ? 'r' : ''} ${ex.dudas.has(j) ? 'd' : ''} ${j === i ? 'act' : ''}" aria-label="${j >= nPrin ? `Reserva ${j - nPrin + 1}` : `Pregunta ${j + 1}`}">${j >= nPrin ? `R${j - nPrin + 1}` : j + 1}</button>`).join('')}</div>
       <button class="btn" id="fin2" style="margin-top:.6rem">Entregar ya</button>
     </details>
-    <p class="peq">Teclado: 1–4 o A–D para responder, Intro para seguir, ← → para moverte, M para marcar duda.</p>`;
+    <p class="peq">Teclado: 1–${p.opciones.length} o A–${'ABCD'[p.opciones.length - 1]} para responder, Intro para seguir, ← → para moverte, M para marcar duda.</p>`;
   tic();
   main.querySelectorAll('[data-op]').forEach(b => b.onclick = () => responder(Number(b.dataset.op)));
   main.querySelector('#blanco').onclick = () => { ex.respuestas[i] = null; pintarPregunta(); };
@@ -277,11 +278,12 @@ function pintarPregunta(main = document.getElementById('contenido')) {
   main.querySelector('#sig')?.addEventListener('click', () => ir(i + 1));
   main.querySelector('#fin')?.addEventListener('click', confirmarEntrega);
   main.querySelector('#fin2').onclick = confirmarEntrega;
-  main.querySelector('#salir').onclick = () => { if (salirPermitido()) location.hash = '#estudiar'; };
+  main.querySelector('#salir').onclick = () => { const volver = ex.aparte?.volver || '#estudiar'; if (salirPermitido()) location.hash = volver; };
   main.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(Number(b.dataset.ir)));
 }
 
 function responder(j) {
+  if (j >= ex.preguntas[ex.actual].opciones.length) return;
   ex.respuestas[ex.actual] = ex.respuestas[ex.actual] === j ? null : j;
   pintarPregunta();
 }
@@ -302,7 +304,7 @@ function teclas(e) {
 async function confirmarEntrega() {
   const blanco = ex.respuestas.filter(x => x == null).length;
   const ok = await abrirDialogo('¿Entregar el test?', `
-    <p>${blanco ? `Te quedan <strong>${blanco}</strong> en blanco (no restan).` : 'Has respondido todas.'}${ex.dudas.size ? ` Tienes ${ex.dudas.size} marcadas como duda.` : ''}</p>
+    <p>${blanco ? `Te queda${blanco > 1 ? 'n' : ''} <strong>${blanco}</strong> en blanco (${ex.aparte?.enBlanco || 'no restan'}).` : 'Has respondido todas.'}${ex.dudas.size ? ` Tienes ${ex.dudas.size} marcadas como duda.` : ''}</p>
     <div class="fila entre" style="margin-top:1rem"><button class="btn" data-cerrar>Seguir</button><button class="btn principal" id="si">Entregar</button></div>`,
     (el, cerrar) => { el.querySelector('#si').onclick = () => cerrar(true); });
   if (ok) entregar();
@@ -312,6 +314,13 @@ async function entregar() {
   if (!ex) return;
   clearInterval(reloj);
   document.removeEventListener('keydown', teclas);
+  const duracion = Math.round((Date.now() - ex.inicio) / 1000);
+  if (ex.aparte) {
+    const ruta = await ex.aparte.guardar({ preguntas: ex.preguntas, respuestas: ex.respuestas, modo: ex.modo, duracion });
+    ex = null;
+    location.hash = ruta;
+    return;
+  }
   const nPrin = ex.preguntas.length - ex.nReserva;
   const c = corregir(ex.preguntas.slice(0, nPrin), ex.respuestas.slice(0, nPrin));
   const extra = {};
@@ -320,13 +329,21 @@ async function entregar() {
     extra.reserva = { aciertos: r.aciertos, errores: r.errores, blanco: r.blanco, n: ex.nReserva };
     extra.respuestasReserva = r.respuestas;
   }
-  const id = await db.guardar('intentos', { fecha: hoyISO(), modo: ex.modo, n: nPrin, duracion: Math.round((Date.now() - ex.inicio) / 1000),
+  const id = await db.guardar('intentos', { fecha: hoyISO(), modo: ex.modo, n: nPrin, duracion,
     dudas: [...ex.dudas].filter(i => i < nPrin), ...c, ...extra });
   ex = null;
   location.hash = `#resultado/${id}`;
 }
 
 // ======================= Resultado =======================
+// Una pregunta corregida: la buena, la que marcaste, la explicación y la fuente
+export const corregida = (p, elegida, rotulo) => `<div style="margin:1rem 0;border-top:var(--grosor) solid var(--borde);padding-top:.7rem">
+  <p class="peq">${esc(rotulo)}</p><p><strong>${esc(p.enunciado)}</strong></p>
+  ${p.opciones.map((o, j) => `<div class="opcion ${j === p.correcta ? 'ok' : j === elegida ? 'ko' : ''}" style="cursor:default"><b>${'ABCD'[j]}</b><span>${esc(o)}${j === p.correcta ? ' <strong>✓ correcta</strong>' : j === elegida ? ' <strong>✕ tu respuesta</strong>' : ''}</span></div>`).join('')}
+  ${p.explicacion ? `<p class="peq">${esc(p.explicacion)}</p>` : ''}${p.fuente ? `<p class="peq">Fuente: ${esc(p.fuente)}</p>` : ''}
+</div>`;
+export const minutos = s => `${Math.floor(s / 60)} min ${s % 60} s`;
+
 export async function resultado(main, [id]) {
   const it = await db.uno('intentos', Number(id));
   if (!it) { location.hash = '#teoria'; return; }
@@ -336,12 +353,11 @@ export async function resultado(main, [id]) {
   it.respuestas.forEach(r => { const s = porTema.get(r.tema) || { ok: 0, n: 0 }; s.n++; if (r.ok) s.ok++; porTema.set(r.tema, s); });
   const filtroR = main.dataset.filtro || 'falladas';
   const lista = [...it.respuestas, ...(it.respuestasReserva || [])].map((r, i) => ({ r, i, p: banco.get(r.pid) })).filter(x => x.p && (filtroR === 'todas' || (filtroR === 'falladas' ? !x.r.ok && !x.r.blanco : filtroR === 'blanco' ? x.r.blanco : (it.dudas || []).includes(x.i))));
-  const mm = s => `${Math.floor(s / 60)} min ${s % 60} s`;
 
   main.innerHTML = `
     <p><a href="#estudiar">‹ Estudiar</a></p>
     <h1>Resultado</h1>
-    <p class="sub">${esc(it.modo)} · ${fechaCorta(it.fecha)} · ${it.n} preguntas · ${mm(it.duracion)}</p>
+    <p class="sub">${esc(it.modo)} · ${fechaCorta(it.fecha)} · ${it.n} preguntas · ${minutos(it.duracion)}</p>
     <section class="tarjeta">
       <div class="fila" style="gap:1.5rem">
         <div><div class="peq">Nota</div><div class="cifra">${it.nota50.toFixed(2).replace('.', ',')} <span class="peq">/ 50</span></div></div>
@@ -366,11 +382,7 @@ export async function resultado(main, [id]) {
     <section class="tarjeta">
       <div class="fila entre"><h2 style="margin:0">Repasar</h2>
         <div class="chips">${[['falladas', 'Falladas'], ['blanco', 'En blanco'], ['dudas', 'Dudas'], ['todas', 'Todas']].map(([k, v]) => `<button class="chip" data-fr="${k}" aria-pressed="${filtroR === k}">${v}</button>`).join('')}</div></div>
-      ${lista.map(({ r, i, p }) => `<div style="margin:1rem 0;border-top:var(--grosor) solid var(--borde);padding-top:.7rem">
-        <p class="peq">${i >= it.n ? `Reserva ${i - it.n + 1}` : i + 1} · Tema ${p.tema}</p><p><strong>${esc(p.enunciado)}</strong></p>
-        ${p.opciones.map((o, j) => `<div class="opcion ${j === p.correcta ? 'ok' : j === r.elegida ? 'ko' : ''}" style="cursor:default"><b>${'ABCD'[j]}</b><span>${esc(o)}${j === p.correcta ? ' <strong>✓ correcta</strong>' : j === r.elegida ? ' <strong>✕ tu respuesta</strong>' : ''}</span></div>`).join('')}
-        ${p.explicacion ? `<p class="peq">${esc(p.explicacion)}</p>` : ''}${p.fuente ? `<p class="peq">Fuente: ${esc(p.fuente)}</p>` : ''}
-      </div>`).join('') || '<p class="vacio">Nada que mostrar con este filtro.</p>'}
+      ${lista.map(({ r, i, p }) => corregida(p, r.elegida, `${i >= it.n ? `Reserva ${i - it.n + 1}` : i + 1} · Tema ${p.tema}`)).join('') || '<p class="vacio">Nada que mostrar con este filtro.</p>'}
     </section>`;
   main.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { main.dataset.filtro = b.dataset.fr; resultado(main, [id]); });
 }

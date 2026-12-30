@@ -4,6 +4,7 @@ import { GRUPOS } from '../temario.js';
 import { temasConDatos, grupoDeTema } from '../datos.js';
 import { markdownAHtml } from '../markdown.js';
 import { hoja } from './cambios.js';
+import { hojaA2 } from './a2.js';
 
 const sel = new Set();
 const opciones = { modo: 'completo', apuntes: false };
@@ -82,6 +83,7 @@ function seccionRepaso(md) {
 
 export async function pantallaImprimir(main, [lista = '', modo = 'completo', ap = 'sin-apuntes']) {
   if (lista === 'cambios') return hoja(main);
+  if (lista === 'a2') return hojaA2(main, modo, INSTRUCCIONES[plataforma()]);
   const nums = lista.split('-').map(Number).filter(n => n >= 1 && n <= 40);
   if (!nums.length) { location.replace('#exportar'); return; }
   const conApuntes = ap === 'con-apuntes';

@@ -18,6 +18,7 @@ import * as salud from './pantallas/salud.js';
 import * as convocatorias from './pantallas/convocatorias.js';
 import * as noticias from './pantallas/noticias.js';
 import * as cambios from './pantallas/cambios.js';
+import * as a2 from './pantallas/a2.js';
 import * as portadas from './pantallas/portadas.js';
 import { ico } from './iconos.js';
 import { arrancarAutomatica } from './sincro.js';
@@ -41,6 +42,11 @@ const RUTAS = {
   valenciano: [practicos.listaValenciano, 'estudiar'],
   practica: [practicos.hacer, 'estudiar'],
   'practica-ver': [practicos.ver, 'estudiar'],
+  a2: [a2.portada, 'estudiar'],
+  'a2-tema': [a2.tema, 'estudiar'],
+  'a2-pista': [a2.pista, 'estudiar'],
+  'a2-test': [a2.test, 'estudiar'],
+  'a2-resultado': [a2.resultado, 'estudiar'],
   exportar: [pdf.pantallaExportar, 'estudiar'],
   imprimir: [pdf.pantallaImprimir, 'estudiar'],
   // Físico
@@ -71,7 +77,7 @@ const RUTAS = {
 const PORTADAS = { estudiar: 'Estudiar', fisico: 'Físico', salud: 'Salud', agenda: 'Agenda' };
 const SIN_VOLVER = ['bienvenida', 'examen', 'guiada', 'imprimir', 'hoy', 'ajustes'];
 // Color de cada pantalla: el de su apartado, salvo los tests (azul cielo) y las convocatorias (rosa). Inicio lleva el color de acento.
-const TONO = { test: 'tests', banco: 'tests', examen: 'tests', resultado: 'tests', estadisticas: 'tests', convocatorias: 'conv' };
+const TONO = { test: 'tests', banco: 'tests', examen: 'tests', resultado: 'tests', estadisticas: 'tests', 'a2-test': 'tests', 'a2-resultado': 'tests', convocatorias: 'conv' };
 
 
 const main = document.getElementById('contenido');

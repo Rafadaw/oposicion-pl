@@ -150,7 +150,7 @@ async function detalleTema(cont, t, enPanel = false) {
     t.enlaces = t.enlaces.filter((_, j) => j !== i);
     await guardar();
     detalleTema(cont, t, enPanel);
-    avisar('Enlace quitado', async () => { t.enlaces.splice(i, 0, quitado); await guardar(); detalleTema(cont, t, enPanel); });
+    avisar('Enlace quitado', async () => { t.enlaces.splice(i, 0, quitado); await guardar(); window.dispatchEvent(new HashChangeEvent('hashchange')); });
   });
   cont.querySelector('#programar').onclick = async () => { if (await nuevoBloque({ tema: t.n })) detalleTema(cont, t, enPanel); };
 }

@@ -309,7 +309,7 @@ export async function pantallaPersonalizar(main, [n, id]) {
   main.querySelectorAll('[data-quita]').forEach(b => b.onclick = () => {
     const i = Number(b.dataset.quita), quitado = items.splice(i, 1)[0];
     repintar();
-    avisar('Ejercicio quitado', () => { items.splice(i, 0, quitado); repintar(); });
+    avisar('Ejercicio quitado', () => { items.splice(i, 0, quitado); window.dispatchEvent(new HashChangeEvent('hashchange')); });
   });
   main.querySelectorAll('[data-edita]').forEach(b => b.onclick = async () => {
     const i = Number(b.dataset.edita);
@@ -603,5 +603,5 @@ async function terminarGuiada(main) {
     items: g.sesion.items.map(it => ({ ...it, texto: describirItem(it).texto, nombreEj: ejercicioPorId(it.ej).nombre })), marcas: g.marcas,
   });
   avisar(hechos === trabajo ? '¡Sesión completada!' : `Sesión guardada: ${hechos} de ${trabajo} pasos`);
-  location.hash = `#plan/${g.semana}`;
+  if (main.isConnected) location.hash = `#plan/${g.semana}`;      // si ha acabado mientras miras otra pantalla, no te mueve de ella
 }

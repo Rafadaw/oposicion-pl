@@ -163,7 +163,7 @@ export async function pantalla(main, params = []) {
     main.querySelector('#ver-mas')?.addEventListener('click', () => { cuantas += 60; pintar(); });
     enlazar();
   };
-  const repintar = () => { const y = window.scrollY; return pantalla(main).then(() => window.scrollTo(0, y)); };
+  const repintar = () => { const y = window.scrollY; return pantalla(main).then(() => { if (main.isConnected) window.scrollTo(0, y); }); };
   const buscar = id => lista.find(c => c.id === id);
   const enlazar = () => {
     main.querySelectorAll('[data-seguir]').forEach(b => b.onclick = async () => {

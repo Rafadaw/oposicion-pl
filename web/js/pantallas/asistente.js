@@ -155,13 +155,13 @@ export async function pantalla(main) {
       const { desde, ...guardar } = cfg; void desde;
       await cambiarAjustes({ asistente: guardar });
       avisar(`${r.bloques.length} bloques en el calendario`);
-      location.hash = '#calendario';
+      if (main.isConnected) location.hash = '#calendario';      // si mientras guardaba te has ido a otra pantalla, no te mueve de ella
     });
     main.querySelector('#quitar')?.addEventListener('click', async () => {
       const borrar = existentes.filter(b => !b.hecho);
       if (!(await confirmar(`Se quitarán ${borrar.length} bloques de la propuesta que aún no están hechos. Los hechos y los tuyos se quedan.`, 'Quitar'))) return;
       for (const b of borrar) await db.borrar('bloques', b.id);
-      avisar('Propuesta quitada'); location.hash = '#calendario';
+      avisar('Propuesta quitada'); if (main.isConnected) location.hash = '#calendario';
     });
   };
   pintar();

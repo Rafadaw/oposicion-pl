@@ -3,6 +3,15 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 16,
+   "fecha": "2026-12-30",
+   "temas": [],
+   "app": [
+    "Al tocar dos apartados muy seguidos, se queda siempre el último. Antes podía aparecer el contenido del primero.",
+    "Si sales de una sesión guiada sin cerrarla, al acabar el descanso ya no se pone encima de lo que estés viendo."
+   ]
+  },
+  {
    "version": 15,
    "fecha": "2026-12-30",
    "temas": [],

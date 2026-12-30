@@ -80,11 +80,12 @@ const SIN_VOLVER = ['bienvenida', 'examen', 'guiada', 'imprimir', 'hoy', 'ajuste
 const TONO = { test: 'tests', banco: 'tests', examen: 'tests', resultado: 'tests', estadisticas: 'tests', 'a2-test': 'tests', 'a2-resultado': 'tests', convocatorias: 'conv' };
 
 
-const main = document.getElementById('contenido');
+let main = document.getElementById('contenido');
 let rutaAnterior = '';
+let pintada = null, completa = false;      // dirección de la pantalla que hay, y si ya ha terminado de cargar
 
 async function navegar() {
-  const [nombre, ...params] = (location.hash.slice(1) || 'hoy').split('/').map(decodeURIComponent);
+  const direccion = location.hash, [nombre, ...params] = (direccion.slice(1) || 'hoy').split('/').map(decodeURIComponent);
   if (!estado.ajustes.configurado && nombre !== 'bienvenida') { location.replace('#bienvenida'); return; }
   if (tests.hayExamenEnCurso() && nombre !== 'examen' && rutaAnterior === 'examen' && !tests.salirPermitido()) {
     history.replaceState(null, '', '#examen');
@@ -94,15 +95,22 @@ async function navegar() {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('activo', a.dataset.nav === seccion));
   document.querySelector('.nav').classList.toggle('oculto', ['bienvenida', 'examen', 'guiada', 'imprimir'].includes(nombre));
   document.title = 'Oposición PL';
-  const tono = TONO[nombre] || seccion;
-  main.className = tono && tono !== 'hoy' ? 's-' + tono : '';
-  main.innerHTML = '';
+  // Cada pantalla pinta en su propio hueco: si la anterior acaba más tarde, o la repinta un reloj suyo, escribe en el que ya se ha
+  // quitado y no pisa la que se ve. Para repintar la misma vale el que hay (así no salta arriba).
+  const otra = direccion !== pintada;
+  if (otra || !completa) { const nuevo = main.cloneNode(false); main.replaceWith(nuevo); main = nuevo; }
+  if (otra) document.getElementById('dialogo').close();      // si la anterior dejó un diálogo abierto, tampoco se queda encima
+  pintada = direccion; completa = false;
+  const mio = main, tono = TONO[nombre] || seccion;
+  mio.className = tono && tono !== 'hoy' ? 's-' + tono : '';
   try {
-    await fn(main, params);
+    await fn(mio, params);
   } catch (e) {
     console.error(e);
-    main.innerHTML = `<div class="aviso-caja mal">Algo ha fallado al abrir esta pantalla: ${e.message}</div>`;
+    mio.innerHTML = `<div class="aviso-caja mal">Algo ha fallado al abrir esta pantalla: ${e.message}</div>`;
   }
+  if (mio !== main) return;      // mientras cargaba se ha pedido otra
+  completa = true;
   // Dentro de un apartado, un enlace para volver a su portada (si la pantalla no trae ya el suyo o su cabecera con botón de volver)
   const primero = main.firstElementChild;
   const traeVolver = primero && primero.tagName === 'P' && /^‹/.test(primero.textContent.trim());

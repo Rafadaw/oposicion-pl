@@ -57,7 +57,7 @@ export async function lista(main, tipo) {
   main.querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => {
     const c = todos.find(x => x.id === b.dataset.borrar);
     await db.borrar('casos', c.id);
-    avisar('Ejercicio borrado', async () => { await db.guardar('casos', c); lista(main, tipo); });
+    avisar('Ejercicio borrado', async () => { await db.guardar('casos', c); window.dispatchEvent(new HashChangeEvent('hashchange')); });
     lista(main, tipo);
   });
 }
@@ -91,11 +91,14 @@ async function dialogoImportar(tipo) {
 export async function hacer(main, [tipo, id]) {
   clearInterval(reloj);
   const c = await ejercicio(tipo, id);
+  if (!main.isConnected) return;      // mientras cargaba se ha ido a otra pantalla: no pregunta nada
   if (!c) { location.replace(RUTA[tipo] || '#teoria'); return; }
   const ex = EXAMEN[tipo];
   let s = leer();
   if (s && (s.tipo !== tipo || s.id !== id)) {
-    if (!await confirmar(`Tienes a medias «${s.titulo}». ¿Lo descartas para empezar este?`, 'Descartar y empezar')) { location.hash = `#practica/${s.tipo}/${encodeURIComponent(s.id)}`; return; }
+    const si = await confirmar(`Tienes a medias «${s.titulo}». ¿Lo descartas para empezar este?`, 'Descartar y empezar');
+    if (!main.isConnected) return;
+    if (!si) { location.hash = `#practica/${s.tipo}/${encodeURIComponent(s.id)}`; return; }
     s = null; guardarEstado(null);
   }
   if (!s) return portada(main, c, tipo);
@@ -232,7 +235,7 @@ function corregir(main, c, s, guardado) {
   if (solo) {
     main.querySelector('#borrar').onclick = async () => {
       await db.borrar('practicas', guardado.id);
-      avisar('Intento borrado', async () => { await db.guardar('practicas', guardado); });
+      avisar('Intento borrado', async () => { await db.guardar('practicas', guardado); window.dispatchEvent(new HashChangeEvent('hashchange')); });
       location.hash = RUTA[tipo];
     };
     return;

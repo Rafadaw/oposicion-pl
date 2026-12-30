@@ -92,6 +92,7 @@ export async function pantallaImprimir(main, [lista = '', modo = 'completo', ap 
   opciones.apuntes = conApuntes;
   const temas = (await temasConDatos()).filter(t => nums.includes(t.n));
   const textos = await Promise.all(temas.map(t => fetch(`contenido/tema-${String(t.n).padStart(2, '0')}.md`).then(r => r.ok ? r.text() : '').catch(() => '')));
+  if (!main.isConnected) return;      // mientras cargaba se ha ido a otra pantalla: no cambia el título
 
   // Nombre que propone el navegador para el archivo
   const titulo = temas.length === 1 ? `Tema ${temas[0].n} - ${temas[0].corto}${repaso ? ' (repaso)' : ''}`

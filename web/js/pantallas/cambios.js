@@ -56,6 +56,7 @@ export async function pantalla(main, params = []) {
 // Hoja para guardar con los temas impresos: todos los cambios, con una casilla para ir marcándolos a mano
 export async function hoja(main) {
   const r = await registro();
+  if (!main.isConnected) return;
   document.title = 'Cambios en los temas - Oposición PL';
   main.innerHTML = `
     <div class="no-imprimir">

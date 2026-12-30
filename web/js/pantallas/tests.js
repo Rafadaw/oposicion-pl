@@ -128,17 +128,20 @@ const prep = { temas: new Set(), numero: 20, tiempo: true, soloRevisadas: false,
 
 export async function preparar(main, params) {
   const todas = await db.todos('preguntas');
+  if (!main.isConnected) return;      // mientras cargaba se ha ido a otra pantalla: no empieza ningún test
   if (params[0] === 'rapido') return empezar({ preguntas: elegir(todas, { numero: 10 }), modo: 'Test rápido', tiempo: true });
   if (params[0] === 'tema' && params[1]) { prep.temas = new Set([Number(params[1])]); history.replaceState(null, '', '#test'); }
   // «Mis fallos por repasar»: hasta 10, las más falladas primero; sin tiempo
   if (params[0] === 'fallos') {
     const { intentos, banco } = await datosTests();
+    if (!main.isConnected) return;
     const cola = colaFallos(intentos, banco).slice(0, 10).map(c => banco.get(c.pid));
     if (!cola.length) { avisar('No tienes preguntas por repasar'); location.replace('#estudiar'); return; }
     return empezar({ preguntas: elegir(cola, { numero: 10 }), modo: 'Repaso de fallos', tiempo: false });
   }
   if (params[0] === 'repetir' && params[1]) {
     const it = await db.uno('intentos', Number(params[1]));
+    if (!main.isConnected) return;
     const ids = new Set(it.respuestas.filter(r => !r.ok).map(r => r.pid));
     return empezar({ preguntas: elegir(todas.filter(p => ids.has(p.id)), { numero: 999 }), modo: 'Repaso de falladas', tiempo: false });
   }

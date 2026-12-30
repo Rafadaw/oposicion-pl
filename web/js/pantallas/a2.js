@@ -129,7 +129,8 @@ export function pista(main) {
 // ======================= Tests =======================
 const NOMBRE = { simulacro: 'Simulacro del A2', falladas: 'Falladas del A2' };
 async function lanzar(clase) {
-  const preguntas = elegirPreguntas(clase, await banco(), await intentos());
+  const donde = location.hash, preguntas = elegirPreguntas(clase, await banco(), await intentos());
+  if (location.hash !== donde) return;      // mientras cargaba se ha ido a otra pantalla
   empezar({ preguntas, modo: NOMBRE[clase] || nBloque(clase), tiempo: clase === 'simulacro', limite: SIMULACRO.minutos * 60, aparte: {
     etiqueta: p => `Bloque ${p.bloque} · ${nBloque(p.bloque)}`, enBlanco: 'cuentan como fallo', volver: '#a2-test',
     guardar: async hecho => `#a2-resultado/${await guardarIntento(hecho, clase)}`,
@@ -211,6 +212,7 @@ export async function hojaA2(main, que, instrucciones) {
     { clave: 'circulacion', rotulo: 'Tercer examen', nombre: 'Circulación' }, { clave: 'papeles', rotulo: 'Trámites', nombre: 'Papeles y plazos' }];
   const elegidas = partes.filter(p => p.clave === que), lista = elegidas.length ? elegidas : partes, una = lista.length === 1;
   const textos = await Promise.all(lista.map(p => p.clave === 'pista' ? '' : texto(p.clave)));
+  if (!main.isConnected) return;
   const titulo = una ? `Carnet A2 - ${lista[0].nombre}` : 'Carnet A2 (moto)';
   document.title = `${titulo} - Oposición PL`;
   main.innerHTML = `

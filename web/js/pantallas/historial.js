@@ -163,7 +163,7 @@ async function borrarEntreno(e, marcas, repintar) {
   avisar(tambienMarcas ? 'Entreno y marcas borrados' : 'Entreno borrado', async () => {
     await db.guardar('entrenos', e);
     if (tambienMarcas) for (const m of ligadas) await db.guardar('marcas', m);
-    repintar();
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
 }
 

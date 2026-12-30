@@ -3,14 +3,12 @@
 //   con lo suyo y escribe oposicion-pl-sincro.json. Lo hace al abrir, al cambiar algo y al cerrar.
 // - Móvil (o navegadores sin acceso a carpetas): «Traer» abre el archivo de la carpeta y lo fusiona;
 //   «Enviar» guarda un oposicion-pl-movil-….json que el PC recoge la próxima vez.
-// La fusión no pierde nada: une los registros, gana el cambio más reciente y respeta lo borrado.
-import { db, ALMACENES, AUTONUM, leerBorrados, nuevoUid } from './db.js';
+// La fusión une los registros, se queda con el último cambio de cada cosa y respeta lo borrado.
+import { db, ALMACENES, AUTONUM, nuevoUid, separar, juntar, enTexto, fechasDe } from './db.js';
 import { cargarAjustes, hoyISO } from './util.js';
 
 const ARCHIVO_PC = 'oposicion-pl-sincro.json';
 const PATRON = /^oposicion-pl.*\.json$/i;
-// Ajustes propios de cada aparato: no viajan
-const LOCALES = ['tamano', 'modo', 'acento', 'tema', 'fondo', 'color', 'letra', 'contraste', 'reducirAnimaciones', 'ultimaCopia'];
 // Almacenes con clave natural (la misma cosa tiene la misma clave en todos los aparatos)
 const CLAVE_NATURAL = { ajustes: 'clave', temas: 'n', casos: 'id', convocatorias: 'id' };
 
@@ -51,20 +49,43 @@ export async function instantanea() {
       sinUid.forEach(o => { o._uid = CLAVE_NATURAL[n] ? `${n}:${o[CLAVE_NATURAL[n]]}` : nuevoUid(); o._mod = o._mod || 0; });
       await db.guardarVarios(n, sinUid, { crudo: true });
     }
-    datos[n] = n === 'ajustes'
-      ? lista.map(o => o.clave === 'general' ? { ...o, valor: Object.fromEntries(Object.entries(o.valor).filter(([k]) => !LOCALES.includes(k))) } : o)
-      : lista;
+    datos[n] = n === 'ajustes' ? lista.map(o => o.clave === 'general' ? paraViajar(o) : o) : lista;
   }
   return datos;
 }
+// Los ajustes que viajan: sin los propios del aparato y sin los que no has tocado
+export function paraViajar(reg) {
+  const _fechas = fechasDe(reg), partes = separar(reg);
+  for (const r in partes) if (!_fechas[r]) delete partes[r];
+  return { ...juntar({ ...reg, valor: {} }, partes), _fechas };
+}
 
 // ---------- Fusión ----------
+// Los ajustes y los temas juntan varias cosas: de cada una vale el último cambio. Devuelve el registro y cuántas cosas cambian por b
+function fusionarRegistro(a, b) {
+  const pa = separar(a), pb = separar(b), _fechas = fechasDe(a), fb = fechasDe(b);
+  let deB = 0;
+  for (const r in fb) {
+    const ta = enTexto(pa, r), tb = enTexto(pb, r), mia = _fechas[r] || 0;
+    // Con la misma fecha (datos de antes de la versión 15) se elige igual en los dos aparatos, para que acaben con lo mismo
+    if (fb[r] < mia || (fb[r] === mia && tb <= ta)) continue;
+    _fechas[r] = fb[r];
+    if (ta === tb) continue;
+    if (r in pb) pa[r] = pb[r]; else delete pa[r];
+    deB++;
+  }
+  return [{ ...juntar(a, pa), _fechas, _mod: Math.max(a._mod || 0, b._mod || 0) }, deB];
+}
+// Las preguntas de la app que no has tocado no cuentan como cambio: en un aparato recién instalado son las más nuevas, y pisarían
+// las que ya hayas revisado, corregido o borrado en el otro
+const fechaDe = (n, o) => n === 'preguntas' && o.app && !o.revisada && !o.recuperada ? 0 : o._mod || 0;
+
 // a: datos de este aparato; b: datos de otro. Devuelve los datos fusionados y cuántos registros cambian por b.
 export function fusionar(a, b) {
   const borrados = { ...(valorDe(a, 'borrados') || {}) };
   for (const [k, t] of Object.entries(valorDe(b, 'borrados') || {})) borrados[k] = Math.max(borrados[k] || 0, t);
   const res = { app: 'oposicion-pl', tipo: 'sincro', version: 1, fecha: new Date().toISOString() };
-  const remaps = {};
+  const remaps = {}, borrado = (n, o) => o._uid && borrados[o._uid] && fechaDe(n, o) <= borrados[o._uid];
   let deB = 0;
   for (const n of ALMACENES) {
     const la = (Array.isArray(a[n]) ? a[n] : []).filter(o => !(n === 'ajustes' && o.clave === 'borrados'));
@@ -84,14 +105,14 @@ export function fusionar(a, b) {
         if (id !== o.id) { remap.set(o.id, id); nuevo = { ...o, id }; }
         usadas.add(id);
       }
-      if (!ya) { mapa.set(k, nuevo); deB++; continue; }
-      if ((o._mod || 0) > (ya._mod || 0)) {
-        mapa.set(k, n === 'ajustes' && o.clave === 'general' ? { ...nuevo, valor: { ...ya.valor, ...o.valor } } : nuevo);
-        deB++;
-      }
+      if (!ya) { mapa.set(k, nuevo); if (!borrado(n, o)) deB++; continue; }
+      if (n === 'temas' || k === 'ajustes:general') {
+        const [junto, cambios] = fusionarRegistro(ya, o);
+        mapa.set(k, junto); deB += cambios;
+      } else if (fechaDe(n, o) > fechaDe(n, ya)) { mapa.set(k, nuevo); deB++; }
     }
-    res[n] = [...mapa.values()].filter(o => !(o._uid && borrados[o._uid] && (o._mod || 0) <= borrados[o._uid]));
-    if (res[n].length < mapa.size) deB++;
+    res[n] = [...mapa.values()].filter(o => !borrado(n, o));
+    if (la.some(o => borrado(n, o))) deB++;
   }
   // Los entrenos de b apuntan a las marcas con las claves de b
   const rm = remaps.marcas;
@@ -105,15 +126,10 @@ export function fusionar(a, b) {
 }
 const valorDe = (d, clave) => (Array.isArray(d.ajustes) ? d.ajustes : []).find(o => o.clave === clave)?.valor;
 
-// Escribe en este aparato los datos fusionados (conservando sus ajustes propios)
+// Escribe en este aparato los datos fusionados. Se fusionan otra vez con lo que haya ahora, por si has guardado algo mientras se
+// leían los archivos (los de la nube pueden tardar)
 async function aplicar(datos) {
-  const general = await db.uno('ajustes', 'general');
-  for (const n of ALMACENES) {
-    let lista = datos[n];
-    if (n === 'ajustes') lista = lista.map(o => o.clave === 'general' && general ? { ...o, valor: { ...o.valor, ...Object.fromEntries(LOCALES.filter(k => k in general.valor).map(k => [k, general.valor[k]])) } } : o);
-    await db.vaciar(n);
-    await db.guardarVarios(n, lista, { crudo: true });
-  }
+  await db.rehacer(hay => fusionar(hay, datos).datos);
   await cargarAjustes();
 }
 

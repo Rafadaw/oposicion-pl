@@ -264,6 +264,8 @@ async function restaurar() {
 // ---------- Sincronizar PC y móvil ----------
 const cuando = iso => { if (!iso) return ''; const d = new Date(iso); return `${fechaCorta(iso.slice(0, 10))} a las ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
+const recibidos = n => n === 1 ? '1 cambio recibido' : `${n} cambios recibidos`;
+
 async function pintarSincro(el) {
   if (!el) return;
   const ult = await sincro.ultimaSincro();
@@ -271,7 +273,7 @@ async function pintarSincro(el) {
   const permiso = h ? await sincro.permisoCarpeta() : null;
   el.innerHTML = `
     <h2 style="margin-top:0">Sincronizar PC y móvil</h2>
-    <p class="peq">Sin servidor: los datos viajan en archivos dentro de una carpeta de tu nube (Google Drive, OneDrive…). Al juntar, no se pierde nada: gana el cambio más reciente y lo borrado sigue borrado. La forma de la pantalla (tamaño, colores) es de cada aparato.</p>
+    <p class="peq">Sin servidor: los datos viajan en archivos dentro de una carpeta de tu nube (Google Drive, OneDrive…). Al juntar, vale el último cambio de cada cosa y lo borrado sigue borrado; lo que no hayas tocado en un aparato no cambia lo del otro. La forma de la pantalla (tamaño, colores) es de cada aparato.</p>
     ${sincro.hayCarpetas() ? `
       <h3>En este ordenador: automática</h3>
       ${h ? `<p>Carpeta: <strong>${esc(h.name)}</strong>${permiso === 'granted' ? ' · se sincroniza al abrir la app, al cambiar algo y al salir.' : ''}</p>
@@ -281,11 +283,11 @@ async function pintarSincro(el) {
         <button class="btn principal" id="s-elegir">Elegir carpeta</button>`}
       <details style="margin-top:.6rem"><summary style="cursor:pointer">Hacerlo a mano (como en el móvil)</summary>${manual()}</details>`
     : `<h3>En este aparato: con dos botones</h3>${manual()}`}
-    <p class="peq" id="s-estado">${ult ? `Última sincronización: ${cuando(ult.fecha)}${ult.traidos ? ` · ${ult.traidos} cambios recibidos` : ' · sin cambios nuevos'}.` : 'Aún no has sincronizado.'}${ult?.enviado ? ` Último envío: ${cuando(ult.enviado)}.` : ''}</p>`;
+    <p class="peq" id="s-estado">${ult ? `Última sincronización: ${cuando(ult.fecha)}${ult.traidos ? ` · ${recibidos(ult.traidos)}` : ' · sin cambios nuevos'}.` : 'Aún no has sincronizado.'}${ult?.enviado ? ` Último envío: ${cuando(ult.enviado)}.` : ''}</p>`;
 
   const est = el.querySelector('#s-estado');
   const hecho = r => {
-    avisar(r.traidos ? `Sincronizado: ${r.traidos} cambios recibidos` : 'Sincronizado: no había cambios nuevos');
+    avisar(r.traidos ? `Sincronizado: ${recibidos(r.traidos)}` : 'Sincronizado: no había cambios nuevos');
     if (r.traidos) window.dispatchEvent(new HashChangeEvent('hashchange')); else pintarSincro(el);
   };
   const fallo = e => { if (e?.name !== 'AbortError') { est.textContent = 'No se ha podido sincronizar: ' + (e?.message || e); avisar('No se ha podido sincronizar'); } };

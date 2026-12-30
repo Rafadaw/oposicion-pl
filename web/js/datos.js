@@ -23,11 +23,6 @@ export async function temasConDatos() {
   }));
 }
 
-export async function guardarTema(t) {
-  const { n, estado, apuntes, enlaces } = t;
-  await db.guardar('temas', { n, estado, apuntes, enlaces });
-}
-
 export const grupoDeTema = n => GRUPOS.find(g => n >= g.desde && n <= g.hasta);
 
 // Número de preguntas esperado en el examen por grupo (reparto proporcional de 50 preguntas)

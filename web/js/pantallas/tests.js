@@ -118,7 +118,7 @@ async function editarPregunta(p) {
       };
       el.querySelector('#borrar').onclick = async () => {
         await db.borrar('preguntas', p.id); cerrar(true);
-        avisar('Pregunta borrada', async () => { await db.guardar('preguntas', p); window.dispatchEvent(new HashChangeEvent('hashchange')); });
+        avisar('Pregunta borrada', async () => { await db.guardar('preguntas', { ...p, recuperada: true }); window.dispatchEvent(new HashChangeEvent('hashchange')); });
       };
     });
 }

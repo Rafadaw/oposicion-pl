@@ -1,6 +1,6 @@
 // Salud y dieta: cálculos (peso ideal del reconocimiento médico, gasto calórico, objetivo diario),
 // tabla de alimentos y fotos de progreso (estas se quedan en el aparato).
-import { db } from './db.js';
+import { db, SALUD_DEFECTO } from './db.js';
 import { dbLocal } from './sincro.js';
 import { estado, deISO, hoyISO, sumarDias } from './util.js';
 
@@ -19,7 +19,7 @@ export const MOMENTOS = [
   ['merienda', 'Merienda'], ['cena', 'Cena'], ['otros', 'Picoteo y bebidas'],
 ];
 
-export const datosSalud = () => ({ ritmo: 0.5, actividad: 'media', atletico: false, ...(estado.ajustes.salud || {}) });
+export const datosSalud = () => ({ ...SALUD_DEFECTO, ...(estado.ajustes.salud || {}) });
 
 // ---------- Reconocimiento médico ----------
 // Decreto 179/2021, anexo II.A.1 (agente, turno libre): excluye «obesidad o delgadez superior al 25 % del peso ideal»,

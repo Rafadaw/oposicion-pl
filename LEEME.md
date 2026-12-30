@@ -73,6 +73,16 @@ versión (`robot/temas-impresos.json`). Si falta algo, GitHub no publica la app.
 Ajustes → **Hacer copia** descarga un archivo `.json`. En el otro dispositivo, Ajustes → **Restaurar copia**.
 Restaurar sustituye todo lo que haya en ese dispositivo.
 
+## Sincronizar PC y móvil
+Ajustes → **Sincronizar PC y móvil**. Sin servidor: `web/js/sincro.js` junta los archivos `oposicion-pl*.json` de una carpeta de la
+nube con lo que hay en el aparato. De cada cosa vale el último cambio, y lo borrado sigue borrado.
+- Los ajustes y cada tema juntan varias cosas en un registro. Desde la versión 15, `_fechas` apunta cuándo cambió cada una
+  (`web/js/db.js`): lo que no se ha tocado no tiene fecha y no pisa lo del otro aparato.
+- Un ajuste nuevo se sincroniza sin hacer nada. Si es propio de cada aparato, va en `LOCALES`; si lleva dentro varias cosas que se
+  cambian por separado, en `CON_DATOS` o en `LISTAS`.
+- Las preguntas de la app que no se han revisado no cuentan como cambio: en un aparato recién instalado son las más nuevas.
+- Al cambiar `db.js` o `sincro.js`, pasa `node robot/pruebas-sincro.mjs` (no necesita navegador ni internet).
+
 ## Formato del CSV de preguntas
 ```
 tema;enunciado;a;b;c;d;correcta;explicacion;fuente
@@ -82,6 +92,7 @@ tema;enunciado;a;b;c;d;correcta;explicacion;fuente
 
 ## Para desarrollo
 - `web/` es la app: `index.html`, `css/app.css`, `js/` (módulos ES), `sw.js` (sin conexión), `manifest.webmanifest`.
-- `robot/` es el buscador automático: `novedades.py` y sus comprobaciones, `pruebas.py`.
+- `robot/` es el buscador automático: `novedades.py` y sus comprobaciones, `pruebas.py`. También guarda las comprobaciones de los
+  cambios en los temas (`cambios.py`) y de la sincronización (`pruebas-sincro.mjs`).
 - Datos oficiales en `js/temario.js` (Decreto 179/2021, anexo III) y `js/pruebas.js` (anexo V).
 - Al cambiar archivos, sube `VERSION` en `web/sw.js` para que los dispositivos instalados se actualicen.

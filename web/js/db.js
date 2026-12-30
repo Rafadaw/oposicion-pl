@@ -92,6 +92,24 @@ export const db = {
       tx.onerror = () => mal(tx.error);
     });
   },
+  // Lee todo, calcula y escribe en una sola operación: lo que se guarde mientras tanto espera su turno, y si algo falla no cambia nada
+  async rehacer(calcular) {
+    const d = await abrir();
+    return new Promise((ok, mal) => {
+      const tx = d.transaction(ALMACENES, 'readwrite'), hay = {};
+      tx.oncomplete = () => ok();
+      tx.onerror = tx.onabort = () => mal(tx.error);
+      let faltan = ALMACENES.length;
+      for (const n of ALMACENES) tx.objectStore(n).getAll().onsuccess = e => {
+        hay[n] = e.target.result;
+        if (--faltan) return;
+        try {
+          const nuevo = calcular(hay);
+          for (const m of ALMACENES) { const s = tx.objectStore(m); s.clear(); nuevo[m].forEach(o => s.put(o)); }
+        } catch (error) { mal(error); tx.abort(); }
+      };
+    });
+  },
 };
 
 // Registro de borrados (para que la sincronización no los resucite). Se guardan 180 días.
@@ -129,15 +147,69 @@ export const AJUSTES_DEFECTO = {
   salud: null,              // { altura, nacimiento, actividad, pesoObjetivo, ritmo, atletico, kcalManual }
   seguidas: [],             // ids de convocatorias marcadas con «Me interesa»
 };
+export const SALUD_DEFECTO = { ritmo: 0.5, actividad: 'media', atletico: false };
 
 export async function leerAjustes() {
   const fila = await db.uno('ajustes', 'general');
   return { ...AJUSTES_DEFECTO, ...(fila ? fila.valor : {}) };
 }
 
-export async function guardarAjustes(a) {
-  await db.guardar('ajustes', { clave: 'general', valor: a });
+// ---------- Registros que juntan varias cosas: los ajustes y cada tema (estado, apuntes y enlaces) ----------
+// Cada cosa se cambia por su lado, así que «_fechas» apunta cuándo cambió cada una. Al sincronizar vale el último cambio de
+// cada cosa, y lo que no has tocado en un aparato (no tiene fecha) no pisa lo que haya en el otro.
+
+// Propios de cada aparato: ni viajan ni llevan fecha
+const LOCALES = ['tamano', 'modo', 'acento', 'tema', 'fondo', 'color', 'letra', 'contraste', 'reducirAnimaciones', 'ultimaCopia'];
+// Ajustes que llevan dentro varias cosas: datos sueltos, o una lista de ids o de fichas con id. El plan físico va entero.
+const CON_DATOS = ['salud', 'objetivos'], LISTAS = ['seguidas', 'corregidos', 'ejerciciosPropios'];
+const SIN_TOCAR = { ...AJUSTES_DEFECTO, ...Object.fromEntries(Object.entries(SALUD_DEFECTO).map(([k, v]) => ['salud/' + k, v])), estado: 'sin', apuntes: '', enlaces: [] };
+
+// El registro, cosa a cosa: { fechaExamen: '2027-05-15', 'salud/altura': 180, 'seguidas/opo-valencia-2026': … }
+export function separar(reg) {
+  if (reg.clave !== 'general') return Object.fromEntries(['estado', 'apuntes', 'enlaces'].filter(k => k in reg).map(k => [k, reg[k]]));
+  const partes = {};
+  for (const [k, v] of Object.entries(reg.valor)) {
+    if (LOCALES.includes(k)) continue;
+    if (CON_DATOS.includes(k)) for (const c in v) partes[`${k}/${c}`] = v[c];
+    else if (LISTAS.includes(k)) for (const x of v || []) partes[`${k}/${x.id ?? x}`] = x;
+    else partes[k] = v;
+  }
+  return partes;
 }
+// Lo contrario: el mismo registro con esas cosas (y con los ajustes propios del aparato que ya tuviera)
+export function juntar(reg, partes) {
+  if (reg.clave !== 'general') return { ...reg, ...partes };
+  const valor = Object.fromEntries(Object.entries(reg.valor).filter(([k]) => LOCALES.includes(k)));
+  for (const [ruta, x] of Object.entries(partes)) {
+    const i = ruta.indexOf('/'), k = ruta.slice(0, i);
+    if (i < 0) valor[ruta] = x;
+    else if (LISTAS.includes(k)) (valor[k] ||= []).push(x);
+    else (valor[k] ||= {})[ruta.slice(i + 1)] = x;
+  }
+  return { ...reg, valor };
+}
+// Para comparar: vacío, sin poner y «como venía» son lo mismo
+export const enTexto = (partes, ruta) => { const x = partes[ruta] ?? SIN_TOCAR[ruta]; return x == null || x === '' ? '' : JSON.stringify(x); };
+// Cuándo cambió cada cosa. Lo guardado antes de la versión 15 no lo dice: lo que tiene algo puesto toma la fecha del registro
+export function fechasDe(reg) {
+  const fechas = { ...reg._fechas }, partes = separar(reg);
+  for (const r in partes) if (!fechas[r] && enTexto(partes, r) !== enTexto({}, r)) fechas[r] = reg._mod || 1;
+  return fechas;
+}
+// El registro ya cambiado, con la fecha de lo que ha quedado distinto (siempre posterior a la que tenía, aunque algún reloj vaya mal)
+export function fechado(antes, ahora, cuando = Date.now()) {
+  const _fechas = fechasDe(antes), a = separar(antes), b = separar(ahora);
+  for (const r in { ...a, ...b }) if (enTexto(a, r) !== enTexto(b, r)) _fechas[r] = Math.max(cuando, (_fechas[r] || 0) + 1);
+  return { ...ahora, _fechas };
+}
+// Se cambia sobre lo que haya guardado en ese momento, para no pisar lo que haya puesto otra ventana de la app
+async function cambiarRegistro(nombre, vacio, cambiar) {
+  const s = await almacen(nombre, 'readwrite');
+  const antes = await peticion(s.get(vacio[NATURAL[nombre]])) || vacio;
+  return peticion(s.put(sellar(nombre, fechado(antes, cambiar(antes)))));
+}
+export const guardarAjustes = cambios => cambiarRegistro('ajustes', { clave: 'general', valor: {} }, r => ({ ...r, valor: { ...r.valor, ...cambios } }));
+export const guardarTema = ({ n, estado, apuntes, enlaces }) => cambiarRegistro('temas', { n }, r => ({ ...r, estado, apuntes, enlaces }));
 
 // Copia de seguridad completa
 export async function exportarTodo() {

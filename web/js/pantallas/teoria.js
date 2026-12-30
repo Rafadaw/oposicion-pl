@@ -1,8 +1,8 @@
 // Teoría: temario por grupos y detalle de cada tema (en escritorio, lista y detalle a la vez)
-import { db } from '../db.js';
+import { db, guardarTema } from '../db.js';
 import { esc, avisar, abrirDialogo, fechaCorta, hoyISO } from '../util.js';
 import { GRUPOS } from '../temario.js';
-import { temasConDatos, guardarTema, ESTADOS_TEMA, nombreEstado, preguntasEsperadas, grupoDeTema } from '../datos.js';
+import { temasConDatos, ESTADOS_TEMA, nombreEstado, preguntasEsperadas, grupoDeTema } from '../datos.js';
 import { nuevoBloque } from './calendario.js';
 import { markdownAHtml } from '../markdown.js';
 import { leyesDelTema } from '../novedades.js';

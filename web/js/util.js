@@ -9,7 +9,7 @@ export const estado = { ajustes: null };
 export async function cargarAjustes() { estado.ajustes = await leerAjustes(); return estado.ajustes; }
 export async function cambiarAjustes(cambios) {
   estado.ajustes = { ...estado.ajustes, ...cambios };
-  await guardarAjustes(estado.ajustes);
+  await guardarAjustes(cambios);
   aplicarApariencia();
 }
 export function minimaDe(idPrueba) {

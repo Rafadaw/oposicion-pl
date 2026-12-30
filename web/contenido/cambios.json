@@ -3,6 +3,14 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 15,
+   "fecha": "2026-12-30",
+   "temas": [],
+   "app": [
+    "Al sincronizar el PC y el móvil, un aparato recién instalado ya no borra lo que tengas en el otro. De cada ajuste, de cada tema y de cada pregunta que hayas revisado vale el último cambio, y lo que guardes mientras sincroniza no se pierde."
+   ]
+  },
+  {
    "version": 14,
    "fecha": "2026-12-30",
    "temas": [],

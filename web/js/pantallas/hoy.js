@@ -39,7 +39,7 @@ export async function pantalla(main) {
   const urgentes = plazos.filter(x => diasHasta(x.fecha) <= 10);
   const filasHoy = [
     ...(ses ? [`<div class="bloque f ${ses.hecha ? 'hecho' : ''}">${ses.hecha ? '<span class="sema good" role="img" aria-label="hecha"></span>' : '<span class="aro" role="img" aria-label="pendiente"></span>'}
-      <span class="txt espacio"><a href="#sesion/${ses.semana}/${ses.id}">${esc(ses.nombre)}</a><span class="peq">Entreno del plan${ses.hecha ? ' · hecho' : ''}</span></span></div>`] : []),
+      <span class="txt espacio"><a href="#sesion/${ses.semana}/${ses.id}">${esc(ses.nombre)}</a><span class="peq">Entreno del plan${ses.hecha ? ' · hecho' : ses.aMedias ? ' · a medias' : ''}</span></span></div>`] : []),
     ...bloques.map(b => {
       const t = TEMAS.find(x => x.n === b.tema);
       const tipo = b.tipo === 'repaso' ? 'Repaso' : b.tipo === 'fisico' ? 'Entreno' : 'Estudio';

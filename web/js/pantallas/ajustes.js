@@ -211,6 +211,7 @@ export async function pantalla(main, params) {
   main.querySelector('#borrar-todo').onclick = async () => {
     if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests, entrenos, pesos, dieta, fotos y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas. Si sincronizabas con una carpeta, este aparato deja de hacerlo (el archivo de la carpeta no se toca).', 'Borrar todo'))) return;
     for (const s of ALMACENES) await db.vaciar(s);
+    for (const k of ['sesionGuiada', 'simulacroFisico', 'practicaEnCurso']) localStorage.removeItem(k);      // lo que hubiera a medias
     await sincro.olvidarCarpeta();
     await borrarFotos().catch(() => {});
     estado.ajustes = { ...AJUSTES_DEFECTO };

@@ -4,7 +4,7 @@ import { esc, estado, hoyISO, diasHasta, fechaLarga, fechaCorta, mayus, minimaDe
 import { ico } from '../iconos.js';
 import { temasConDatos, resumenPruebas } from '../datos.js';
 import { formatearMarca, estadoMarca, faltaPara, textoDiferencia } from '../pruebas.js';
-import { sesionDeHoy, semanaActual } from './entreno.js';
+import { sesionDeHoy, semanaActual, guiadaEnCurso } from './entreno.js';
 import { simulacroEnCurso } from './simfisico.js';
 import { registrarMarca } from './fisico.js';
 import { resumenHoy, apuntarPeso, misDatos } from './salud.js';
@@ -95,7 +95,7 @@ export async function fisico(main) {
   const a = estado.ajustes;
   const f = await resumenFisico();
   const ses = await sesionDeHoy();
-  const enCurso = simulacroEnCurso();
+  const enCurso = simulacroEnCurso(), guiada = guiadaEnCurso();
   main.innerHTML = `
     ${cabecera({ titulo: 'Físico', sub: `Mínimas de ${a.sexo === 'H' ? 'hombres' : 'mujeres'} · hay que ser apto en las cuatro`, s: 'fisico',
       accion: pastilla({ id: 'reg', texto: 'Marca' }),
@@ -109,6 +109,7 @@ export async function fisico(main) {
         <h2 style="margin:.15rem 0 .6rem">${ses ? `Hoy: ${esc(ses.nombre)}${ses.hecha ? ' ✓' : ''}` : 'Hoy no hay sesión'}</h2>
         ${ses && !ses.hecha ? `<a class="btn principal ancho" href="#sesion/${ses.semana}/${ses.id}">Ver la sesión de hoy</a>` : ''}
       </section>` : ''}
+    ${guiada ? `<div class="aviso-caja">Tienes a medias «${esc(guiada.sesion.nombre)}», por el paso ${guiada.i + 1} de ${guiada.de}. <a href="#guiada">Continuar</a></div>` : ''}
     ${enCurso ? '<div class="aviso-caja">Tienes un simulacro físico a medias. <a href="#simulacro-fisico">Continuar</a></div>' : ''}
     <ul class="subs dos">
       ${fila({ href: '#plan', i: 'calendario', titulo: 'Plan de entrenamiento', desc: a.plan ? 'Sesiones de la semana y personalizar' : 'Elige un plan y la app te guía', dato: a.plan ? `Sem. ${semanaActual(a.plan)}` : '', s: 'fisico' })}

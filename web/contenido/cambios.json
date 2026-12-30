@@ -3,6 +3,15 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 18,
+   "fecha": "2026-12-30",
+   "temas": [],
+   "app": [
+    "La sesión guiada de entreno se puede dejar a medias: si sales con «atrás» o se cierra la app, luego sigue por el mismo paso. Lo verás en Físico, en el plan y en la propia sesión.",
+    "Al pulsar «Salir» eliges: guardarla como hecha hasta ahí, seguirla en otro momento o descartarla."
+   ]
+  },
+  {
    "version": 17,
    "fecha": "2026-12-30",
    "temas": [],

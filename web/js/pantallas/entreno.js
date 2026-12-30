@@ -22,7 +22,7 @@ export async function sesionDeHoy() {
   const s = sesionesDeSemana(plan, n).sesiones.find(x => x.fecha === hoyISO() && !x.saltada);
   if (!s) return null;
   const hecha = (await db.todos('entrenos')).some(e => e.semana === n && e.sesion === s.id && e.plan === plan.id);
-  return { ...s, semana: n, hecha };
+  return { ...s, semana: n, hecha, aMedias: !!guiadaDe(plan, n, s.id) };
 }
 
 function ritmoTexto(r) {
@@ -67,7 +67,7 @@ export async function pantallaPlan(main, params) {
   const p = planPorId(plan.id);
   const avisos = avisosDeSemana(sem);
   const ultimos = [...hechos].sort((a, b) => b.id - a.id).slice(0, 5);
-  const etiqueta = s => [s.saltada ? 'saltada' : '', s.movida ? 'movida' : '', s.personal ? 'personalizada' : ''].filter(Boolean)
+  const etiqueta = s => [guiadaDe(plan, n, s.id) ? 'a medias' : '', s.saltada ? 'saltada' : '', s.movida ? 'movida' : '', s.personal ? 'personalizada' : ''].filter(Boolean)
     .map(t => `<span class="estado">${t}</span>`).join(' ');
 
   main.innerHTML = `
@@ -183,10 +183,12 @@ export async function pantallaSesion(main, [n, id]) {
   if (!s) { location.hash = '#plan'; return; }
   const hecha = (await db.todos('entrenos')).some(e => e.plan === plan.id && e.semana === n && e.sesion === id);
   const avisos = avisosDeSemana(sem).filter(a => a.includes(s.nombre));
+  const aMedias = guiadaDe(plan, n, id);
   main.innerHTML = `
     <p><a href="#plan/${n}">‹ Semana ${n}</a></p>
     <h1>${esc(s.nombre)}</h1>
     <p class="sub">${mayus(fechaLarga(s.fecha))} · semana ${n}${hecha ? ' · hecha' : ''}${s.saltada ? ' · saltada' : ''}</p>
+    ${aMedias ? `<button class="btn principal ancho" id="seguir" style="margin-bottom:.9rem">Seguir por el paso ${aMedias.i + 1} de ${aMedias.de}</button>` : ''}
     ${!hecha ? `<section class="tarjeta">
       <p style="margin-top:0">${s.saltada ? 'Esta sesión está <strong>saltada</strong>: no cuenta como pendiente.' : s.movida ? `Movida: estaba prevista el ${fechaLarga(s.fechaPlan)}.` : '¿No puedes este día?'}</p>
       <div class="fila">
@@ -204,9 +206,10 @@ export async function pantallaSesion(main, [n, id]) {
     }).join('')}</ol>
       <a class="btn" href="#personalizar/${n}/${id}" style="margin-top:.5rem">Personalizar ejercicios</a>
     </section>
-    <button class="btn principal ancho" id="empezar" ${s.saltada ? 'disabled' : ''}>Empezar sesión guiada</button>`;
+    ${aMedias ? '' : `<button class="btn principal ancho" id="empezar" ${s.saltada ? 'disabled' : ''}>Empezar sesión guiada</button>`}`;
   main.querySelectorAll('[data-ej]').forEach(b => b.onclick = () => verEjercicio(b.dataset.ej));
-  main.querySelector('#empezar').onclick = () => { guiada = crearGuiada(plan, n, s); location.hash = '#guiada'; };
+  main.querySelector('#seguir')?.addEventListener('click', () => { location.hash = '#guiada'; });
+  main.querySelector('#empezar')?.addEventListener('click', () => empezarGuiada(main, plan, n, s));
   const cambiarSemana = async (fn) => {
     const cambios = clonar(plan.cambios || {});
     cambios[n] ||= {};
@@ -516,13 +519,54 @@ function editarPropio(e) {
 }
 
 // ---------- Sesión guiada ----------
-let guiada = null;   // { plan, semana, sesion, pasos[], i, inicio, hechos:Set }
+// Se guarda en el aparato a cada paso: si sales con «atrás» o se cierra la app, luego sigue por donde iba.
+// { plan, semana, sesion: { id, nombre, items }, i, hechos: [pasos], marcas: [ids], fecha del último paso hecho, seg, desde, fin }
+const CLAVE = 'sesionGuiada';
 let relojG = null;
-export const hayGuiada = () => !!guiada;
+const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } };
+const guardar = g => g ? localStorage.setItem(CLAVE, JSON.stringify(g)) : localStorage.removeItem(CLAVE);
+const cambiar = fn => { const g = leer(); if (g) { fn(g); guardar(g); } return g; };      // null si ya no hay sesión: acabada o descartada
 
-function crearGuiada(plan, semana, s) {
+// La que está a medias, con su total de pasos («de»). Si no tiene nada hecho, no cuenta como empezada.
+export function guiadaEnCurso() {
+  const g = leer();
+  return g && (g.hechos.length || g.marcas.length) ? { ...g, de: pasosDe(g.sesion.items).length } : null;
+}
+function guiadaDe(plan, semana, id) {
+  const g = guiadaEnCurso();
+  return g && g.plan === plan.id && g.semana === semana && g.sesion.id === id ? g : null;
+}
+
+// Tiempo de entreno (seg): lo que pasas dentro de la sesión, desde que entras («desde») hasta que sales.
+// Más de 2 horas entre un paso y el siguiente es que se cerró la app y se quedó a medias: ese rato no cuenta.
+function contar(g, sigue) {
+  const ms = Date.now() - (g.desde || 0);
+  if (ms < 2 * 3600000) g.seg += ms / 1000;
+  g.desde = sigue ? Date.now() : 0;
+}
+const alSalir = () => { if (location.hash !== '#guiada') cambiar(g => contar(g, false)); };
+
+// Pregunta qué hacer con una sesión: devuelve la clave del botón, o null si se cierra
+const preguntar = (titulo, texto, botones) => abrirDialogo(titulo, `<p>${esc(texto)}</p>
+  ${botones.map(([clave, t], k) => `<button class="btn ancho ${k ? '' : 'principal'}" data-r="${clave}" style="margin-top:.5rem">${t}</button>`).join('')}`,
+  (el, cerrar) => el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => cerrar(b.dataset.r)));
+
+async function empezarGuiada(main, plan, semana, s) {
+  const otra = guiadaEnCurso();
+  if (otra) {
+    const r = await preguntar('Tienes otra sesión a medias', `«${otra.sesion.nombre}», por el paso ${otra.i + 1} de ${otra.de}. ¿Qué hago con ella?`,
+      [['guardar', 'Guardarla como hecha hasta ahí'], ['descartar', 'Descartarla']]);
+    if (!r) return;
+    if (r === 'guardar') await guardarEntreno(otra);
+  }
+  clearInterval(relojG);
+  guardar({ plan: plan.id, semana, sesion: { id: s.id, nombre: s.nombre, items: s.items }, i: 0, hechos: [], marcas: [], fecha: hoyISO(), seg: 0 });
+  if (main.isConnected) location.hash = '#guiada';
+}
+
+function pasosDe(items) {
   const pasos = [];
-  for (const it of s.items) {
+  for (const it of items) {
     const { e, texto } = describirItem(it);
     const total = it.series || it.reps || 1;
     const porSerie = it.series && it.reps ? `${it.reps} repeticiones` : it.seg ? `${it.seg} s` : it.dist ? `${it.dist} m` : it.min ? `${it.min} min` : '';
@@ -531,7 +575,7 @@ function crearGuiada(plan, semana, s) {
       if (it.descanso && k < total) pasos.push({ tipo: 'descanso', seg: it.descanso, titulo: 'Descanso', sub: `Después: ${e.nombre} ${k + 1} de ${total}` });
     }
   }
-  return { plan, semana, sesion: s, pasos, i: 0, inicio: Date.now(), hechos: new Set(), marcas: [] };
+  return pasos;
 }
 
 export function pitido() {
@@ -545,63 +589,93 @@ export function pitido() {
 }
 
 export function pantallaGuiada(main) {
-  if (!guiada) { location.replace('#plan'); return; }
   clearInterval(relojG);
-  const g = guiada, p = g.pasos[g.i];
+  const g = leer();
+  if (!g) { location.replace('#plan'); return; }
+  const pasos = pasosDe(g.sesion.items), p = pasos[g.i];
   if (!p) return terminarGuiada(main);
-  const sig = g.pasos.slice(g.i + 1).find(x => x.tipo !== 'descanso');
+  contar(g, main.isConnected);
+  if (p.tipo === 'descanso') g.fin ||= Date.now() + p.seg * 1000;      // a qué hora acaba: sigue corriendo aunque mires otra pantalla
+  guardar(g);
+  window.addEventListener('hashchange', alSalir);
+  const sig = pasos.slice(g.i + 1).find(x => x.tipo !== 'descanso');
+  const quedan = fin => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
   main.innerHTML = `
-    <div class="fila entre"><button class="btn chico" id="salir">✕ Salir</button><strong>${esc(g.sesion.nombre)}</strong><span class="peq">${g.i + 1}/${g.pasos.length}</span></div>
-    <div class="barra" style="margin:.6rem 0"><i style="width:${g.i / g.pasos.length * 100}%"></i></div>
+    <div class="fila entre"><button class="btn chico" id="salir">✕ Salir</button><strong>${esc(g.sesion.nombre)}</strong><span class="peq">${g.i + 1}/${pasos.length}</span></div>
+    <div class="barra" style="margin:.6rem 0"><i style="width:${g.i / pasos.length * 100}%"></i></div>
     <section class="tarjeta" style="text-align:center;padding:1.5rem 1rem">
       <p class="peq">${p.tipo === 'descanso' ? 'Recupera' : esc(TIPOS_EJ[p.ej.tipo])}</p>
       <h1 style="font-size:1.6rem">${esc(p.titulo)}</h1>
       <p>${esc(p.sub)}</p>
       ${p.ritmo ? `<p><strong>${esc(p.ritmo)}</strong></p>` : ''}
-      ${p.seg ? `<div class="cifra reloj" id="cuenta" style="font-size:3.5rem;margin:.5rem 0">${fmt(p.seg)}</div>` : ''}
+      ${p.seg ? `<div class="cifra reloj" id="cuenta" style="font-size:3.5rem;margin:.5rem 0">${fmt(g.fin ? quedan(g.fin) : p.seg)}</div>` : ''}
       ${p.tipo !== 'descanso' && p.ej.como ? `<details style="text-align:left;margin-top:.6rem"><summary style="cursor:pointer">Cómo se hace</summary><ol>${p.ej.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${p.ej.ojo ? `<div class="aviso-caja">${esc(p.ej.ojo)}</div>` : ''}</details>` : ''}
       ${p.tipo === 'test' ? `<button class="btn suave ancho" id="marca" style="margin-top:.8rem">Registrar marca de ${esc(pruebaPorId(p.ej.prueba).corto)}</button>` : ''}
     </section>
     <div class="fila entre">
       <button class="btn" id="ant" ${g.i === 0 ? 'disabled' : ''}>‹ Atrás</button>
       ${p.tipo === 'descanso' ? '<button class="btn principal" id="ok">Saltar descanso ›</button>'
-        : p.seg ? '<button class="btn principal" id="go">Empezar</button>' : '<button class="btn principal" id="ok">Hecho ›</button>'}
+        : p.seg ? `<button class="btn principal" id="go" ${g.fin ? 'disabled' : ''}>${g.fin ? 'En marcha…' : 'Empezar'}</button>` : '<button class="btn principal" id="ok">Hecho ›</button>'}
     </div>
     ${sig ? `<p class="peq" style="margin-top:1rem">Siguiente: ${esc(sig.titulo)}</p>` : ''}
     <p class="peq">Mantén la pantalla encendida; sonará y vibrará al acabar cada tiempo.</p>`;
 
-  const avanzar = hecho => { if (hecho) g.hechos.add(g.i); g.i++; pantallaGuiada(main); };
-  const cuenta = (seg, alFinal) => {
-    const fin = Date.now() + seg * 1000;
+  const ir = fn => { if (cambiar(x => { fn(x); delete x.fin; })) pantallaGuiada(main); };
+  const avanzar = () => ir(x => {
+    if (p.tipo !== 'descanso') { if (!x.hechos.includes(x.i)) x.hechos.push(x.i); x.fecha = hoyISO(); }
+    x.i++;
+  });
+  const cuenta = fin => {
     const el = main.querySelector('#cuenta');
     relojG = setInterval(() => {
-      const r = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+      const r = quedan(fin);
       if (el) el.textContent = fmt(r);
-      if (r <= 0) { clearInterval(relojG); pitido(); alFinal(); }
+      if (r <= 0) { clearInterval(relojG); pitido(); avanzar(); }
     }, 250);
   };
-  if (p.tipo === 'descanso') cuenta(p.seg, () => avanzar(true));
-  main.querySelector('#go')?.addEventListener('click', e => { e.target.disabled = true; e.target.textContent = 'En marcha…'; cuenta(p.seg, () => avanzar(true)); });
-  main.querySelector('#ok')?.addEventListener('click', () => avanzar(p.tipo !== 'descanso'));
-  main.querySelector('#ant').onclick = () => { g.i = Math.max(0, g.i - 1); pantallaGuiada(main); };
-  main.querySelector('#marca')?.addEventListener('click', async () => { const id = await registrarMarca(p.ej.prueba); if (typeof id === 'number') g.marcas.push(id); });
+  if (g.fin) cuenta(g.fin);
+  main.querySelector('#go')?.addEventListener('click', e => {
+    const fin = Date.now() + p.seg * 1000;
+    cambiar(x => { x.fin = fin; });
+    e.target.disabled = true; e.target.textContent = 'En marcha…'; cuenta(fin);
+  });
+  main.querySelector('#ok')?.addEventListener('click', avanzar);
+  main.querySelector('#ant').onclick = () => ir(x => { x.i = Math.max(0, x.i - 1); });
+  main.querySelector('#marca')?.addEventListener('click', async () => { const id = await registrarMarca(p.ej.prueba); if (typeof id === 'number') cambiar(x => { x.marcas.push(id); }); });
   main.querySelector('#salir').onclick = async () => {
-    if (await confirmar('¿Salir de la sesión? Puedes guardarla como hecha hasta donde has llegado.', 'Guardar y salir')) terminarGuiada(main);
+    const r = await preguntar('¿Salir de la sesión?', 'Guárdala como hecha hasta donde has llegado, o déjala a medias para seguir luego.',
+      [['guardar', 'Guardar y salir'], ['luego', 'Seguir en otro momento'], ['descartar', 'Descartar lo hecho']]);
+    if (!r) return;
+    if (r === 'guardar') return terminarGuiada(main);
+    clearInterval(relojG);
+    const x = cambiar(y => { delete y.fin; contar(y, false); });
+    if (r === 'descartar') {
+      guardar(null);
+      avisar('Sesión descartada', () => { guardar(x); window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    } else if (guiadaEnCurso()) avisar('Se queda a medias: síguela cuando quieras');
+    location.hash = `#plan/${g.semana}`;
   };
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 async function terminarGuiada(main) {
   clearInterval(relojG);
-  const g = guiada; guiada = null;
-  const trabajo = g.pasos.filter(p => p.tipo !== 'descanso').length;
-  const hechos = [...g.hechos].filter(i => g.pasos[i].tipo !== 'descanso').length;
+  const g = leer();
+  if (!g) return;
+  guardar(null);
+  contar(g, false);
+  const total = await guardarEntreno(g);
+  avisar(g.hechos.length === total ? '¡Sesión completada!' : `Sesión guardada: ${g.hechos.length} de ${total} pasos`);
+  if (main.isConnected) location.hash = `#plan/${g.semana}`;      // si ha acabado mientras miras otra pantalla, no te mueve de ella
+}
+
+async function guardarEntreno(g) {
+  const total = pasosDe(g.sesion.items).filter(p => p.tipo !== 'descanso').length;
   // Se guarda lo que se hizo de verdad: si luego cambia el plan, el historial no cambia
   await db.guardar('entrenos', {
-    fecha: hoyISO(), origen: 'plan', plan: g.plan.id, semana: g.semana, sesion: g.sesion.id, nombre: g.sesion.nombre,
-    hechos, total: trabajo, duracion: Math.round((Date.now() - g.inicio) / 1000),
+    fecha: g.fecha, origen: 'plan', plan: g.plan, semana: g.semana, sesion: g.sesion.id, nombre: g.sesion.nombre,
+    hechos: g.hechos.length, total, duracion: Math.round(g.seg),
     items: g.sesion.items.map(it => ({ ...it, texto: describirItem(it).texto, nombreEj: ejercicioPorId(it.ej).nombre })), marcas: g.marcas,
   });
-  avisar(hechos === trabajo ? '¡Sesión completada!' : `Sesión guardada: ${hechos} de ${trabajo} pasos`);
-  if (main.isConnected) location.hash = `#plan/${g.semana}`;      // si ha acabado mientras miras otra pantalla, no te mueve de ella
+  return total;
 }

@@ -12062,7 +12062,7 @@
   {
    "enlace": "https://www.boe.es/",
    "error": null,
-   "fecha": "2026-12-30T12:45:25Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "boe",
    "nombre": "BOE: apertura de plazos",
    "ok": true
@@ -12070,7 +12070,7 @@
   {
    "enlace": "https://dogv.gva.es/es/",
    "error": null,
-   "fecha": "2026-12-30T12:56:26Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "dogv",
    "nombre": "DOGV: bases y normas",
    "ok": true
@@ -12078,7 +12078,7 @@
   {
    "enlace": "https://bop.dival.es/bop/",
    "error": null,
-   "fecha": "2026-12-30T12:56:26Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "bopv",
    "nombre": "Boletín de la provincia de València",
    "ok": true
@@ -12086,7 +12086,7 @@
   {
    "enlace": "https://bop.dipcas.es/PortalBOP/",
    "error": null,
-   "fecha": "2026-12-30T12:56:26Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "bopc",
    "nombre": "Boletín de la provincia de Castellón",
    "ok": true
@@ -12094,7 +12094,7 @@
   {
    "enlace": "https://www.valencia.es/cas/tramites/seguimiento-de-oposiciones?p_p_id=FrontOposiciones_INSTANCE_2eirpTaJ4QHi&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_esConcurso=false&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_jspPage=%2Ffront_ver_ficha_oposicion.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_valueVolver=%2Ffront_oposiciones.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicion=328&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicionTipo=O",
    "error": null,
-   "fecha": "2026-12-30T12:51:45Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "ficha",
    "nombre": "Ajuntament de València: ficha de tu oposición",
    "ok": true
@@ -12102,7 +12102,7 @@
   {
    "enlace": "https://www.boe.es/legislacion/",
    "error": null,
-   "fecha": "2026-12-30T12:45:25Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "leyes",
    "nombre": "BOE: leyes del temario",
    "ok": true
@@ -12110,15 +12110,23 @@
   {
    "enlace": "https://www.valencia.es/cas/actualidad",
    "error": null,
-   "fecha": "2026-12-30T12:45:25Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "ajuntament",
    "nombre": "Ajuntament de València: noticias",
    "ok": true
   },
   {
+   "enlace": "https://avsre.gva.es/es/web/ivaspe/actualidad",
+   "error": null,
+   "fecha": "2026-12-30T13:14:45Z",
+   "id": "ivaspe",
+   "nombre": "IVASPE (escuela de policía): noticias",
+   "ok": true
+  },
+  {
    "enlace": "https://spplb.org/actualidad",
    "error": null,
-   "fecha": "2026-12-30T12:45:25Z",
+   "fecha": "2026-12-30T13:14:45Z",
    "id": "spplb",
    "nombre": "SPPLB (sindicato de policías locales)",
    "ok": true
@@ -12469,6 +12477,58 @@
   "dogv:497831": "auto-san-vicente-del-raspeig-opo-2026",
   "dogv:499971": "auto-pedreguer-opo-2026",
   "dogv:500189": "auto-borriol-opo-2026"
+ },
+ "ivaspe": {
+  "https://avsre.gva.es/es/web/ivaspe/-/el-ivaspe-celebra-la-cuarta-edici%C3%B3n-del-curso-b%C3%A1sico-de-protecci%C3%B3n-civil": {
+   "fecha": "2025-07-15",
+   "inicial": true,
+   "titulo": "El IVASPE celebra la cuarta edición del Curso Básico de Protección Civil"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/el-ivaspe-clausura-la-62%C2%AA-edici%C3%B3n-del-curso-selectivo-de-la-escala-b%C3%A1sica-de-polic%C3%ADa-local-con-170-nuevos-agentes-formados-cheste-valencia-5-de-junio-de-2026-1": {
+   "fecha": "2026-06-16",
+   "inicial": true,
+   "titulo": "El IVASPE clausura la 62ª edición del curso selectivo de la Escala Básica de Policía Local con 170 nuevos agentes formados Cheste (Valencia), 5 de junio de 2026"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/el-ivaspe-impulsa-en-almussafes-la-3%C2%AA-edici%C3%B3n-del-curso-b%C3%A1sico-para-voluntariado-de-protecci%C3%B3n-civil": {
+   "fecha": "2025-06-27",
+   "inicial": true,
+   "titulo": "El IVASPE impulsa en Almussafes la 3ª edición del Curso Básico para Voluntariado de Protección Civil"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/el-ivaspe-lanza-el-curso-b%C3%A1sico-de-capacitaci%C3%B3n-para-miembros-de-los-%C3%93rganos-t%C3%A9cnicos-de-selecci%C3%B3n": {
+   "fecha": "2025-07-02",
+   "inicial": true,
+   "titulo": "El IVASPE lanza el Curso Básico de Capacitación para Miembros de los Órganos Técnicos de Selección"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/el-ivaspe-selecciona-a-las-parejas-polic%C3%ADa-perro-para-el-pr%C3%B3ximo-curso-de-unidad-canina": {
+   "fecha": "2025-09-12",
+   "inicial": true,
+   "titulo": "El IVASPE selecciona a las parejas policía-perro para el próximo curso de unidad canina"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/la-generalitat-forma-a-polic%C3%ADas-locales-para-actuar-con-eficacia-ante-delitos-de-usurpaci%C3%B3n-ilegal-de-vivienda-y-allanamiento-de-morada": {
+   "fecha": "2025-07-21",
+   "inicial": true,
+   "titulo": "La Generalitat forma a policías locales para actuar con eficacia ante delitos de usurpación ilegal de vivienda y allanamiento de morada"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/la-generalitat-formar%C3%A1-este-a%C3%B1o-a-600-agentes-de-polic%C3%ADa-local-a-trav%C3%A9s-del-ivaspe": {
+   "fecha": "2025-09-15",
+   "inicial": true,
+   "titulo": "La Generalitat formará este año a 600 agentes de Policía Local a través del IVASPE"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/m%C3%A1s-de-230-futuros-polic%C3%ADas-locales-inician-sus-pr%C3%A1cticas-en-municipios-de-la-comunitat-valenciana": {
+   "fecha": "2025-07-04",
+   "inicial": true,
+   "titulo": "Más de 230 futuros policías locales inician sus prácticas en municipios de la Comunitat Valenciana"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/polic%C3%ADas-locales-se-forman-en-el-manejo-de-drones-en-un-curso-homologado-por-el-ivaspe": {
+   "fecha": "2025-06-13",
+   "inicial": true,
+   "titulo": "Policías locales se forman en el manejo de drones en un curso homologado por el IVASPE"
+  },
+  "https://avsre.gva.es/es/web/ivaspe/-/valderrama-resalta-la-importancia-de-la-coordinaci%C3%B3n-con-las-polic%C3%ADas-locales-para-impulsar-el-desarrollo-normativo-en-seguridad-y-emergencias": {
+   "fecha": "2025-06-19",
+   "inicial": true,
+   "titulo": "Valderrama resalta la importancia de la coordinación con las policías locales para impulsar el desarrollo normativo en seguridad y emergencias"
+  }
  },
  "leyes": {
   "fechas": {

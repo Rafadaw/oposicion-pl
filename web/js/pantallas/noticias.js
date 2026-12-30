@@ -1,7 +1,8 @@
 // Noticias: lo que el buscador automático encuentra en boletines y webs oficiales, por días y con su enlace.
-import { esc, hoyISO, sumarDias, fechaLarga, mayus, avisar } from '../util.js';
+import { esc, hoyISO, sumarDias, fechaLarga, mayus } from '../util.js';
 import { cabecera, pastilla } from '../vista.js';
 import { novedades, comprobar, paraMi, sinVer, marcarVistas, cuando, diasParado, PAGINA_ROBOT } from '../novedades.js';
+import { actualizarTodo } from '../actualizar.js';
 
 // Categoría: nombre y tono
 export const CATEGORIAS = {
@@ -31,7 +32,7 @@ export const avisoParado = () => diasParado() >= 3
   ? `<div class="aviso-caja mal">El buscador automático no trae nada desde ${cuando(novedades().actualizado)}. Puede haberse parado: <a href="${PAGINA_ROBOT}" target="_blank" rel="noopener">míralo en GitHub</a> (si pone «disabled», pulsa «Enable workflow»).</div>` : '';
 
 const fuentes = d => `<details class="tarjeta" id="fuentes"><summary><h2>De dónde salen</h2></summary>
-  <p>Un programa gratuito lee estas páginas dos veces al día (por la mañana y a media tarde) y publica aquí lo que encuentra. Sigue reglas fijas, así que puede equivocarse o saltarse algo: lo que vale es siempre el enlace oficial.</p>
+  <p>Un programa gratuito lee estas páginas dos veces al día (por la mañana y por la tarde, aunque a veces se retrasa) y cuando lo pides con «Actualizar», y publica aquí lo que encuentra. Sigue reglas fijas, así que puede equivocarse o saltarse algo: lo que vale es siempre el enlace oficial.</p>
   <ul class="lista">${d.fuentes.map(f => `<li><div class="item"><span class="sema ${f.ok ? 'good' : 'warn'}" role="img" aria-label="${f.ok ? 'funciona' : 'no ha respondido'}"></span>
     <span class="espacio"><a href="${esc(f.enlace)}" target="_blank" rel="noopener">${esc(f.nombre)}</a>
     <span class="peq" style="display:block">${f.ok ? `Leída ${cuando(f.fecha)}` : `No ha respondido (${esc(f.error || 'sin detalle')}). ${f.fecha ? `Última lectura: ${cuando(f.fecha)}` : 'Aún no se ha podido leer'}`}</span></span></div></li>`).join('')}</ul>
@@ -42,17 +43,10 @@ export async function pantalla(main) {
   const d = novedades();
   const cab = cabecera({ titulo: 'Noticias', sub: d ? `Última búsqueda: ${cuando(d.actualizado)}` : 'Boletines y webs oficiales, dos veces al día',
     volver: '#agenda', textoVolver: 'Volver a Agenda', accion: pastilla({ id: 'mirar', i: 'sincro', texto: 'Actualizar' }), s: 'agenda' });
-  const alMirar = async e => {
-    e.currentTarget.disabled = true;
-    const r = await comprobar();
-    if (!location.hash.startsWith('#noticias')) return;
-    avisar(r === null ? 'No se ha podido conectar: prueba más tarde' : r ? 'Noticias actualizadas' : `Ya tienes lo último (${cuando(novedades().actualizado)})`);
-    if (!r) pantalla(main);      // si ha llegado algo nuevo, la pantalla se repinta sola
-  };
 
   if (!d) {
     main.innerHTML = `${cab}<p class="vacio" id="espera" aria-live="polite">Descargando las noticias…</p>`;
-    main.querySelector('#mirar').onclick = alMirar;
+    main.querySelector('#mirar').onclick = actualizarTodo;
     comprobar().then(r => { const e = main.querySelector('#espera'); if (r === null && e) e.textContent = 'No se han podido descargar las noticias. Comprueba la conexión y pulsa «Actualizar».'; });
     return;
   }
@@ -76,7 +70,7 @@ export async function pantalla(main) {
     <p style="margin-bottom:1rem"><a class="btn" href="${PRENSA}" target="_blank" rel="noopener">Buscar más en la prensa ↗</a></p>
     ${fuentes(d)}`;
 
-  main.querySelector('#mirar').onclick = alMirar;
+  main.querySelector('#mirar').onclick = actualizarTodo;
   main.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { filtro = b.dataset.cat; cuantas = POR_PAGINA; pantalla(main); });
   main.querySelector('#mas')?.addEventListener('click', () => { cuantas += POR_PAGINA; pantalla(main); });
 }

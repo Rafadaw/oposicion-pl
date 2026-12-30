@@ -3,6 +3,15 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 19,
+   "fecha": "2026-12-30",
+   "temas": [],
+   "app": [
+    "Botón «Actualizar todo» en Inicio, Noticias, Convocatorias y Ajustes: descarga lo último, mira si hay una versión nueva, sincroniza la carpeta del PC y pide otra búsqueda en los boletines, sin esperar a su hora. En el PC la búsqueda se lanza sola; en el móvil se lanza desde GitHub, con tu cuenta.",
+    "«Borrar todo» ya no deja la app sin las preguntas de test que trae: vuelven a cargarse al momento. También se completan al restaurar una copia antigua."
+   ]
+  },
+  {
    "version": 18,
    "fecha": "2026-12-30",
    "temas": [],

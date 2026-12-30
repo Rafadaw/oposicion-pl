@@ -6,6 +6,8 @@ import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchiv
 import { PRUEBAS, formatearMarca, parsearMarca } from '../pruebas.js';
 import { ico } from '../iconos.js';
 import { fila, cabecera } from '../vista.js';
+import { reponerPreguntasApp } from '../preguntas.js';
+import { actualizarTodo, versionInstalada } from '../actualizar.js';
 import { misDatos } from './salud.js';
 import * as S from '../salud.js';
 
@@ -174,8 +176,8 @@ export async function pantalla(main, params) {
     <section class="tarjeta" data-sub="version">
       <h2 style="margin-top:0">Versión de la app</h2>
       <p id="version-txt">Comprobando…</p>
-      <div class="fila"><button class="btn" id="buscar-act">Buscar actualización</button></div>
-      <p class="peq">Con internet, la app se actualiza sola al abrirla; tus datos no se tocan. Las marcas se revisaron el 14/12/2026; los temas, cada vez que cambia una ley. Las convocatorias y las <a href="#noticias">noticias</a> se buscan solas dos veces al día.</p>
+      <div class="fila"><button class="btn principal" id="actualizar">Actualizar todo</button></div>
+      <p class="peq">Con internet, la app se actualiza sola al abrirla; tus datos no se tocan. Las marcas se revisaron el 14/12/2026; los temas, cada vez que cambia una ley. Las convocatorias y las <a href="#noticias">noticias</a> se buscan solas dos veces al día. Con «Actualizar todo» se hace en el momento.</p>
       <p><a href="#cambios">Qué ha cambiado en cada versión</a></p>
     </section>`;
 
@@ -212,6 +214,7 @@ export async function pantalla(main, params) {
     if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests, entrenos, pesos, dieta, fotos y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas. Si sincronizabas con una carpeta, este aparato deja de hacerlo (el archivo de la carpeta no se toca).', 'Borrar todo'))) return;
     for (const s of ALMACENES) await db.vaciar(s);
     for (const k of ['sesionGuiada', 'simulacroFisico', 'practicaEnCurso']) localStorage.removeItem(k);      // lo que hubiera a medias
+    await reponerPreguntasApp();
     await sincro.olvidarCarpeta();
     await borrarFotos().catch(() => {});
     estado.ajustes = { ...AJUSTES_DEFECTO };
@@ -253,6 +256,7 @@ async function restaurar() {
   if (!(await confirmar(`Copia del ${fecha}: ${datos.marcas?.length || 0} marcas, ${datos.preguntas?.length || 0} preguntas, ${datos.intentos?.length || 0} tests. Sustituirá TODO lo que hay ahora en este dispositivo.`, 'Restaurar'))) return;
   try {
     await importarTodo(datos);
+    await reponerPreguntasApp();
     await cargarAjustes();
     if (!estado.ajustes.configurado) await cambiarAjustes({ configurado: true });
     aplicarApariencia();
@@ -326,36 +330,9 @@ const manual = () => `
   <p class="peq">Haz «Traer» al empezar a usar este aparato y «Enviar» al terminar.</p>
   <div class="fila"><button class="btn principal" id="s-traer">Traer</button><button class="btn" id="s-enviar">Enviar</button></div>`;
 
-// ---------- Versión: la instalada es el nombre de la caché del service worker (p. ej. «v6-2026-12-15») ----------
-const leerVersion = v => { const m = /^v(\d+)-(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? { n: Number(m[1]), txt: `Versión ${m[1]} · ${m[4]}/${m[3]}/${m[2]}` } : null; };
-async function versionInstalada() {
-  if (!('caches' in window)) return null;
-  return leerVersion((await caches.keys()).filter(k => /^v\d+-/.test(k)).sort((a, b) => leerVersion(b).n - leerVersion(a).n)[0]);
-}
-async function versionPublicada() {
-  const txt = await fetch('sw.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '');
-  return leerVersion(/const VERSION = '([^']+)'/.exec(txt)?.[1]);
-}
+// ---------- Versión y «Actualizar todo» ----------
 async function pintarVersion(main) {
-  const el = main.querySelector('#version-txt'), boton = main.querySelector('#buscar-act');
+  main.querySelector('#actualizar').onclick = actualizarTodo;
   const inst = await versionInstalada().catch(() => null);
-  el.innerHTML = inst ? `Tienes la <strong>${esc(inst.txt)}</strong>.` : 'Versión sin instalar en este aparato (se instala al abrirla desde internet).';
-  boton.onclick = async () => {
-    boton.disabled = true; boton.textContent = 'Buscando…';
-    try {
-      const pub = await versionPublicada();
-      if (!pub) throw new Error();
-      if (inst && pub.n <= inst.n) { avisar('Ya tienes la última versión'); boton.disabled = false; boton.textContent = 'Buscar actualización'; return; }
-      const reg = await navigator.serviceWorker?.getRegistration();
-      if (reg) {
-        await reg.update();
-        // el service worker nuevo se activa solo; se recarga cuando toma el control (o a los 4 s como mucho)
-        await new Promise(ok => { navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true }); setTimeout(ok, 4000); });
-      }
-      avisar(`Actualizando a la ${pub.txt}…`);
-      setTimeout(() => location.reload(), 600);
-    } catch {
-      avisar('Sin conexión: no se puede comprobar ahora'); boton.disabled = false; boton.textContent = 'Buscar actualización';
-    }
-  };
+  main.querySelector('#version-txt').innerHTML = inst ? `Tienes la <strong>${esc(inst.txt)}</strong>.` : 'Versión sin instalar en este aparato (se instala al abrirla desde internet).';
 }

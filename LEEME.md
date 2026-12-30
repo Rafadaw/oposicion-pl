@@ -51,6 +51,10 @@ Dos veces al día (hacia las 8:37 y las 16:37; una hora más tarde en verano, y 
   oficial de la oposición y las noticias del Ajuntament de València, IVASPE y SPPLB. Antes de leer una web comprueba su `robots.txt`.
 - **Qué guarda**: en la rama `novedades`, `estado.json` (su memoria) y `novedades.json` (lo que enseña la app). Después vuelve a
   publicar la web, que lo lleva en `contenido/novedades.json`. La app del PC lo descarga de la web publicada.
+- **Sin esperar a su hora**: el botón «Actualizar todo» de la app (`web/js/actualizar.js`) descarga lo último, mira si hay versión
+  nueva, sincroniza la carpeta y pide otra búsqueda. En el PC la lanza `servidor.py` con el programa `gh` y la sesión de GitHub que
+  ya haya en ese ordenador; en el móvil se abre la página del buscador en GitHub y se pulsa «Run workflow» con tu cuenta. La app no
+  guarda ninguna clave.
 - **Qué no ve**: el boletín de la provincia de Alicante no admite programas, así que faltan las bolsas de sus ayuntamientos (las
   oposiciones sí salen, por el BOE y el DOGV). Tampoco ve lo que un ayuntamiento anuncia solo en su web.
 - **Fichas revisadas a mano** (`web/contenido/convocatorias.json`): mandan sobre lo detectado; el buscador solo les añade lo nuevo.

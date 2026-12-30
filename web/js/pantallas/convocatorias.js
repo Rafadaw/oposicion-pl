@@ -6,6 +6,7 @@ import { db, nuevoId } from '../db.js';
 import { esc, estado, hoyISO, fechaCorta, diasHasta, abrirDialogo, avisar, cambiarAjustes, descargar, elegirArchivo } from '../util.js';
 import { cabecera, pastilla } from '../vista.js';
 import { novedades, cuando } from '../novedades.js';
+import { actualizarTodo } from '../actualizar.js';
 import { avisoParado } from './noticias.js';
 import { aICS } from '../ics.js';
 
@@ -119,7 +120,7 @@ export async function pantalla(main, params = []) {
   if (filtro.grupo === 'sigo' && !mias) filtro.grupo = 'abiertas';
 
   main.innerHTML = `
-    ${cabecera({ titulo: 'Convocatorias', sub: nov ? `Última búsqueda: ${cuando(nov.actualizado)}` : 'Oposiciones de agente y bolsas de interinos', volver: '#agenda', textoVolver: 'Volver a Agenda',
+    ${cabecera({ titulo: 'Convocatorias', sub: `${nov ? `Última búsqueda: ${cuando(nov.actualizado)}` : 'Oposiciones de agente y bolsas de interinos'} · <button type="button" class="btn-txt en-linea" id="mirar">Actualizar</button>`, volver: '#agenda', textoVolver: 'Volver a Agenda',
       accion: pastilla({ id: 'nueva', texto: 'Añadir' }), s: 'conv' })}
     ${avisoParado()}
     <div class="chips" role="group" aria-label="Qué convocatorias ver">
@@ -144,6 +145,7 @@ export async function pantalla(main, params = []) {
     </section>
     ${marcos.length ? `<h2>Lo que dice la ley</h2>${marcos.map(c => tarjeta(c, seg.has(c.id))).join('')}` : ''}`;
 
+  main.querySelector('#mirar').onclick = actualizarTodo;
   const pintar = () => {
     const txt = sinTildes(filtro.texto.trim());
     const encaja = c => (!filtro.provincia || c.provincia === filtro.provincia) && (!filtro.tipo || c.tipo === filtro.tipo) && (!txt || sinTildes(`${c.organismo} ${c.titulo}`).includes(txt));

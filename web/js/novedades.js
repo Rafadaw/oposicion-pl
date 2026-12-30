@@ -1,12 +1,14 @@
-// Novedades que encuentra el buscador automático (robot/novedades.py). GitHub lo ejecuta dos veces al día y publica el resultado
-// junto a la app, en contenido/novedades.json. Aquí se descarga, se guarda la última copia buena (para cuando no hay conexión)
-// y se avisa a las pantallas con el evento «novedades». Solo se descarga: no sale ningún dato del aparato.
+// Novedades que encuentra el buscador automático (robot/novedades.py). GitHub lo ejecuta dos veces al día, y cuando se le pide con
+// «Actualizar todo» (actualizar.js), y publica el resultado junto a la app, en contenido/novedades.json. Aquí se descarga, se guarda
+// la última copia buena (para cuando no hay conexión) y se avisa a las pantallas con el evento «novedades». Solo se descarga: no sale
+// ningún dato del aparato.
 import { estado, hoyISO, sumarDias } from './util.js';
 import { revisadoEn } from './cambios.js';
 
 // La app del PC (localhost) no lleva las novedades: las toma de la web publicada
 const DE_AQUI = 'contenido/novedades.json';
-const ORIGENES = ['localhost', '127.0.0.1'].includes(location.hostname) ? ['https://rafadaw.github.io/oposicion-pl/' + DE_AQUI, DE_AQUI] : [DE_AQUI];
+export const EN_PC = ['localhost', '127.0.0.1'].includes(location.hostname);
+const ORIGENES = EN_PC ? ['https://rafadaw.github.io/oposicion-pl/' + DE_AQUI, DE_AQUI] : [DE_AQUI];
 export const PAGINA_ROBOT = 'https://github.com/Rafadaw/oposicion-pl/actions/workflows/novedades.yml';
 const CADA = 10 * 60e3;       // no se vuelve a mirar antes de 10 minutos
 const ESPERA = 10e3;          // si la conexión no responde en 10 segundos, se deja para luego

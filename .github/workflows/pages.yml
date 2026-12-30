@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
+      url: ${{ steps.despliegue.outputs.page_url || steps.segundo.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,5 +34,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
+          name: web-${{ github.run_attempt }} # un nombre por intento: al relanzar un trabajo fallido, el paquete anterior sigue ahí
       - id: despliegue
         uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: web-${{ github.run_attempt }}
+      # A veces GitHub no encuentra el paquete que acaba de subir (pasó tres veces en diciembre de 2026): se espera y se repite
+      - if: steps.despliegue.outcome == 'failure'
+        run: sleep 30
+      - id: segundo
+        if: steps.despliegue.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: web-${{ github.run_attempt }}

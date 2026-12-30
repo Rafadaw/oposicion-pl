@@ -178,3 +178,8 @@ export async function cargarPreguntasApp() {
   localStorage.setItem('preguntasApp', firma);
   return guardar.length;
 }
+// Al borrar todo o restaurar una copia de otra versión faltan preguntas de la app, aunque ya se hubieran cargado
+export function reponerPreguntasApp() {
+  localStorage.removeItem('preguntasApp');
+  return cargarPreguntasApp().catch(() => 0);      // si falla, se cargan la próxima vez que se abra
+}

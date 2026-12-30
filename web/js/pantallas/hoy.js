@@ -14,6 +14,7 @@ import * as S from '../salud.js';
 import { ico } from '../iconos.js';
 import { fila } from '../vista.js';
 import { sinVer } from '../novedades.js';
+import { actualizarTodo } from '../actualizar.js';
 import { registro, porCorregir } from '../cambios.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -76,6 +77,7 @@ export async function pantalla(main) {
     <header class="cabecera inicio">
       <div class="cab-sup">
         <div class="cab-titulo"><p class="saludo">Hola${a.nombre ? ', ' + esc(a.nombre) : ''}</p><p class="suave">${mayus(fechaLarga(hoy))}</p></div>
+        <button type="button" class="btn-redondo" id="actualizar" aria-label="Actualizar todo">${ico('sincro')}</button>
         <a class="btn-redondo" href="#ajustes" aria-label="Ajustes">${ico('ajustes')}</a>
       </div>
       <div class="heroe">
@@ -123,6 +125,7 @@ export async function pantalla(main) {
       ${sem.racha >= 2 && !sem.hoyActivo ? `<p class="peq" style="margin:.7rem 0 0">Llevas ${sem.racha} días seguidos: haz algo hoy para no cortar la racha.</p>` : ''}
     </section>`;
 
+  main.querySelector('#actualizar').onclick = actualizarTodo;
   main.querySelector('#reg').onclick = async () => { if (await registrarMarca()) pantalla(main); };
   main.querySelector('#peso').onclick = async () => { if (await apuntarPeso()) pantalla(main); };
   main.querySelectorAll('[data-bloque]').forEach(c => c.onchange = async () => { await alternarBloque(Number(c.dataset.bloque)); pantalla(main); });

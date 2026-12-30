@@ -1,12 +1,12 @@
 // Service worker: guarda la app para que funcione sin conexión.
 // Al cambiar cualquier archivo, sube VERSION para que los dispositivos descarguen la nueva.
-const VERSION = 'v11-2026-12-21';
+const VERSION = 'v12-2026-12-30';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/util.js', 'js/datos.js', 'js/temario.js', 'js/pruebas.js', 'js/preguntas.js',
   'js/pantallas/hoy.js', 'js/pantallas/fisico.js', 'js/pantallas/teoria.js', 'js/pantallas/calendario.js',
   'js/pantallas/tests.js', 'js/pantallas/ajustes.js', 'js/pantallas/entreno.js', 'js/pantallas/asistente.js',
-  'js/pantallas/estadisticas.js', 'js/pantallas/importar.js', 'js/pantallas/historial.js', 'js/pantallas/pdf.js', 'js/pantallas/simfisico.js', 'js/pantallas/practicos.js', 'js/practicos.js', 'js/sincro.js', 'js/ics.js', 'js/salud.js', 'js/pantallas/salud.js', 'contenido/alimentos.json', 'js/pantallas/convocatorias.js', 'js/pantallas/portadas.js', 'js/iconos.js', 'contenido/convocatorias.json', 'contenido/preguntas.json', 'contenido/supuestos.json', 'contenido/valenciano.json', 'js/ejercicios.js', 'js/reloj.js', 'js/markdown.js', 'js/planificacion.js', 'js/vista.js', 'js/graficas.js', 'js/analisis.js', 'fuentes/nunito.woff2',
+  'js/pantallas/estadisticas.js', 'js/pantallas/importar.js', 'js/pantallas/historial.js', 'js/pantallas/pdf.js', 'js/pantallas/simfisico.js', 'js/pantallas/practicos.js', 'js/practicos.js', 'js/sincro.js', 'js/ics.js', 'js/salud.js', 'js/pantallas/salud.js', 'contenido/alimentos.json', 'js/pantallas/convocatorias.js', 'js/pantallas/portadas.js', 'js/pantallas/noticias.js', 'js/novedades.js', 'js/iconos.js', 'contenido/convocatorias.json', 'contenido/preguntas.json', 'contenido/supuestos.json', 'contenido/valenciano.json', 'js/ejercicios.js', 'js/reloj.js', 'js/markdown.js', 'js/planificacion.js', 'js/vista.js', 'js/graficas.js', 'js/analisis.js', 'fuentes/nunito.woff2',
   'icons/icon.svg', 'ejemplos/preguntas-ejemplo.csv', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
   ...Array.from({ length: 40 }, (_, i) => `contenido/tema-${String(i + 1).padStart(2, '0')}.md`),
 ];
@@ -39,7 +39,9 @@ self.addEventListener('fetch', e => {
 // cache: 'no-cache' pregunta siempre al servidor (GitHub Pages deja que el navegador guarde 10 minutos
 // los archivos y, sin esto, tras publicar se mezclaban pantallas viejas y nuevas).
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.endsWith('/novedades.json')) return;      // la app guarda su propia copia y tiene que saber si no hay conexión
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }).then(r => {
       const copia = r.clone();

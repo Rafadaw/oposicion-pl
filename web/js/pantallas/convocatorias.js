@@ -1,24 +1,53 @@
-// Convocatorias: oposiciones de agente, bolsas de interinos y otras fechas clave de la Comunitat Valenciana.
-// La app trae una lista revisada (contenido/convocatorias.json). Puedes añadir las tuyas o corregir las de la app:
-// se guardan en el almacén «convocatorias» con la misma clave, y sustituyen a la de la app.
+// Convocatorias: oposiciones de agente, bolsas de interinos y otras fechas clave de la Comunitat Valenciana. Se juntan tres listas:
+// - la revisada a mano que trae la app (contenido/convocatorias.json);
+// - las que el buscador automático detecta en los boletines (novedades.js). Si una es de la lista revisada, solo le añade lo nuevo;
+// - las tuyas y tus correcciones, en el almacén «convocatorias»: con la misma clave, sustituyen a la de la app.
 import { db } from '../db.js';
 import { esc, estado, hoyISO, fechaCorta, diasHasta, abrirDialogo, avisar, cambiarAjustes, descargar, elegirArchivo } from '../util.js';
+import { cabecera, pastilla } from '../vista.js';
+import { novedades, cuando } from '../novedades.js';
+import { avisoParado } from './noticias.js';
 import { aICS } from '../ics.js';
 
 export const TIPOS = { oposicion: 'Oposición', bolsa: 'Bolsa de interinos', oep: 'Oferta de empleo', curso: 'Curso IVASPE', otro: 'Otro' };
 const PROVINCIAS = ['Valencia', 'Alicante', 'Castellón'];
 const ETQ_FECHA = { bases: 'Bases publicadas', inscripcionDesde: 'Inscripción desde', inscripcionHasta: 'Inscripción hasta', examen: 'Examen' };
+// Las ofertas de empleo de Policía Local en el buscador de la Generalitat (para mirar las bolsas de Alicante, que no llegan aquí)
+const BUSCADOR_GVA = 'https://sede.gva.es/es/cercador-ocupacio-publica?descripcion=policia+local&tipoOrganismo=EELL';
 
 let lista_ = null;
 async function deLaApp() {
   if (!lista_) lista_ = await fetch('contenido/convocatorias.json').then(r => r.ok ? r.json() : []).catch(() => []);
   return lista_;
 }
-// Las de la app, con tus cambios encima; las ocultas no salen
+const esMarco = c => c.id.startsWith('marco-');
+
+// A una ficha revisada se le suma lo que el buscador ha visto después de revisarla y, si le faltaba, el plazo
+function conNovedades(c, a) {
+  if (!a) return c;
+  const f = c.fechas || {}, g = a.fechas, rev = c.revisado || '';
+  const r = { ...c, hitos: a.hitos, nuevos: a.hitos.filter(h => h.fecha > rev), movilidad: c.movilidad ?? (a.plazas === c.plazas ? a.movilidad : null) };
+  if (g.inscripcionHasta && (!f.inscripcionHasta || (g.inscripcionDesde > rev && g.inscripcionHasta > f.inscripcionHasta))) {
+    Object.assign(r, { fechas: { ...f, inscripcionDesde: g.inscripcionDesde, inscripcionHasta: g.inscripcionHasta }, plazo: a.plazo, calculada: true });
+  }
+  return r;
+}
+
+// Todas, con tus cambios encima; las ocultas no salen
 export async function todas() {
   const propias = new Map((await db.todos('convocatorias')).map(c => [c.id, c]));
-  const res = (await deLaApp()).map(c => propias.has(c.id) ? { ...propias.get(c.id), deApp: true, cambiada: true } : { ...c, deApp: true });
-  for (const c of propias.values()) if (!res.some(x => x.id === c.id)) res.push({ ...c, propia: true });
+  const revisadas = await deLaApp(), nov = novedades(), auto = nov?.convocatorias || [];
+  const ids = new Set(revisadas.map(c => c.id)), porFicha = new Map(auto.filter(a => a.ficha).map(a => [a.ficha, a]));
+  // Si una detectada que seguías pasa a tener ficha revisada, se sigue la ficha
+  const seg = estado.ajustes.seguidas || [], alDia = seg.map(id => auto.find(a => a.id === id && ids.has(a.ficha))?.ficha || id);
+  if (alDia.join() !== seg.join()) await cambiarAjustes({ seguidas: [...new Set(alDia)] });
+  const base = [...revisadas.map(c => conNovedades(c, porFicha.get(c.id))), ...auto.filter(a => !ids.has(a.ficha)).map(a => ({ ...a, auto: true, calculada: !!a.fechas.inscripcionHasta }))];
+  const res = base.map(c => {
+    const mia = propias.get(c.id);
+    const suyo = { documentos: nov?.miOposicion?.ficha === c.id ? nov.documentos : null, hitos: c.hitos, deApp: true };
+    return mia ? { ...mia, ...suyo, nuevos: (c.nuevos || c.hitos || []).filter(h => h.fecha > (mia.revisado || '')), cambiada: true } : { ...c, ...suyo };
+  });
+  for (const c of propias.values()) if (!base.some(x => x.id === c.id)) res.push({ ...c, propia: true });
   return res.filter(c => !c.oculta);
 }
 
@@ -30,6 +59,8 @@ export function estadoDe(c) {
     if (h <= f.inscripcionHasta) return 'abierta';
   } else if (f.inscripcionHasta && h <= f.inscripcionHasta) return 'abierta';
   if (f.examen && h <= f.examen) return 'en curso';
+  // Se ha abierto, pero no se sabe hasta cuándo: se da por abierta durante un mes
+  if (c.estado === 'mirar') return diasHasta(f.inscripcionDesde || f.bases || h) >= -30 ? 'abierta' : 'en curso';
   return c.estado === 'abierta' && f.inscripcionHasta && h > f.inscripcionHasta ? 'cerrada' : (c.estado || 'cerrada');
 }
 const NOMBRE_ESTADO = { abierta: 'Inscripción abierta', proxima: 'Inscripción próxima', anunciada: 'Anunciada', 'en curso': 'En curso', cerrada: 'Cerrada', resuelta: 'Resuelta' };
@@ -54,86 +85,173 @@ export async function proximosPlazos(dias = 60) {
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
-const filtro = { provincia: '', tipo: '', seguidas: false };
+// ---------- Pantalla ----------
+const GRUPOS = {
+  abiertas: ['Abiertas', ['abierta']], anunciadas: ['Anunciadas', ['proxima', 'anunciada']], curso: ['En curso', ['en curso']], cerradas: ['Cerradas', ['cerrada', 'resuelta']],
+};
+const EXPLICA = {
+  abiertas: 'Puedes apuntarte ahora. Primero, las que antes acaban.',
+  anunciadas: 'Tienen las bases publicadas, pero el plazo aún no se ha abierto. En las oposiciones se abre cuando salen en el BOE.',
+  curso: 'El plazo ya ha pasado: listas, tribunales y exámenes.',
+  cerradas: 'Terminadas o con el plazo cerrado.',
+  sigo: 'Las que has marcado con «Me interesa». Sus plazos salen en Inicio y sus novedades, en Noticias.',
+};
+const filtro = { grupo: 'abiertas', provincia: '', tipo: '', texto: '' };
+let cuantas = 40;
 
-export async function pantalla(main) {
-  const lista = await todas();
+// «Ajuntament d'Oriola / Ayuntamiento de Orihuela» → «Oriola / Orihuela»
+const pueblo = c => (c.organismo || '').replace(/(?:Ajuntament|Ayuntamiento)\s+(?:del\s+|de\s+|d['’])?/gi, '').trim() || c.titulo;
+const sinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const ultimoPaso = c => [...(c.nuevos || []), ...(c.hitos || [])].at(-1);
+const movida = c => ultimoPaso(c)?.fecha || fechasDe(c).filter(x => x.fecha <= hoyISO()).at(-1)?.fecha || '';
+
+export async function pantalla(main, params = []) {
+  const lista = await todas(), nov = novedades();
   const seg = new Set(estado.ajustes.seguidas || []);
-  const revisado = (await deLaApp()).map(c => c.revisado).filter(Boolean).sort().at(-1);
+  const grupoDe = c => Object.keys(GRUPOS).find(g => GRUPOS[g][1].includes(estadoDe(c))) || 'curso';
+  // Si vienes de una noticia (#convocatorias/clave), se enseña esa
+  const pedida = params[0] && lista.find(c => c.id === params[0]);
+  if (pedida && !esMarco(pedida)) Object.assign(filtro, { grupo: grupoDe(pedida), provincia: '', tipo: '', texto: '' });
   // Las fichas «marco-…» explican la norma (p. ej. los interinos): van aparte, al final
-  const marcos = lista.filter(c => c.id.startsWith('marco-'));
-  const vis = lista.filter(c => !c.id.startsWith('marco-')).filter(c => (!filtro.provincia || c.provincia === filtro.provincia) && (!filtro.tipo || c.tipo === filtro.tipo) && (!filtro.seguidas || seg.has(c.id)));
-  const grupos = [
-    ['Plazos de inscripción abiertos', vis.filter(c => estadoDe(c) === 'abierta')],
-    ['Próximas y anunciadas', vis.filter(c => ['proxima', 'anunciada'].includes(estadoDe(c)))],
-    ['En curso (inscripción cerrada)', vis.filter(c => estadoDe(c) === 'en curso')],
-    ['Cerradas o resueltas', vis.filter(c => ['cerrada', 'resuelta'].includes(estadoDe(c)))],
-  ];
-  const chips = (campo, valores) => `<button class="chip" data-f="${campo}" data-v="" aria-pressed="${!filtro[campo]}">Todas</button>` +
-    valores.map(([v, t]) => `<button class="chip" data-f="${campo}" data-v="${esc(v)}" aria-pressed="${filtro[campo] === v}">${esc(t)}</button>`).join('');
+  const normales = lista.filter(c => !esMarco(c)), marcos = lista.filter(esMarco);
+  const cuenta = g => normales.filter(c => grupoDe(c) === g).length;
+  const mias = normales.filter(c => seg.has(c.id)).length;
+  if (filtro.grupo === 'sigo' && !mias) filtro.grupo = 'abiertas';
 
   main.innerHTML = `
-    <p><a href="#agenda">‹ Agenda</a></p>
-    <div class="fila entre"><h1>Convocatorias</h1>
-      <span class="fila"><button class="btn" id="mas">Actualizar o importar</button><button class="btn principal" id="nueva">+ Añadir</button></span></div>
-    <p class="sub">Oposiciones de agente, bolsas de interinos y fechas clave de la Comunitat Valenciana.</p>
-    <div class="aviso-caja">Lista revisada en los boletines oficiales el ${revisado ? fechaCorta(revisado) : '—'}. Los plazos cambian: antes de inscribirte, comprueba siempre el boletín o la sede del ayuntamiento (botón «Fuente oficial» de cada una). Si ves algo distinto, corrígelo con «Editar».</div>
-    <div class="chips" role="group" aria-label="Provincia" style="margin:.8rem 0 .3rem">${chips('provincia', PROVINCIAS.map(p => [p, p]))}</div>
-    <div class="chips" role="group" aria-label="Tipo" style="margin:.3rem 0">${chips('tipo', Object.entries(TIPOS).filter(([k]) => lista.some(c => c.tipo === k && !c.id.startsWith('marco-'))))}</div>
-    <label class="fila" style="margin:.4rem 0 1rem"><input type="checkbox" id="solo-seg" ${filtro.seguidas ? 'checked' : ''}> Solo las que me interesan (${seg.size})</label>
-    ${grupos.map(([titulo, cs]) => cs.length ? `<h2>${titulo} <span class="peq">(${cs.length})</span></h2>${cs.map(c => tarjeta(c, seg.has(c.id))).join('')}` : '').join('')}
-    ${vis.length ? '' : '<p class="vacio">No hay convocatorias con estos filtros.</p>'}
-    ${marcos.length ? `<h2>Lo que dice la ley</h2>${marcos.map(c => tarjeta(c, seg.has(c.id))).join('')}` : ''}
+    ${cabecera({ titulo: 'Convocatorias', sub: nov ? `Última búsqueda: ${cuando(nov.actualizado)}` : 'Oposiciones de agente y bolsas de interinos', volver: '#agenda', textoVolver: 'Volver a Agenda',
+      accion: pastilla({ id: 'nueva', texto: 'Añadir' }), s: 'conv' })}
+    ${avisoParado()}
+    <div class="chips" role="group" aria-label="Qué convocatorias ver">
+      ${Object.entries(GRUPOS).map(([g, [nombre]]) => `<button class="chip" data-g="${g}" aria-pressed="${filtro.grupo === g}">${nombre} (${cuenta(g)})</button>`).join('')}
+      ${mias ? `<button class="chip" data-g="sigo" aria-pressed="${filtro.grupo === 'sigo'}">★ Me interesan (${mias})</button>` : ''}
+    </div>
+    <div class="filtros">
+      <input type="search" id="texto" placeholder="Buscar pueblo o ciudad" value="${esc(filtro.texto)}" aria-label="Buscar pueblo o ciudad">
+      <select id="provincia" aria-label="Provincia"><option value="">Toda la Comunitat</option>${PROVINCIAS.map(p => `<option ${filtro.provincia === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      <select id="tipo-ver" aria-label="Tipo"><option value="">Todo tipo</option>${Object.entries(TIPOS).filter(([k]) => normales.some(c => c.tipo === k)).map(([k, t]) => `<option value="${k}" ${filtro.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    </div>
+    <div id="resultado"></div>
     <section class="tarjeta">
       <h2>Cómo funcionan</h2>
       <ul>
-        <li><strong>Oposición (turno libre):</strong> bases en el boletín de la provincia y anuncio en el BOE; desde el día siguiente al anuncio del BOE hay <strong>20 días hábiles</strong> para inscribirse y pagar la tasa.</li>
-        <li><strong>Bolsa de interinos:</strong> lista de aspirantes que el ayuntamiento llama por orden para cubrir plazas temporalmente. Suele pedir los mismos requisitos que la oposición y una prueba más corta.</li>
-        <li>Marca «Me interesa» y sus plazos te saldrán en Hoy; con «Al calendario» los añades al calendario del móvil con aviso.</li>
+        <li><strong>Oposición (turno libre):</strong> primero salen las bases en el boletín de la provincia y después el anuncio en el BOE. Desde el día siguiente al del BOE corre el plazo para inscribirse y pagar la tasa: 20 días hábiles, o 10 en algunos ayuntamientos.</li>
+        <li><strong>Bolsa de interinos:</strong> lista de aspirantes que el ayuntamiento llama por orden para cubrir plazas temporalmente. El plazo suele ser de 10 días hábiles o menos desde que salen las bases.</li>
+        <li><strong>Fechas calculadas:</strong> cuentan los días hábiles sin sábados, domingos ni festivos nacionales. Con un festivo autonómico o local por medio, el plazo acaba algo después; compruébalo siempre en la fuente oficial.</li>
+        <li><strong>Bolsas de Alicante:</strong> el boletín de esa provincia no deja leerlo a programas. Míralas en el <a href="${BUSCADOR_GVA}" target="_blank" rel="noopener">buscador de empleo público de la Generalitat ↗</a>.</li>
       </ul>
-    </section>`;
+      <button class="btn" id="mas">Importar o exportar</button>
+    </section>
+    ${marcos.length ? `<h2>Lo que dice la ley</h2>${marcos.map(c => tarjeta(c, seg.has(c.id))).join('')}` : ''}`;
 
-  const repintar = () => pantalla(main);
-  main.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtro[b.dataset.f] = b.dataset.v; repintar(); });
-  main.querySelector('#solo-seg').onchange = e => { filtro.seguidas = e.target.checked; repintar(); };
+  const pintar = () => {
+    const txt = sinTildes(filtro.texto.trim());
+    const encaja = c => (!filtro.provincia || c.provincia === filtro.provincia) && (!filtro.tipo || c.tipo === filtro.tipo) && (!txt || sinTildes(`${c.organismo} ${c.titulo}`).includes(txt));
+    // Al buscar un pueblo se mira en todos los grupos
+    const vis = normales.filter(encaja).filter(c => txt || (filtro.grupo === 'sigo' ? seg.has(c.id) : grupoDe(c) === filtro.grupo));
+    const clave = c => c.fechas?.inscripcionHasta || '9';
+    vis.sort((a, b) => filtro.grupo === 'abiertas' && !txt ? clave(a).localeCompare(clave(b)) : seg.has(b.id) - seg.has(a.id) || movida(b).localeCompare(movida(a)));
+    const enFila = c => ['curso', 'cerradas'].includes(grupoDe(c)) && c !== pedida;
+    const trozo = vis.slice(0, Math.max(cuantas, vis.indexOf(pedida) + 1));
+    const cartas = trozo.filter(c => !enFila(c)), filas = trozo.filter(enFila);
+    main.querySelector('#resultado').innerHTML = `
+      <p class="peq" style="margin:.2rem .2rem .8rem">${txt ? `${vis.length === 1 ? '1 resultado' : `${vis.length} resultados`} en todas las convocatorias.` : EXPLICA[filtro.grupo]}</p>
+      ${cartas.map(c => tarjeta(c, seg.has(c.id))).join('')}
+      ${filas.length ? `<section class="tarjeta conv-filas">${filas.map(c => tarjeta(c, seg.has(c.id), true)).join('')}</section>` : ''}
+      ${vis.length ? '' : `<p class="vacio">${txt ? 'No hay ninguna con ese nombre.' : filtro.provincia || filtro.tipo ? 'No hay ninguna con esos filtros.' : filtro.grupo === 'abiertas' ? 'Ahora mismo no hay ningún plazo abierto.' : 'No hay convocatorias aquí.'}</p>`}
+      ${vis.length > trozo.length ? `<p><button class="btn ancho" id="ver-mas">Ver más (${vis.length - trozo.length})</button></p>` : ''}`;
+    main.querySelector('#ver-mas')?.addEventListener('click', () => { cuantas += 60; pintar(); });
+    enlazar();
+  };
+  const repintar = () => { const y = window.scrollY; return pantalla(main).then(() => window.scrollTo(0, y)); };
+  const buscar = id => lista.find(c => c.id === id);
+  const enlazar = () => {
+    main.querySelectorAll('[data-seguir]').forEach(b => b.onclick = async () => {
+      const s = new Set(estado.ajustes.seguidas || []), id = b.dataset.seguir;
+      s.has(id) ? s.delete(id) : s.add(id);
+      await cambiarAjustes({ seguidas: [...s] });
+      avisar(s.has(id) ? 'Sus plazos saldrán en Inicio y sus novedades, en Noticias' : 'Quitada de «Me interesan»'); repintar();
+    });
+    main.querySelectorAll('[data-editar]').forEach(b => b.onclick = async () => { if (await editar(buscar(b.dataset.editar))) repintar(); });
+    main.querySelectorAll('[data-ics]').forEach(b => b.onclick = () => alCalendario(buscar(b.dataset.ics)));
+  };
+  main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    Object.assign(filtro, { grupo: b.dataset.g, texto: '' }); cuantas = 40;
+    main.querySelector('#texto').value = '';
+    main.querySelectorAll('[data-g]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    pintar();
+  });
+  main.querySelector('#texto').oninput = e => { filtro.texto = e.target.value; pintar(); };
+  main.querySelector('#provincia').onchange = e => { filtro.provincia = e.target.value; pintar(); };
+  main.querySelector('#tipo-ver').onchange = e => { filtro.tipo = e.target.value; pintar(); };
   main.querySelector('#nueva').onclick = async () => { if (await editar()) repintar(); };
   main.querySelector('#mas').onclick = async () => { if (await dialogoImportar()) repintar(); };
-  main.querySelectorAll('[data-seguir]').forEach(b => b.onclick = async () => {
-    const s = new Set(estado.ajustes.seguidas || []), id = b.dataset.seguir;
-    s.has(id) ? s.delete(id) : s.add(id);
-    await cambiarAjustes({ seguidas: [...s] });
-    avisar(s.has(id) ? 'Sus plazos saldrán en Hoy' : 'Quitada de «Me interesa»'); repintar();
+  pintar();
+  if (pedida) requestAnimationFrame(() => {
+    const el = document.getElementById('c-' + pedida.id);
+    el?.querySelector('details')?.setAttribute('open', '');
+    el?.scrollIntoView();
   });
-  main.querySelectorAll('[data-editar]').forEach(b => b.onclick = async () => { if (await editar(lista.find(c => c.id === b.dataset.editar))) repintar(); });
-  main.querySelectorAll('[data-ics]').forEach(b => b.onclick = () => alCalendario(lista.find(c => c.id === b.dataset.ics)));
 }
 
-function tarjeta(c, seguida) {
-  const est = estadoDe(c), h = hoyISO();
+// Una fecha del hilo: en negrita las que faltan por llegar y con enlace las que tienen anuncio
+const paso = (x, hoy, calculada) => {
+  const texto = `${fechaCorta(x.fecha)} · ${esc(x.que)}`;
+  return `<li>${x.fecha >= hoy ? `<strong>${texto}</strong>` : texto}${calculada && x.clave === 'inscripcionHasta' ? ' <span class="peq">(calculado)</span>' : ''}${
+    x.enlace ? ` · <a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc((x.boletin || 'Anuncio').split(',')[0])} ↗</a>` : ''}</li>`;
+};
+
+// Una convocatoria: tarjeta entera o, en las que ya no admiten inscripción, una fila que se abre
+function tarjeta(c, seguida, enFila = false) {
+  const est = estadoDe(c), h = hoyISO(), marco = esMarco(c), id = esc(c.id);
   const fechas = fechasDe(c);
   const prox = fechas.find(x => x.fecha >= h);
   const d = prox ? diasHasta(prox.fecha) : null;
-  return `<section class="tarjeta conv">
-    <div class="fila entre" style="align-items:flex-start">
-      <div class="espacio"><div class="peq">${esc(TIPOS[c.tipo] || c.tipo)} · ${esc(c.organismo || '')}${c.provincia ? ` (${esc(c.provincia)})` : ''}</div>
-        <h3 style="margin:.15rem 0">${esc(c.titulo)}</h3></div>
-      ${c.id.startsWith('marco-') ? '' : `<span class="estado ${CLASE_ESTADO[est] || ''}">${NOMBRE_ESTADO[est] || esc(est)}</span>`}
-    </div>
-    <p class="peq" style="margin:.3rem 0">${[c.plazas ? `${c.plazas} plaza${c.plazas === 1 ? '' : 's'}` : '', c.sistema, c.tasa ? `tasa ${c.tasa}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
-    ${prox ? `<p style="margin:.3rem 0"><strong>${esc(prox.que)}: ${fechaCorta(prox.fecha)}</strong> ${d === 0 ? '<span class="estado primera">¡Hoy!</span>' : `<span class="peq">(${d === 1 ? 'mañana' : `faltan ${d} días`})</span>`}</p>` : ''}
-    <details><summary>${c.id.startsWith('marco-') ? 'Qué dice y desde cuándo' : 'Fechas, requisitos y fuente'}</summary>
-      ${fechas.length ? `<ul>${fechas.map(x => `<li>${fechaCorta(x.fecha)} · ${esc(x.que)}${x.fecha < h ? ' <span class="peq">(pasada)</span>' : ''}</li>`).join('')}</ul>` : '<p class="peq">Sin fechas publicadas todavía.</p>'}
-      ${c.requisitos?.length ? `<h3>Requisitos</h3><ul>${c.requisitos.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+  const n = c.plazas, plazas = n ? `${n} plaza${n === 1 ? '' : 's'}${c.movilidad ? ` en turno libre y ${c.movilidad} de movilidad` : ''}` : '';
+  const auxiliar = /auxiliar/i.test(c.titulo);
+  const datos = [marco ? '' : c.tipo === 'bolsa' ? `Bolsa de interinos${auxiliar ? ' (auxiliar)' : ''}` : `${TIPOS[c.tipo] || 'Convocatoria'}${auxiliar ? ' de auxiliar' : ''}`, c.provincia, plazas, c.sistema, c.tasa ? `tasa ${c.tasa}` : ''].filter(Boolean).map(esc).join(' · ');
+  const ult = ultimoPaso(c);
+  // Un solo hilo con todas las fechas. En las detectadas, los anuncios y el fin del plazo; en las demás, las fechas de la ficha,
+  // cada una con el enlace al anuncio de ese día, y los anuncios que la ficha no nombra
+  const hilo = c.auto ? fechas.filter(x => x.clave === 'inscripcionHasta') : fechas.map(x => ({ ...x }));
+  for (const a of c.hitos || []) {
+    const igual = hilo.find(x => x.fecha === a.fecha && !x.enlace && !/^(inscripcion|examen)/.test(x.clave || ''));
+    if (igual) Object.assign(igual, { enlace: a.enlace, boletin: a.boletin });
+    else hilo.push(a);
+  }
+  hilo.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const cuerpo = `
+      ${hilo.length ? `<ul>${hilo.map(x => paso(x, h, c.calculada)).join('')}</ul>` : '<p class="peq">Sin fechas publicadas todavía.</p>'}
+      ${c.plazo ? `<p class="peq">Plazo: ${esc(c.plazo)}. La fecha final es un cálculo: compruébala en el anuncio.</p>` : ''}
+      ${c.documentos?.length ? `<h3>Documentos oficiales</h3><ul>${c.documentos.map(x => `<li><a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc(x.titulo)} ↗</a></li>`).join('')}</ul>` : ''}
+      ${c.requisitos?.length ? `<h3>Requisitos</h3><ul>${c.requisitos.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : c.auto ? '<p class="peq">Los requisitos, la tasa y las pruebas están en las bases: ábrelas desde los enlaces de arriba.</p>' : ''}
       ${c.notas ? `<p class="peq">${esc(c.notas)}</p>` : ''}
       ${c.boletin ? `<p class="peq">Publicación: ${esc(c.boletin)}</p>` : ''}
-      <p class="peq">${c.propia ? 'Añadida por ti.' : c.cambiada ? 'Corregida por ti.' : c.revisado ? `Revisada el ${fechaCorta(c.revisado)}.` : ''}</p>
-    </details>
-    <div class="fila" style="margin-top:.5rem">
-      <button class="btn chico ${seguida ? 'principal' : ''}" data-seguir="${esc(c.id)}" aria-pressed="${seguida}">${seguida ? '★ Me interesa' : '☆ Me interesa'}</button>
-      ${fechas.some(x => x.fecha >= h) ? `<button class="btn chico" data-ics="${esc(c.id)}">Al calendario</button>` : ''}
+      <p class="peq">${c.propia ? 'Añadida por ti.' : c.cambiada ? 'Corregida por ti.' : c.auto ? 'Detectada automáticamente en los boletines, sin revisar a mano.' : c.revisado ? `Revisada a mano el ${fechaCorta(c.revisado)}.` : ''}</p>`;
+  const botones = `<div class="fila" style="margin-top:.5rem">
+      ${marco ? '' : `<button class="btn chico ${seguida ? 'principal' : ''}" data-seguir="${id}" aria-pressed="${seguida}">${seguida ? '★ Me interesa' : '☆ Me interesa'}</button>`}
+      ${fechas.some(x => x.fecha >= h) ? `<button class="btn chico" data-ics="${id}">Al calendario</button>` : ''}
       ${c.enlace ? `<a class="btn chico" href="${esc(c.enlace)}" target="_blank" rel="noopener">Fuente oficial ↗</a>` : ''}
-      <button class="btn-txt" data-editar="${esc(c.id)}">Editar</button>
+      <button class="btn-txt" data-editar="${id}">Editar</button>
+    </div>`;
+  const novedad = c.nuevos?.length ? `<div class="aviso-caja lila"><strong>Novedades desde que se revisó</strong><ul style="margin:.2rem 0 0;padding-left:1.2rem">${c.nuevos.map(x => paso(x)).join('')}</ul></div>` : '';
+
+  if (enFila) return `<details class="conv conv-mini" id="c-${id}"><summary><span class="espacio"><strong>${esc(pueblo(c))}</strong>${seguida ? ' <span aria-label="te interesa">★</span>' : ''}
+      <span class="peq">${[plazas || (c.tipo === 'bolsa' ? 'Bolsa de interinos' : ''), ult ? `${ult.que} (${fechaCorta(ult.fecha)})` : NOMBRE_ESTADO[est]].filter(Boolean).map(esc).join(' · ')}</span></span></summary>
+      <p class="peq">${datos}</p>${novedad}${cuerpo}${botones}</details>`;
+
+  return `<section class="tarjeta conv" id="c-${id}">
+    <div class="fila entre" style="flex-wrap:nowrap">
+      <h3 class="espacio" style="margin:0">${esc(marco ? c.titulo : pueblo(c))}</h3>
+      ${marco ? '' : `<span class="estado ${CLASE_ESTADO[est] || ''}">${NOMBRE_ESTADO[est] || esc(est)}</span>`}
     </div>
+    <p class="peq" style="margin:.2rem 0 0">${marco ? esc(c.organismo || '') : datos}</p>
+    ${prox ? `<p style="margin:.5rem 0 .3rem"><strong>${esc(prox.que)}: ${fechaCorta(prox.fecha)}</strong> ${d === 0 ? '<span class="estado primera">¡Hoy!</span>' : `<span class="peq">(${d === 1 ? 'mañana' : `faltan ${d} días`}${c.calculada && prox.clave?.startsWith('inscripcion') ? ', fecha calculada' : ''})</span>`}</p>`
+    : est === 'abierta' ? '<p style="margin:.5rem 0 .3rem"><strong>Plazo abierto</strong> <span class="peq">(mira hasta cuándo en la fuente oficial)</span></p>'
+    : ult && !marco ? `<p style="margin:.5rem 0 .3rem">${esc(ult.que)} <span class="peq">(${fechaCorta(ult.fecha)})</span></p>` : ''}
+    ${novedad}
+    <details><summary>${marco ? 'Qué dice y desde cuándo' : c.auto ? 'Pasos y anuncios' : 'Fechas, requisitos y fuente'}</summary>${cuerpo}</details>
+    ${botones}
   </section>`;
 }
 
@@ -153,6 +271,9 @@ async function alCalendario(c) {
   descargar(nombre, texto, 'text/calendar');
   avisar(`${ev.length} ${ev.length === 1 ? 'fecha descargada' : 'fechas descargadas'}: abre el archivo para añadirlas a tu calendario`);
 }
+
+// Lo que el buscador y la pantalla añaden a una ficha, que no se guarda con ella
+const soloFicha = ({ deApp, cambiada, propia, auto, calculada, nuevos, hitos, documentos, ficha, reparto, plazo, ...c }) => c;
 
 // Añadir o corregir una convocatoria
 async function editar(c) {
@@ -185,10 +306,9 @@ async function editar(c) {
       if (enlace && !/^https:\/\//i.test(enlace)) { el.querySelector('#fb').innerHTML = '<div class="aviso-caja mal">El enlace debe empezar por https://</div>'; return; }
       const fechas = { ...(x.fechas || {}) };
       Object.keys(ETQ_FECHA).forEach(k => { fechas[k] = el.querySelector('#f-' + k).value || null; });
-      const { deApp, cambiada, propia, ...base } = x;
       await db.guardar('convocatorias', {
-        ...base, id: x.id || `u-${Date.now().toString(36)}`, organismo: v('org'), titulo: v('tit'), tipo: v('tipo'), provincia: v('prov'),
-        plazas: Number(v('plazas')) || null, sistema: v('sis') || null, fechas, requisitos: v('req').split('\n').map(s => s.trim()).filter(Boolean),
+        ...soloFicha(x), id: x.id || `u-${Date.now().toString(36)}`, organismo: v('org'), titulo: v('tit'), tipo: v('tipo'), provincia: v('prov'),
+        plazas: Number(v('plazas')) || null, estado: x.estado === 'mirar' ? 'en curso' : x.estado, sistema: v('sis') || null, fechas, requisitos: v('req').split('\n').map(s => s.trim()).filter(Boolean),
         boletin: v('bol') || null, enlace: enlace || null, notas: v('notas'), revisado: hoyISO(), oculta: false,
       });
       avisar('Guardada'); cerrar(true);
@@ -196,7 +316,7 @@ async function editar(c) {
     el.querySelector('#restaurar')?.addEventListener('click', async () => { await db.borrar('convocatorias', x.id); avisar('Vuelve a estar como la trae la app'); cerrar(true); });
     el.querySelector('#borrar')?.addEventListener('click', async () => {
       if (x.propia) await db.borrar('convocatorias', x.id);
-      else { const { deApp, cambiada, propia, ...base } = x; await db.guardar('convocatorias', { ...base, oculta: true }); }
+      else await db.guardar('convocatorias', { ...soloFicha(x), oculta: true });
       cerrar(true);
       avisar('Quitada', async () => {
         if (x.propia) { const { propia, ...b } = x; await db.guardar('convocatorias', b); } else await db.borrar('convocatorias', x.id);
@@ -214,12 +334,11 @@ tipo: oposicion, bolsa, oep, curso u otro. provincia: Valencia, Alicante o Caste
 Si el plazo es de «20 días hábiles desde el día siguiente al anuncio en el BOE», calcula la fecha final y dilo en notas.`;
 
 async function dialogoImportar() {
-  return abrirDialogo('Actualizar convocatorias', `
-    <p>La app no se conecta a internet para buscar convocatorias. Para tener la lista al día:</p>
+  return abrirDialogo('Importar o exportar convocatorias', `
+    <p>La app ya busca sola en los boletines dos veces al día. Esto sirve para añadir de golpe lo que ella no ve, como las bolsas de Alicante o lo que un ayuntamiento anuncia solo en su web:</p>
     <ol><li>Copia las instrucciones y pégalas en una conversación con Claude (con búsqueda web).</li>
       <li>Guarda la respuesta como archivo <code>.json</code>.</li>
       <li>Impórtalo aquí: las que ya existan se actualizan y las nuevas se añaden.</li></ol>
-    <p class="peq">También llegan listas revisadas con las actualizaciones de la app.</p>
     <div class="fila" style="margin-top:.8rem"><button class="btn" id="copiar">Copiar instrucciones para Claude</button><button class="btn principal" id="imp">Importar archivo</button><button class="btn" id="exp">Exportar mis cambios</button></div>
     <div id="fb" aria-live="polite"></div>`, (el, cerrar) => {
     const fb = t => { el.querySelector('#fb').innerHTML = t; };

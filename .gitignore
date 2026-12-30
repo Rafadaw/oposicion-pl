@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 web/_pruebas/
+# Lo escribe el buscador automático (rama «novedades») al publicar
+web/contenido/novedades.json

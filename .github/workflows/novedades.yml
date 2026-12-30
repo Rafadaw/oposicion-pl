@@ -1,0 +1,46 @@
+# Dos veces al día lee boletines y webs oficiales (robot/novedades.py), guarda lo encontrado en la rama «novedades»
+# y vuelve a publicar la app con ello. Es gratis y no usa claves.
+# Para pararlo: en GitHub, pestaña Actions, «Buscar novedades», menú ···, Disable workflow.
+# Si algún día lo para GitHub (lo hace con los repositorios sin cambios en 60 días), ahí mismo sale el botón Enable workflow.
+name: Buscar novedades
+on:
+  schedule:
+    - cron: '37 7,15 * * *' # hora UTC: las 8:37 y las 16:37 en invierno, una hora más tarde en verano
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: novedades
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # guardar en la rama «novedades»
+    steps:
+      - uses: actions/checkout@v7
+      - name: Recuperar lo de la última vez
+        run: |
+          if git fetch --depth 1 origin novedades; then
+            git worktree add -B novedades datos FETCH_HEAD
+          else
+            git worktree add --orphan -b novedades datos
+          fi
+      - name: Comprobar las reglas
+        run: python3 robot/pruebas.py
+      - name: Buscar
+        run: python3 robot/novedades.py --salida datos
+      - name: Guardar
+        run: |
+          cd datos
+          git add estado.json novedades.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Novedades del $(TZ=Europe/Madrid date '+%d/%m/%Y a las %H:%M')"
+          git push origin HEAD:refs/heads/novedades
+  publicar:
+    needs: buscar
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

@@ -16,10 +16,12 @@ import * as simfisico from './pantallas/simfisico.js';
 import * as practicos from './pantallas/practicos.js';
 import * as salud from './pantallas/salud.js';
 import * as convocatorias from './pantallas/convocatorias.js';
+import * as noticias from './pantallas/noticias.js';
 import * as portadas from './pantallas/portadas.js';
 import { ico } from './iconos.js';
 import { arrancarAutomatica } from './sincro.js';
 import { cargarPreguntasApp } from './preguntas.js';
+import { novedades } from './novedades.js';
 
 // nombre de la ruta: [pantalla, apartado al que pertenece (barra de abajo y enlace «‹ volver»)]
 const RUTAS = {
@@ -60,6 +62,7 @@ const RUTAS = {
   calendario: [calendario.pantalla, 'agenda'],
   asistente: [asistente.pantalla, 'agenda'],
   convocatorias: [convocatorias.pantalla, 'agenda'],
+  noticias: [noticias.pantalla, 'agenda'],
   ajustes: [ajustes.pantalla, 'ajustes'],
   bienvenida: [ajustes.bienvenida, ''],
 };
@@ -123,6 +126,17 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarApa
 // Teoría cambia entre lista+detalle (PC) y pantallas separadas (móvil): repintar al cruzar el ancho
 matchMedia('(min-width: 1100px)').addEventListener('change', () => { if (!tests.hayExamenEnCurso()) navegar(); });
 window.addEventListener('hashchange', navegar);
+
+// Llegan novedades (convocatorias, noticias): se repinta la pantalla que las enseña, salvo que estés leyendo más abajo, con algo
+// abierto o escribiendo. En ese caso se verán al volver a entrar.
+window.addEventListener('novedades', () => {
+  const ruta = location.hash.slice(1).split('/')[0] || 'hoy';
+  const ocupado = window.scrollY > 200 || document.getElementById('dialogo').open || main.querySelector('details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+  if (['hoy', 'agenda', 'noticias', 'convocatorias'].includes(ruta) && !ocupado) navegar();
+});
+// En el móvil la app se queda abierta en segundo plano: al volver a ella (o al recuperar la conexión) se mira si hay algo nuevo
+document.addEventListener('visibilitychange', () => { if (!document.hidden && estado.ajustes?.configurado) novedades(); });
+window.addEventListener('online', () => novedades());
 
 (async () => {
   await cargarAjustes();

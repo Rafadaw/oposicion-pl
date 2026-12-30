@@ -10,6 +10,7 @@ import { registrarMarca } from './fisico.js';
 import { resumenHoy, apuntarPeso, misDatos } from './salud.js';
 import * as S from '../salud.js';
 import { todas as todasConv, estadoDe, proximosPlazos } from './convocatorias.js';
+import { sinVer } from '../novedades.js';
 import { cabecera, pastilla, fila } from '../vista.js';
 import { esRepaso, datosTests, colaFallos } from '../analisis.js';
 import { coma } from '../graficas.js';
@@ -160,6 +161,7 @@ export async function agenda(main) {
   const conv = await todasConv();
   const abiertas = conv.filter(c => estadoDe(c) === 'abierta').length;
   const plazos = await proximosPlazos();
+  const nuevas = sinVer().length;
   main.innerHTML = `
     ${cabecera({ titulo: 'Agenda', sub: mayus(fechaLarga(hoy)), s: 'agenda',
       accion: pastilla({ href: '#calendario', i: 'calendario', texto: 'Calendario' }),
@@ -177,11 +179,12 @@ export async function agenda(main) {
       ${fila({ href: '#calendario', i: 'calendario', titulo: 'Calendario', desc: 'Estudio y entrenos por días, avisos en el móvil', dato: deHoy.length ? `${deHoy.length} hoy` : '', s: 'agenda' })}
       ${fila({ href: '#asistente', i: 'chispa', titulo: 'Asistente de estudio', desc: 'Reparte los temas hasta el examen', s: 'agenda' })}
       ${fila({ href: '#convocatorias', i: 'megafono', titulo: 'Convocatorias', desc: 'Oposiciones de agente, bolsas de interinos y plazos', dato: abiertas ? `${abiertas} abierta${abiertas > 1 ? 's' : ''}` : '', s: 'conv' })}
+      ${fila({ href: '#noticias', i: 'noticias', titulo: 'Noticias', desc: 'Tu oposición, plazos nuevos y leyes que cambian', dato: nuevas ? `${nuevas} nueva${nuevas > 1 ? 's' : ''}` : '', s: 'agenda' })}
     </ul>
     ${plazos.length ? `<p class="titulo-grupo">Próximos plazos de lo que sigues</p>
       <section class="tarjeta"><ul class="lista">${plazos.slice(0, 4).map(x => {
         const dd = diasHasta(x.fecha);
-        return `<li><a href="#convocatorias"><span class="sema ${dd <= 3 ? 'bad' : dd <= 10 ? 'warn' : 'good'}" role="img" aria-label="${dd <= 3 ? 'urgente' : dd <= 10 ? 'pronto' : 'con tiempo'}"></span>
+        return `<li><a href="#convocatorias/${esc(encodeURIComponent(x.c.id))}"><span class="sema ${dd <= 3 ? 'bad' : dd <= 10 ? 'warn' : 'good'}" role="img" aria-label="${dd <= 3 ? 'urgente' : dd <= 10 ? 'pronto' : 'con tiempo'}"></span>
           <span class="espacio"><strong>${esc(x.que.length > 70 ? x.que.slice(0, 68) + '…' : x.que)}</strong> · ${esc(x.c.organismo || x.c.titulo)}</span><span class="peq">${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></a></li>`;
       }).join('')}</ul></section>` : ''}`;
 }

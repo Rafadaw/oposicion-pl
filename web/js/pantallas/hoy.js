@@ -12,6 +12,8 @@ import { resumenSemana } from '../analisis.js';
 import { miniLinea, coma } from '../graficas.js';
 import * as S from '../salud.js';
 import { ico } from '../iconos.js';
+import { fila } from '../vista.js';
+import { sinVer } from '../novedades.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -48,9 +50,16 @@ export async function pantalla(main) {
     ...urgentes.map(x => {
       const dd = diasHasta(x.fecha);
       return `<div class="bloque t-ros"><span class="sema ${dd <= 3 ? 'bad' : 'warn'}" role="img" aria-label="plazo cercano"></span>
-        <span class="txt espacio"><a href="#convocatorias">${esc(x.que.length > 60 ? x.que.slice(0, 58) + '…' : x.que)}</a><span class="peq">${esc(x.c.organismo || 'Convocatoria')} · ${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></div>`;
+        <span class="txt espacio"><a href="#convocatorias/${esc(encodeURIComponent(x.c.id))}">${esc(x.que.length > 60 ? x.que.slice(0, 58) + '…' : x.que)}</a><span class="peq">${esc(x.c.organismo || 'Convocatoria')} · ${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></div>`;
     }),
   ];
+
+  // Noticias sin ver: una sola línea, con lo más importante (primero lo de tu oposición)
+  const nuevas = sinVer();
+  const primera = nuevas.find(n => n.cat === 'mia') || nuevas.find(n => (a.seguidas || []).includes(n.conv)) || nuevas.find(n => n.cat === 'leyes') || nuevas[0];
+  const avisoNoticias = primera ? `<ul class="subs">${fila({ href: '#noticias', i: 'noticias', s: primera.cat === 'mia' ? 'estudiar' : 'conv',
+    titulo: primera.cat === 'mia' ? 'Hay novedades en tu oposición' : nuevas.length === 1 ? 'Una noticia nueva' : `${nuevas.length} noticias nuevas`,
+    desc: `${esc(primera.titulo)}${nuevas.length > 1 ? ` y ${nuevas.length - 1} más` : ''}` })}</ul>` : '';
 
   // Teselas: icono en un círculo blanco, nombre, un dato y un detalle pequeño (barra, puntos o línea)
   const tesela = (href, s, i, titulo, dato, extra = '') => `<div class="tesela s-${s}"><span class="badge">${ico(i)}</span>
@@ -88,6 +97,7 @@ export async function pantalla(main) {
       ${tesela('#agenda', 'agenda', 'calendario', 'Agenda', nPend ? `${plural(nPend, 'tarea', 'tareas')} hoy${minutos ? ` · ${minutos} min` : ''}` : 'Nada pendiente hoy')}
       ${tesela('#convocatorias', 'conv', 'megafono', 'Convocatorias', abiertas ? `${plural(abiertas, 'plazo abierto', 'plazos abiertos')}` : 'Oposiciones y bolsas')}
     </nav>
+    ${avisoNoticias}
     <div class="fila entre titulo-seccion"><h2>Hoy toca</h2><a class="btn-txt" href="#calendario">Ver agenda</a></div>
     <div style="margin:.3rem 0 1.1rem">${filasHoy.length ? filasHoy.join('') : '<p class="vacio">No hay nada planificado para hoy. <a href="#asistente">Planifica con el asistente</a></p>'}</div>
     <p class="titulo-grupo">Apuntar rápido</p>

@@ -3,6 +3,7 @@
 App para preparar la oposición a **agente de Policía Local de València** (convocatoria 2026: BOP núm. 204,
 23/10/2026). Funciona en el PC y en el móvil, también sin conexión. Es una web instalable (PWA): no
 necesita servidor, ni cuentas, ni contraseñas. Los datos se guardan solo en el navegador de cada dispositivo.
+Las convocatorias y las noticias las busca un programa que se ejecuta gratis en GitHub (ver «Buscador automático»).
 
 ## Abrir en el PC
 Doble clic en **`Abrir Oposicion PL.bat`**. Se abre en el navegador, en `http://localhost:8790` (hasta el 15/12/2026 era `8765`, que también usa Gestor Jasper).
@@ -43,6 +44,24 @@ Antes, sube `VERSION` en `web/sw.js` para que los móviles con la app instalada 
 - **Importar del reloj** (Físico): archivos .fit, .tcx o .gpx exportados de Strava; detecta 1.000 m y 50 m de
   piscina. En el móvil también desde «Compartir → Oposición PL».
 
+## Buscador automático de convocatorias y noticias (versión 12)
+Dos veces al día (hacia las 8:37 y las 16:37; una hora más tarde en verano, y a veces con retraso) GitHub ejecuta
+`robot/novedades.py` (acción `.github/workflows/novedades.yml`). Es gratis, no usa claves ni IA, y solo necesita Python.
+- **Qué lee**: BOE (apertura de plazos y leyes del temario), DOGV, boletines de las provincias de València y Castellón, la ficha
+  oficial de la oposición y las noticias del Ajuntament de València, IVASPE y SPPLB. Antes de leer una web comprueba su `robots.txt`.
+- **Qué guarda**: en la rama `novedades`, `estado.json` (su memoria) y `novedades.json` (lo que enseña la app). Después vuelve a
+  publicar la web, que lo lleva en `contenido/novedades.json`. La app del PC lo descarga de la web publicada.
+- **Qué no ve**: el boletín de la provincia de Alicante no admite programas, así que faltan las bolsas de sus ayuntamientos (las
+  oposiciones sí salen, por el BOE y el DOGV). Tampoco ve lo que un ayuntamiento anuncia solo en su web.
+- **Fichas revisadas a mano** (`web/contenido/convocatorias.json`): mandan sobre lo detectado; el buscador solo les añade lo nuevo.
+- **Leyes**: avisa si cambia una ley citada en un tema después de la fecha «Revisado» de ese tema. Al revisar el tema y cambiar
+  esa fecha, el aviso desaparece.
+- **Pararlo o ponerlo en marcha**: en GitHub, pestaña Actions → «Buscar novedades» → menú ··· → Disable / Enable workflow.
+  GitHub lo para solo si el repositorio pasa 60 días sin cambios; la app avisa si lleva tres días sin traer nada.
+  Para lanzarlo en el momento, «Run workflow».
+- **Probarlo en el PC**: `python robot/pruebas.py` comprueba las reglas sin internet; `python robot/novedades.py --salida carpeta`
+  busca de verdad (`--solo boe,dogv` limita las fuentes).
+
 ## Copia de seguridad y paso PC ↔ móvil
 Ajustes → **Hacer copia** descarga un archivo `.json`. En el otro dispositivo, Ajustes → **Restaurar copia**.
 Restaurar sustituye todo lo que haya en ese dispositivo.
@@ -56,5 +75,6 @@ tema;enunciado;a;b;c;d;correcta;explicacion;fuente
 
 ## Para desarrollo
 - `web/` es la app: `index.html`, `css/app.css`, `js/` (módulos ES), `sw.js` (sin conexión), `manifest.webmanifest`.
+- `robot/` es el buscador automático: `novedades.py` y sus comprobaciones, `pruebas.py`.
 - Datos oficiales en `js/temario.js` (Decreto 179/2021, anexo III) y `js/pruebas.js` (anexo V).
 - Al cambiar archivos, sube `VERSION` en `web/sw.js` para que los dispositivos instalados se actualicen.

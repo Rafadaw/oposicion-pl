@@ -58,6 +58,7 @@
   "provincia": "Alicante",
   "titulo": "Agente de Policía Local, turno libre",
   "plazas": 15,
+  "movilidad": 10,
   "sistema": null,
   "estado": "en curso",
   "fechas": {
@@ -115,12 +116,13 @@
   "provincia": "Valencia",
   "titulo": "Agente de Policía Local, turno libre",
   "plazas": 18,
+  "movilidad": 9,
   "sistema": "oposición",
   "estado": "en curso",
   "fechas": {
    "bases": "2026-07-28",
-   "inscripcionDesde": null,
-   "inscripcionHasta": null,
+   "inscripcionDesde": "2026-10-13",
+   "inscripcionHasta": "2026-11-09",
    "examen": null,
    "otras": [
     {
@@ -132,8 +134,16 @@
      "que": "Decreto 3514/2026: convocatoria del proceso"
     },
     {
+     "fecha": "2026-10-10",
+     "que": "BOE núm. 252: se abre el plazo de 20 días hábiles"
+    },
+    {
      "fecha": "2026-10-29",
      "que": "BOP València núm. 208 (anuncio 2026/13079): se añaden 15 plazas de la OEP 2026, en total 27 (18 de turno libre y 9 de movilidad)"
+    },
+    {
+     "fecha": "2026-12-10",
+     "que": "BOP València: lista inicial de personas admitidas y excluidas (anuncio 2026/15006)"
     }
    ]
   },
@@ -141,14 +151,14 @@
    "Título de Bachiller o Técnico de FP, o equivalente (según la ficha GVA)"
   ],
   "tasa": null,
-  "boletin": "BOP València núm. 208, 29/10/2026 (ampliación de plazas)",
+  "boletin": "BOP València núm. 142, 28/07/2026 (bases); BOE núm. 252, 10/10/2026 (plazo); BOP València núm. 208, 29/10/2026 (ampliación de plazas)",
   "enlace": "https://sede.gva.es/detall-ocupacio-publica?id_emp=113360",
   "fuentes": [
    "https://bop.dival.es/bop/downloads?anuncioNumReg=2026/13079&lang=es",
    "https://sede.gva.es/detall-ocupacio-publica?id_emp=113360"
   ],
-  "notas": "Total de 27 plazas: 18 de turno libre (oposición) y 9 de movilidad. La fecha de bases (28/07/2026) es la de la ficha GVA. El decreto de ampliación (19/10/2026) dice que en ese momento el plazo de solicitudes estaba abierto y no habían empezado las pruebas. No he localizado el anuncio del BOE ni el fin del plazo: compruébalo en la web o en el tablón de torrent.es. No he leído los requisitos completos ni la tasa en las bases.",
-  "revisado": "2026-12-21"
+  "notas": "Total de 27 plazas: 18 de turno libre (oposición) y 9 de movilidad. Salió con 12 plazas (8 y 4) y se amplió en octubre. El plazo fue de 20 días hábiles desde el BOE del 10/10/2026; el final (09/11/2026) es un cálculo: con un festivo autonómico o local por medio, acabaría algo después. No he leído los requisitos completos ni la tasa en las bases.",
+  "revisado": "2026-12-30"
  },
  {
   "id": "opo-peniscola-2026",
@@ -410,6 +420,35 @@
   ],
   "notas": "Resumen del art. 41 bis (Personal funcionario interino) de la Ley 17/2017, de 13 de diciembre, de coordinación de policías locales de la Comunitat Valenciana, según el texto consolidado del BOE. La Ley 17/2017 no preveía interinos en su redacción original; primero hubo disposiciones transitorias (DL 2/2018 y DL 2/2019) y después el régimen estable del art. 41 bis. No se han leído las disposiciones transitorias del texto consolidado ni el detalle de la Ley 5/2026, que también modificó la ley (no consta que tocara el art. 41 bis). Las bases municipales citan además el Decreto 179/2021 (pruebas físicas y psicotécnicas, cuadro de exclusiones médicas).",
   "revisado": "2026-12-21"
+ },
+ {
+  "id": "bolsa-campello-2026",
+  "tipo": "bolsa",
+  "organismo": "Ayuntamiento de El Campello",
+  "provincia": "Alicante",
+  "titulo": "Bolsa de agentes de Policía Local interinos",
+  "plazas": null,
+  "sistema": "Oposición",
+  "estado": "mirar",
+  "fechas": {
+   "bases": "2026-12-29",
+   "inscripcionDesde": null,
+   "inscripcionHasta": null,
+   "examen": null,
+   "otras": []
+  },
+  "requisitos": [
+   "Título de Bachiller o Técnico de FP, o equivalente"
+  ],
+  "tasa": null,
+  "boletin": "BOP Alicante núm. 247, 29/12/2026 (anuncio 2026/9735)",
+  "enlace": "https://www.dip-alicante.es/bop2/pdftotal/2026/12/29_247/2026_009735.pdf",
+  "fuentes": [
+   "https://www.dip-alicante.es/bop2/pdftotal/2026/12/29_247/2026_009735.pdf",
+   "https://elcampello.sedelectronica.es/info.0"
+  ],
+  "notas": "La Generalitat la publica como abierta, pero no he podido leer las bases: el plazo está en ellas. Ábrelas cuanto antes, porque en las bolsas suele ser de 10 días hábiles o menos. La solicitud se presenta en la sede electrónica del ayuntamiento (elcampello.sedelectronica.es).",
+  "revisado": "2026-12-30"
  },
  {
   "id": "bolsa-crevillent-2026",

@@ -378,6 +378,9 @@ dialog.hoja .dlg::before { content: ""; display: block; width: 2.6rem; height: .
 .imp-indice li { margin: .2rem 0; }
 .imp-apuntes { margin-top: 1rem; padding: .6rem .8rem; border: 1px solid #bbb; border-radius: .4rem; }
 .imp-pie { margin-top: 1.5rem !important; }
+.imp-cambio { margin: 1.2rem 0; padding-top: .8rem; border-top: 1px solid #bbb; break-inside: avoid; }
+.imp-cambio h3 { margin: 0 0 .2rem; }
+.imp ins { font-weight: 700; text-decoration: underline; text-underline-offset: .15em; }
 
 @page { size: A4; margin: 16mm 15mm 18mm;
   @bottom-right { content: counter(page) " / " counter(pages); font: 9pt system-ui, sans-serif; color: #666; } }
@@ -427,6 +430,21 @@ dialog.hoja .dlg::before { content: ""; display: block; width: 2.6rem; height: .
 .noticia .chips { margin: .4rem 0; }
 .noticia .chip { min-height: 2rem; padding: .1rem .75rem; font-size: .9rem; }
 .conv summary, details.tarjeta > summary { cursor: pointer; }
+
+/* Cambios en los temas: lo que se tacha y lo que se escribe */
+.cambio > summary { list-style: none; }
+.cambio > summary::-webkit-details-marker { display: none; }
+details.tarjeta.cambio > summary > h2 { display: block; font-size: 1.1rem; margin: .5rem 0 0; }
+.cambio .estado-mini { align-self: center; margin: 0; }
+.cambio label.fila { flex-wrap: nowrap; }
+.cambio ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.cambio blockquote { margin: .4rem 0; padding: .6rem .8rem; border-left: 4px solid var(--h-pista); background: var(--superficie-2); border-radius: 0 var(--radio) var(--radio) 0; white-space: pre-line; }
+.cambio ins, .cambio del { border-radius: .25rem; padding: 0 .2rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.cambio ins { background: var(--men-bg); color: var(--men-osc); font-weight: 700; text-decoration: underline; text-underline-offset: .15em; }
+.cambio del { background: var(--ros-bg); color: var(--ros-osc); }
+html[data-fondo="oscuro"] .cambio ins { background: color-mix(in srgb, var(--men) 25%, var(--superficie)); color: var(--men-cl); }
+html[data-fondo="oscuro"] .cambio del { background: color-mix(in srgb, var(--ros) 25%, var(--superficie)); color: var(--ros-cl); }
+.aviso-caja ul { margin: .3rem 0 0; padding-left: 1.2rem; }
 details.tarjeta > summary > h2 { display: inline; margin: 0; }
 .conv { scroll-margin-top: 1rem; }
 .conv ul { padding-left: 1.2rem; }

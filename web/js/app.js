@@ -17,6 +17,7 @@ import * as practicos from './pantallas/practicos.js';
 import * as salud from './pantallas/salud.js';
 import * as convocatorias from './pantallas/convocatorias.js';
 import * as noticias from './pantallas/noticias.js';
+import * as cambios from './pantallas/cambios.js';
 import * as portadas from './pantallas/portadas.js';
 import { ico } from './iconos.js';
 import { arrancarAutomatica } from './sincro.js';
@@ -30,6 +31,7 @@ const RUTAS = {
   estudiar: [portadas.estudiar, 'estudiar'],
   teoria: [teoria.temario, 'estudiar'],
   tema: [teoria.temario, 'estudiar'],
+  cambios: [cambios.pantalla, 'estudiar'],
   banco: [tests.banco, 'estudiar'],
   test: [tests.preparar, 'estudiar'],
   examen: [tests.examen, 'estudiar'],

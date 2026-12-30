@@ -1,4 +1,4 @@
-<!-- Revisado: 2026-12-14. Normas: Ley 7/1985 Reguladora de las Bases del Régimen Local (LBRL), RDLeg 5/2015 Texto Refundido del Estatuto Básico del Empleado Público (TREBEP), Ley 4/2021 de la Función Pública Valenciana -->
+<!-- Revisado: 2026-12-30. Normas: Ley 7/1985 Reguladora de las Bases del Régimen Local (LBRL), RDLeg 5/2015 Texto Refundido del Estatuto Básico del Empleado Público (TREBEP), Ley 4/2021 de la Función Pública Valenciana -->
 
 ## Idea general
 

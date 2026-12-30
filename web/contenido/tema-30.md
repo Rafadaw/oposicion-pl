@@ -1,4 +1,4 @@
-<!-- Revisado: 2026-12-14. Normas: Ley 4/2017 de creación de la AVSRE (consolidada a 10/08/2026), Ley 17/2017 CV de coordinación de policías locales (consolidada a 10/08/2026), Ley 5/2026 -->
+<!-- Revisado: 2026-12-30. Normas: Ley 4/2017 de creación de la AVSRE (consolidada a 10/08/2026), Ley 17/2017 CV de coordinación de policías locales (consolidada a 10/08/2026), Ley 5/2026 -->
 
 ## Idea general
 

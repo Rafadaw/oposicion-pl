@@ -1,0 +1,41 @@
+{
+ "desde": "2026-12-15",
+ "paginas": 230,
+ "versiones": [
+  {
+   "version": 13,
+   "fecha": "2026-12-30",
+   "temas": [
+    {
+     "id": "13-29-1",
+     "tema": 29,
+     "titulo": "Un añadido a las funciones de la policía local queda en suspenso",
+     "donde": [
+      "Ley 17/2017: estructura, organización y homogeneización",
+      "Disposiciones generales"
+     ],
+     "pagina": 169,
+     "antes": "- **Funciones** (art. 33): las de la normativa estatal y, además, atestados de tráfico en el casco urbano, policía administrativa, policía judicial (sobre todo en tráfico), prevención en el marco de las juntas de seguridad y **mediación policial**. La Ley 5/2026 añadió en la policía administrativa vigilar las normas autonómicas sobre prendas que oculten el rostro en ciertos espacios.",
+     "ahora": "- **Funciones** (art. 33): las de la normativa estatal y, además, atestados de tráfico en el casco urbano, policía administrativa, policía judicial (sobre todo en tráfico), prevención en el marco de las juntas de seguridad y **mediación policial**. La Ley 5/2026 añadió en la policía administrativa vigilar las normas autonómicas sobre prendas que oculten el rostro en ciertos espacios. Este añadido está **en suspenso** desde el 23/12/2026 (recurso 7784/2026 ante el Tribunal Constitucional) y de momento **no se aplica**.",
+     "motivo": "El Gobierno ha recurrido ante el Tribunal Constitucional varios artículos de la Ley 5/2026, y eso los deja sin aplicar. Entre ellos, el que encargaba a la policía local vigilar las prendas que ocultan el rostro. El Tribunal tiene cinco meses para mantener o levantar la suspensión (art. 161.2 de la Constitución): si decide algo, saldrá aquí.",
+     "fuente": "BOE, 23/12/2026",
+     "enlace": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26912"
+    }
+   ],
+   "iguales": {
+    "temas": [
+     22,
+     26,
+     30,
+     31,
+     40
+    ],
+    "motivo": "La misma suspensión afecta a otros artículos de las leyes que citan, pero ninguno de estos temas los menciona: no hay nada que corregir."
+   },
+   "app": [
+    "Apartado nuevo «Cambios en los temas», con aviso en Inicio, marca de corregido y hoja para imprimir.",
+    "Los temas que imprimas llevan arriba la fecha de su texto."
+   ]
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 // junto a la app, en contenido/novedades.json. Aquí se descarga, se guarda la última copia buena (para cuando no hay conexión)
 // y se avisa a las pantallas con el evento «novedades». Solo se descarga: no sale ningún dato del aparato.
 import { estado, hoyISO, sumarDias } from './util.js';
+import { revisadoEn } from './cambios.js';
 
 // La app del PC (localhost) no lleva las novedades: las toma de la web publicada
 const DE_AQUI = 'contenido/novedades.json';
@@ -69,8 +70,9 @@ const vistasHasta = () => localStorage.getItem('noticiasVistas') || `${sumarDias
 export function sinVer() { const h = vistasHasta(); return paraMi().filter(n => n.visto > h); }
 export function marcarVistas() { if (datos) localStorage.setItem('noticiasVistas', datos.actualizado); }
 
-// Cambios en leyes de un tema, publicados después de que ese tema se revisara
-export const leyesDelTema = n => (novedades()?.leyes || []).filter(x => x.temas.includes(n));
+// Leyes que han cambiado después de revisar los temas que las citan (la pantalla tiene que haber esperado a registro())
+export const leyesSinRecoger = () => (novedades()?.leyes || []).map(x => ({ ...x, temas: x.temas.filter(n => x.fecha > revisadoEn(n)) })).filter(x => x.temas.length);
+export const leyesDelTema = n => leyesSinRecoger().filter(x => x.temas.includes(n));
 
 // «hoy a las 8:41», «ayer a las 16:39» o «el 27/12/2026»
 export function cuando(iso) {

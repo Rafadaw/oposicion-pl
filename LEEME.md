@@ -62,6 +62,13 @@ Dos veces al día (hacia las 8:37 y las 16:37; una hora más tarde en verano, y 
 - **Probarlo en el PC**: `python robot/pruebas.py` comprueba las reglas sin internet; `python robot/novedades.py --salida carpeta`
   busca de verdad (`--solo boe,dogv` limita las fuentes).
 
+## Cambios en los temas (versión 13)
+«Cambios en los temas» (Estudiar) enseña, por versiones, qué ha cambiado en los temas desde que se publicaron el 15/12/2026, para
+corregir los que estén impresos: qué se tacha, qué se escribe, dónde y por qué. Avisa en Inicio hasta que se marca como corregido y
+se puede imprimir. Sale de `web/contenido/cambios.json`; cómo se apunta un cambio, en `web/contenido/FORMATO.md`.
+`robot/cambios.py` comprueba que no falta ninguno: al deshacer los cambios apuntados, cada tema tiene que quedar como en su primera
+versión (`robot/temas-impresos.json`). Si falta algo, GitHub no publica la app.
+
 ## Copia de seguridad y paso PC ↔ móvil
 Ajustes → **Hacer copia** descarga un archivo `.json`. En el otro dispositivo, Ajustes → **Restaurar copia**.
 Restaurar sustituye todo lo que haya en ese dispositivo.

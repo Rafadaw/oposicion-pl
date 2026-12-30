@@ -1,4 +1,4 @@
-<!-- Revisado: 2026-12-14. Normas: Ley 17/2017 CV de coordinación de policías locales (título VIII, arts. 91-108), LO 4/2010 de régimen disciplinario del CNP, LO 2/1986 -->
+<!-- Revisado: 2026-12-30. Normas: Ley 17/2017 CV de coordinación de policías locales (título VIII, arts. 91-108), LO 4/2010 de régimen disciplinario del CNP, LO 2/1986 -->
 
 ## Idea general
 

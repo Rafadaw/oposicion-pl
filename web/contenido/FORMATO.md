@@ -29,3 +29,14 @@ Contenido…
 ## Fuentes
 - [Nombre de la norma, texto consolidado](https://www.boe.es/...)
 ```
+
+## Al cambiar un tema
+
+Hay copias impresas de los temas, así que cada cambio se apunta en `cambios.json` (lo enseña «Cambios en los temas»):
+
+1. Cambia el texto y pon en «Revisado» la fecha de la versión nueva. A los temas revisados que no cambian, también.
+2. Sube `VERSION` en `web/sw.js`.
+3. `python robot/cambios.py anotar` apunta qué se quita, qué se pone, en qué apartado y en qué página del PDF de los 40 temas.
+4. En `cambios.json`, escribe el título, el motivo, la fuente y el enlace de cada cambio. En `iguales` van los temas revisados
+   que no cambian, con el porqué; en `app`, las novedades de la app en esa versión.
+5. `python robot/cambios.py` tiene que decir «Registro de cambios completo». GitHub lo pasa antes de publicar: si falta algo, no publica.

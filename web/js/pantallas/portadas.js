@@ -10,7 +10,8 @@ import { registrarMarca } from './fisico.js';
 import { resumenHoy, apuntarPeso, misDatos } from './salud.js';
 import * as S from '../salud.js';
 import { todas as todasConv, estadoDe, proximosPlazos } from './convocatorias.js';
-import { sinVer } from '../novedades.js';
+import { sinVer, leyesSinRecoger } from '../novedades.js';
+import { registro, porCorregir } from '../cambios.js';
 import { cabecera, pastilla, fila } from '../vista.js';
 import { esRepaso, datosTests, colaFallos } from '../analisis.js';
 import { coma } from '../graficas.js';
@@ -48,7 +49,8 @@ export const textoEstado = f => ({ good: 'Apto', warn: 'Apto justo', none: 'Sin 
 
 // ===================== Estudiar =====================
 export async function estudiar(main) {
-  const [r, t] = await Promise.all([resumenEstudio(), datosTests()]);
+  const [r, t] = await Promise.all([resumenEstudio(), datosTests(), registro()]);
+  const corregir = porCorregir().length, leyes = leyesSinRecoger().length;
   const cola = colaFallos(t.intentos, t.banco);
   const pct = Math.round(r.avance * 100);
   main.innerHTML = `
@@ -72,6 +74,7 @@ export async function estudiar(main) {
     </section>` : ''}
     <ul class="subs dos">
       ${fila({ href: '#teoria', i: 'libro', titulo: 'Temario', desc: 'Los 40 temas con contenido, apuntes y enlaces', dato: `${r.dominados}/40`, s: 'estudiar' })}
+      ${fila({ href: '#cambios', i: 'lapiz', titulo: 'Cambios en los temas', desc: corregir ? `${corregir} por corregir en tu copia impresa` : leyes ? 'Hay leyes que han cambiado' : 'Para corregir los que tengas impresos', s: 'estudiar' })}
       ${fila({ href: '#test', i: 'test', titulo: 'Tests', desc: 'Rápido, a medida o como el examen', dato: r.ultimo ? nota(r.ultimo.nota50) : '', s: 'tests' })}
       ${fila({ href: '#estadisticas', i: 'tendencia', titulo: 'Evolución de los tests', desc: 'Fallos por test, temas flojos y dudas', s: 'tests' })}
       ${fila({ href: '#supuestos', i: 'documento', titulo: 'Supuesto práctico', desc: 'Casos de examen, 1 hora cada uno', s: 'estudiar' })}

@@ -1,4 +1,4 @@
-<!-- Revisado: 2026-12-14. Normas: Ley 7/1985 (LBRL); LO 2/1986; Ley 8/2010 de régimen local CV; Ley 6/2014 CV (control ambiental de actividades); DLeg 1/2021 CV (TRLOTUP); Ley 16/1985 y Ley 4/1998 CV (patrimonio); RD 1372/1986; Ley 7/1996 y Ley 3/2011 CV (comercio); LO 2/2006 y Ley 26/2018 CV; Ley 14/2010 CV (espectáculos); LO 4/1997 -->
+<!-- Revisado: 2026-12-30. Normas: Ley 7/1985 (LBRL); LO 2/1986; Ley 8/2010 de régimen local CV; Ley 6/2014 CV (control ambiental de actividades); DLeg 1/2021 CV (TRLOTUP); Ley 16/1985 y Ley 4/1998 CV (patrimonio); RD 1372/1986; Ley 7/1996 y Ley 3/2011 CV (comercio); LO 2/2006 y Ley 26/2018 CV; Ley 14/2010 CV (espectáculos); LO 4/1997 -->
 
 ## Idea general
 

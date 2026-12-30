@@ -3,6 +3,7 @@ import { esc, fechaCorta, hoyISO } from '../util.js';
 import { GRUPOS } from '../temario.js';
 import { temasConDatos, grupoDeTema } from '../datos.js';
 import { markdownAHtml } from '../markdown.js';
+import { hoja } from './cambios.js';
 
 const sel = new Set();
 const opciones = { modo: 'completo', apuntes: false };
@@ -80,6 +81,7 @@ function seccionRepaso(md) {
 }
 
 export async function pantallaImprimir(main, [lista = '', modo = 'completo', ap = 'sin-apuntes']) {
+  if (lista === 'cambios') return hoja(main);
   const nums = lista.split('-').map(Number).filter(n => n >= 1 && n <= 40);
   if (!nums.length) { location.replace('#exportar'); return; }
   const conApuntes = ap === 'con-apuntes';
@@ -131,8 +133,9 @@ export async function pantallaImprimir(main, [lista = '', modo = 'completo', ap 
         const cuerpo = !md ? '<p><em>Este tema aún no tiene contenido.</em></p>'
           : repaso ? markdownAHtml(seccionRepaso(md) || '- (Sin apartado de datos)') : markdownAHtml(md);
         const g = grupoDeTema(t.n);
+        const rev = md.match(/Revisado:\s*(\d{4}-\d{2}-\d{2})/);       // en el papel, para saber qué cambios lleva ya
         return `<article class="imp-tema ${!repaso && (i > 0 || portada) ? 'salto' : ''}">
-          <p class="imp-gris">Tema ${t.n} · Grupo ${g.id} · ${esc(g.nombre)}</p>
+          <p class="imp-gris">Tema ${t.n} · Grupo ${g.id} · ${esc(g.nombre)}${rev ? ` · texto del ${fechaCorta(rev[1])}` : ''}</p>
           <h1>${esc(t.corto)}</h1>
           ${repaso ? '' : `<p class="imp-titulo">${esc(t.titulo)}</p>`}
           <div class="contenido-tema">${cuerpo}</div>

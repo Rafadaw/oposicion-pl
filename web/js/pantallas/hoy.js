@@ -14,6 +14,7 @@ import * as S from '../salud.js';
 import { ico } from '../iconos.js';
 import { fila } from '../vista.js';
 import { sinVer } from '../novedades.js';
+import { registro, porCorregir } from '../cambios.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -21,7 +22,7 @@ export async function pantalla(main) {
   const a = estado.ajustes;
   const hoy = hoyISO();
   const d = diasHasta(a.fechaExamen);
-  const [est, fis, sal, ses, plazos, conv, sem, medidas] = await Promise.all([resumenEstudio(), resumenFisico(), resumenHoy(), sesionDeHoy(), proximosPlazos(), todasConv(), resumenSemana(), S.medidas()]);
+  const [est, fis, sal, ses, plazos, conv, sem, medidas] = await Promise.all([resumenEstudio(), resumenFisico(), resumenHoy(), sesionDeHoy(), proximosPlazos(), todasConv(), resumenSemana(), S.medidas(), registro()]);
   const bloques = (await db.todos('bloques')).filter(b => b.fecha === hoy);
   const abiertas = conv.filter(c => estadoDe(c) === 'abierta').length;
   const pendientes = bloques.filter(b => !b.hecho);
@@ -57,9 +58,13 @@ export async function pantalla(main) {
   // Noticias sin ver: una sola línea, con lo más importante (primero lo de tu oposición)
   const nuevas = sinVer();
   const primera = nuevas.find(n => n.cat === 'mia') || nuevas.find(n => (a.seguidas || []).includes(n.conv)) || nuevas.find(n => n.cat === 'leyes') || nuevas[0];
-  const avisoNoticias = primera ? `<ul class="subs">${fila({ href: '#noticias', i: 'noticias', s: primera.cat === 'mia' ? 'estudiar' : 'conv',
+  const avisoNoticias = primera ? fila({ href: '#noticias', i: 'noticias', s: primera.cat === 'mia' ? 'estudiar' : 'conv',
     titulo: primera.cat === 'mia' ? 'Hay novedades en tu oposición' : nuevas.length === 1 ? 'Una noticia nueva' : `${nuevas.length} noticias nuevas`,
-    desc: `${esc(primera.titulo)}${nuevas.length > 1 ? ` y ${nuevas.length - 1} más` : ''}` })}</ul>` : '';
+    desc: `${esc(primera.titulo)}${nuevas.length > 1 ? ` y ${nuevas.length - 1} más` : ''}` }) : '';
+  // Cambios de los temas que aún no has marcado como corregidos en tu copia impresa
+  const corregir = porCorregir();
+  const avisoCambios = corregir.length ? fila({ href: '#cambios', i: 'lapiz', s: 'estudiar', titulo: plural(corregir.length, 'cambio en los temas', 'cambios en los temas'),
+    desc: corregir.length === 1 ? `Tema ${corregir[0].tema}: ${esc(corregir[0].titulo)}` : `Corrige tu copia impresa: ${[...new Set(corregir.map(c => c.tema))].sort((x, y) => x - y).map(n => `tema ${n}`).join(', ')}` }) : '';
 
   // Teselas: icono en un círculo blanco, nombre, un dato y un detalle pequeño (barra, puntos o línea)
   const tesela = (href, s, i, titulo, dato, extra = '') => `<div class="tesela s-${s}"><span class="badge">${ico(i)}</span>
@@ -97,7 +102,7 @@ export async function pantalla(main) {
       ${tesela('#agenda', 'agenda', 'calendario', 'Agenda', nPend ? `${plural(nPend, 'tarea', 'tareas')} hoy${minutos ? ` · ${minutos} min` : ''}` : 'Nada pendiente hoy')}
       ${tesela('#convocatorias', 'conv', 'megafono', 'Convocatorias', abiertas ? `${plural(abiertas, 'plazo abierto', 'plazos abiertos')}` : 'Oposiciones y bolsas')}
     </nav>
-    ${avisoNoticias}
+    ${avisoCambios || avisoNoticias ? `<ul class="subs">${avisoCambios}${avisoNoticias}</ul>` : ''}
     <div class="fila entre titulo-seccion"><h2>Hoy toca</h2><a class="btn-txt" href="#calendario">Ver agenda</a></div>
     <div style="margin:.3rem 0 1.1rem">${filasHoy.length ? filasHoy.join('') : '<p class="vacio">No hay nada planificado para hoy. <a href="#asistente">Planifica con el asistente</a></p>'}</div>
     <p class="titulo-grupo">Apuntar rápido</p>

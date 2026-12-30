@@ -175,7 +175,8 @@ export async function pantalla(main, params) {
       <h2 style="margin-top:0">Versión de la app</h2>
       <p id="version-txt">Comprobando…</p>
       <div class="fila"><button class="btn" id="buscar-act">Buscar actualización</button></div>
-      <p class="peq">Con internet, la app se actualiza sola al abrirla; tus datos no se tocan. El temario y las marcas se revisaron el 14/12/2026. Las convocatorias y las <a href="#noticias">noticias</a> se buscan solas dos veces al día.</p>
+      <p class="peq">Con internet, la app se actualiza sola al abrirla; tus datos no se tocan. Las marcas se revisaron el 14/12/2026; los temas, cada vez que cambia una ley. Las convocatorias y las <a href="#noticias">noticias</a> se buscan solas dos veces al día.</p>
+      <p><a href="#cambios">Qué ha cambiado en cada versión</a></p>
     </section>`;
 
   main.querySelectorAll('[data-sub]').forEach(x => x.classList.toggle('oculto', x.dataset.sub !== apartado));

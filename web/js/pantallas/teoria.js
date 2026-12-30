@@ -6,12 +6,13 @@ import { temasConDatos, guardarTema, ESTADOS_TEMA, nombreEstado, preguntasEspera
 import { nuevoBloque } from './calendario.js';
 import { markdownAHtml } from '../markdown.js';
 import { leyesDelTema } from '../novedades.js';
+import { registro, porCorregir } from '../cambios.js';
 
 const filtro = { estado: 'todos', texto: '', abiertos: new Set() };
 
 export async function temario(main, params) {
   const sel = params[0] ? Number(params[0]) : null;
-  const temas = await temasConDatos();
+  const [temas] = await Promise.all([temasConDatos(), registro()]);
   const ancho = matchMedia('(min-width: 1100px)').matches;
   if (sel) filtro.abiertos.add(grupoDeTema(sel)?.id);
 
@@ -52,7 +53,7 @@ export async function temario(main, params) {
           <span class="peq">Temas ${g.desde}–${g.hasta} · unas ${Math.round(preguntasEsperadas(g))} preguntas de 50 en el test</span>
         </summary>
         <ul class="lista" style="margin-top:.4rem">${vis.map(t => `<li><a href="#tema/${t.n}" class="${t.n === sel ? 'sel' : ''}">
-          <span class="espacio"><strong>${t.n}</strong> ${esc(t.corto)}${leyesDelTema(t.n).length ? ' <span class="peq">· ley cambiada</span>' : ''}</span>
+          <span class="espacio"><strong>${t.n}</strong> ${esc(t.corto)}${leyesDelTema(t.n).length ? ' <span class="peq">· ley cambiada</span>' : porCorregir(t.n).length ? ' <span class="peq">· con cambios</span>' : ''}</span>
           ${t.stats.total ? `<span class="peq">${Math.round(t.stats.aciertos / t.stats.total * 100)} %</span>` : ''}
           <span class="estado ${t.estado}">${nombreEstado(t.estado)}</span></a></li>`).join('')}</ul>
       </details>`;
@@ -80,7 +81,8 @@ async function detalleTema(cont, t, enPanel = false) {
   if (!t) { location.hash = '#teoria'; return; }
   const g = grupoDeTema(t.n);
   const bloques = (await db.todos('bloques')).filter(b => b.tema === t.n && b.fecha >= hoyISO()).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const cambios = leyesDelTema(t.n);     // leyes tocadas después de revisar el tema (las detecta el buscador automático)
+  const leyes = leyesDelTema(t.n);       // leyes tocadas después de revisar el tema (las detecta el buscador automático)
+  const correcciones = porCorregir(t.n);
   cont.innerHTML = `
     ${enPanel ? '' : '<p><a href="#teoria">‹ Temario</a></p>'}
     <section class="tarjeta">
@@ -91,8 +93,9 @@ async function detalleTema(cont, t, enPanel = false) {
         ${ESTADOS_TEMA.map(e => `<button class="chip" data-e="${e.id}" aria-pressed="${t.estado === e.id}">${e.nombre}</button>`).join('')}
       </div>
     </section>
-    ${cambios.length ? `<div class="aviso-caja"><strong>${cambios.length === 1 ? 'Ha cambiado una ley' : `Hay ${cambios.length} cambios en leyes`} de este tema</strong> después de revisarlo. El texto de abajo aún no lo recoge:
-      <ul style="margin:.3rem 0 0;padding-left:1.2rem">${cambios.map(x => `<li><a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc(x.titulo)} ↗</a> (${fechaCorta(x.fecha)}). ${esc(x.texto)}</li>`).join('')}</ul></div>` : ''}
+    ${correcciones.length ? `<div class="aviso-caja lila">Este tema se corrigió el ${fechaCorta(correcciones[0].fecha)}. Si lo tienes impreso, <a href="#cambios/${t.n}">mira qué cambia</a>.</div>` : ''}
+    ${leyes.length ? `<div class="aviso-caja"><strong>${leyes.length === 1 ? 'Ha cambiado una ley' : `Hay ${leyes.length} cambios en leyes`} de este tema</strong> después de revisarlo. El texto de abajo aún no lo recoge:
+      <ul style="margin:.3rem 0 0;padding-left:1.2rem">${leyes.map(x => `<li><a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc(x.titulo)} ↗</a> (${fechaCorta(x.fecha)}). ${esc(x.texto)}</li>`).join('')}</ul></div>` : ''}
     <details class="tarjeta" id="temario-txt" ${localStorage.getItem('contenidoAbierto') === '0' ? '' : 'open'}>
       <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Contenido del tema</h2> <a class="btn chico" href="#imprimir/${t.n}/completo/sin-apuntes" style="float:right">PDF</a></summary>
       <div class="contenido-tema" id="contenido-tema"><p class="peq">Cargando…</p></div>

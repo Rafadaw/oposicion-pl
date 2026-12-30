@@ -1,4 +1,4 @@
-<!-- Revisado: 2026-12-14. Normas: Ley 17/2017 CV de coordinación de policías locales (consolidada a 10/08/2026, tras la Ley 5/2026), Código de conducta ONU (Res. 34/169), Resolución 690 (1979) del Consejo de Europa, Recomendación Rec(2001)10 -->
+<!-- Revisado: 2026-12-30. Normas: Ley 17/2017 CV de coordinación de policías locales (consolidada a 23/12/2026, tras la Ley 5/2026 y su suspensión parcial), Código de conducta ONU (Res. 34/169), Resolución 690 (1979) del Consejo de Europa, Recomendación Rec(2001)10 -->
 
 ## Idea general
 
@@ -43,7 +43,7 @@ La Policía Local valenciana se rige por la LO 2/1986 y por la **Ley 17/2017, de
 - **Naturaleza** (art. 29): **institutos armados de naturaleza civil**, estructura jerarquizada, bajo la autoridad de la **alcaldía** o la concejalía delegada. Sus miembros son **agentes de la autoridad**.
 - **Ámbito** (art. 31): el término municipal, salvo emergencias. Si hay asociación, la suma de los términos asociados. Las funciones se ejercen directamente por **personal funcionario**, sin gestión indirecta.
 - **Principios** (art. 32): los de la legislación general de las Fuerzas y Cuerpos de Seguridad. El art. 77 declara aplicables los principios básicos y las disposiciones estatutarias de la LO 2/1986.
-- **Funciones** (art. 33): las de la normativa estatal y, además, atestados de tráfico en el casco urbano, policía administrativa, policía judicial (sobre todo en tráfico), prevención en el marco de las juntas de seguridad y **mediación policial**. La Ley 5/2026 añadió en la policía administrativa vigilar las normas autonómicas sobre prendas que oculten el rostro en ciertos espacios.
+- **Funciones** (art. 33): las de la normativa estatal y, además, atestados de tráfico en el casco urbano, policía administrativa, policía judicial (sobre todo en tráfico), prevención en el marco de las juntas de seguridad y **mediación policial**. La Ley 5/2026 añadió en la policía administrativa vigilar las normas autonómicas sobre prendas que oculten el rostro en ciertos espacios. Este añadido está **en suspenso** desde el 23/12/2026 (recurso 7784/2026 ante el Tribunal Constitucional) y de momento **no se aplica**.
 
 ### Creación y colaboración
 

@@ -12091,7 +12091,7 @@
   {
    "enlace": "https://www.boe.es/",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "boe",
    "nombre": "BOE: apertura de plazos",
    "ok": true
@@ -12099,7 +12099,7 @@
   {
    "enlace": "https://dogv.gva.es/es/",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "dogv",
    "nombre": "DOGV: bases y normas",
    "ok": true
@@ -12107,7 +12107,7 @@
   {
    "enlace": "https://bop.dival.es/bop/",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "bopv",
    "nombre": "Boletín de la provincia de València",
    "ok": true
@@ -12115,7 +12115,7 @@
   {
    "enlace": "https://bop.dipcas.es/PortalBOP/",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "bopc",
    "nombre": "Boletín de la provincia de Castellón",
    "ok": true
@@ -12123,7 +12123,7 @@
   {
    "enlace": "https://www.valencia.es/cas/tramites/seguimiento-de-oposiciones?p_p_id=FrontOposiciones_INSTANCE_2eirpTaJ4QHi&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_esConcurso=false&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_jspPage=%2Ffront_ver_ficha_oposicion.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_valueVolver=%2Ffront_oposiciones.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicion=328&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicionTipo=O",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "ficha",
    "nombre": "Ajuntament de València: ficha de tu oposición",
    "ok": true
@@ -12131,7 +12131,7 @@
   {
    "enlace": "https://www.boe.es/legislacion/",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "leyes",
    "nombre": "BOE: leyes del temario",
    "ok": true
@@ -12139,7 +12139,7 @@
   {
    "enlace": "https://www.valencia.es/cas/actualidad",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "ajuntament",
    "nombre": "Ajuntament de València: noticias",
    "ok": true
@@ -12147,7 +12147,7 @@
   {
    "enlace": "https://avsre.gva.es/es/web/ivaspe/actualidad",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "ivaspe",
    "nombre": "IVASPE (escuela de policía): noticias",
    "ok": true
@@ -12155,7 +12155,7 @@
   {
    "enlace": "https://spplb.org/actualidad",
    "error": null,
-   "fecha": "2026-12-31T14:03:13Z",
+   "fecha": "2026-12-31T15:41:23Z",
    "id": "spplb",
    "nombre": "SPPLB (sindicato de policías locales)",
    "ok": true

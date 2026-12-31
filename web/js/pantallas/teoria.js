@@ -8,6 +8,7 @@ import { markdownAHtml } from '../markdown.js';
 import { leyesDelTema } from '../novedades.js';
 import { registro, porCorregir } from '../cambios.js';
 import { coincide } from '../preguntas.js';
+import { botonDelTema } from './escuchar.js';
 
 const filtro = { estado: 'todos', texto: '', abiertos: new Set(), lista: 0, movil: 0 };      // lista y movil: por dónde iba la lista en el PC y en el móvil
 
@@ -110,6 +111,7 @@ async function detalleTema(cont, t, enPanel = false) {
       <p class="peq">Tema ${t.n} · Grupo ${g.id} · ${esc(g.nombre)}</p>
       <h1 style="font-size:1.3rem">${esc(t.corto)}</h1>
       <p>${esc(t.titulo)}</p>
+      <div class="oir"></div>
       <div class="chips" role="group" aria-label="Estado del tema" style="margin-top:.7rem">
         ${ESTADOS_TEMA.map(e => `<button class="chip" data-e="${e.id}" aria-pressed="${t.estado === e.id}">${e.nombre}</button>`).join('')}
       </div>
@@ -144,6 +146,7 @@ async function detalleTema(cont, t, enPanel = false) {
   const det = cont.querySelector('#temario-txt');
   det.ontoggle = () => localStorage.setItem('contenidoAbierto', det.open ? '1' : '0');
   cargarContenido(cont.querySelector('#contenido-tema'), t.n);
+  botonDelTema(cont.querySelector('.oir'), t.n);
 
   const guardar = async (que, msg) => { await guardarTema({ n: t.n, [que]: t[que] }); if (msg) avisar(msg); };      // que: estado, apuntes o enlaces
   cont.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => {

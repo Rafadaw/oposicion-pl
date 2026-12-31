@@ -1,5 +1,6 @@
 // Ajustes y primer arranque
 import { borrarFotos } from '../salud.js';
+import { olvidarTodo as olvidarAudios } from '../escuchar.js';
 import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO, ALMACENES } from '../db.js';
 import * as sincro from '../sincro.js';
 import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, aISO, fechaCorta, cuantos, cargarAjustes, aplicarApariencia, fondoDe, colorDe, contrasteDe } from '../util.js';
@@ -227,6 +228,7 @@ export async function pantalla(main, params) {
     await reponerPreguntasApp();
     await sincro.olvidarTodo();
     await borrarFotos().catch(() => {});
+    await olvidarAudios().catch(() => {});
     estado.ajustes = { ...AJUSTES_DEFECTO };
     aplicarApariencia();
     location.replace('#bienvenida');

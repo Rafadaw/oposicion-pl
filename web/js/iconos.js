@@ -44,6 +44,11 @@ const P = {
   cono: '<path d="M10.5 4h3l4 15h-11z"/><path d="M4 19h16M9.2 9h5.6M7.9 14h8.2"/>',
   via: '<path d="M8 4L4 20M16 4l4 16M12 5v2.5M12 11v2.5M12 17v2.5"/>',
   ojo: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+  pausa: '<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>',
+  auriculares: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+  hecho: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
   duda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>',
 };
 

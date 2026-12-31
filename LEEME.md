@@ -103,9 +103,24 @@ Vale en UTF-8 o tal como lo guarda Excel (`textoDe` en `web/js/util.js`).
   Los campos que se guardan solos llevan `data-solo`.
 - En las convocatorias corregidas a mano, `cambiada` es la lista de lo que se ha tocado; el resto sigue al día con la ficha de la app.
 
+## Los temas en audio (versión 23)
+- Se graban en GitHub, con «Grabar temas» (`.github/workflows/voz.yml`). Se pone en marcha solo cuando se sube a `main` un tema o las
+  reglas de lectura, y graba únicamente los temas en los que cambia lo que se lee. Es gratis y no usa claves.
+- Cuatro programas, en `robot/`: `voz.py` pasa el tema a texto para leer («art. 17.1 CE» → «artículo diecisiete punto uno de la
+  Constitución»), `graba.py` lo lee, `oido.py` lo escucha y repite las frases que no se entienden, y `audios.py` lleva la cuenta.
+- `python robot/voz.py 20` enseña cómo se leerá el tema 20. Si la voz dice mal una sigla o una palabra, se cambia en `SIGLAS`,
+  `ABREVIADO` o `COMO_SUENA`, en `voz.py`. Antes de subirlo, `python robot/voz.py probar`.
+- Para repetir un tema sin cambiarlo: en GitHub, Actions → «Grabar temas» → Run workflow, con su número.
+- Los MP3 están en la rama `audio`, con un índice (`indice.json`), y al publicar se copian en `audio/`, junto a la app. La app del PC no
+  los lleva: los pide a la web publicada.
+- En la app: `web/js/escuchar.js` (lo que suena, por dónde va y las descargas) y `web/js/pantallas/escuchar.js` (lo que se ve). Las
+  descargas van en una base de datos aparte (`oposicion-pl-audio`), y por dónde va cada tema, en el `localStorage`: son de cada aparato y
+  no se sincronizan ni entran en la copia de seguridad.
+- La voz es Supertonic 3, de Supertone, con licencia OpenRAIL-M, que obliga a avisar de que es de ordenador.
+
 ## Para desarrollo
 - `web/` es la app: `index.html`, `css/app.css`, `js/` (módulos ES), `sw.js` (sin conexión), `manifest.webmanifest`.
 - `robot/` es el buscador automático: `novedades.py` y sus comprobaciones, `pruebas.py`. También guarda las comprobaciones de los
-  cambios en los temas (`cambios.py`) y de la sincronización (`pruebas-sincro.mjs`).
+  cambios en los temas (`cambios.py`) y de la sincronización (`pruebas-sincro.mjs`), y los programas que graban los temas.
 - Datos oficiales en `js/temario.js` (Decreto 179/2021, anexo III) y `js/pruebas.js` (anexo V).
 - Al cambiar archivos, sube `VERSION` en `web/sw.js` para que los dispositivos instalados se actualicen.

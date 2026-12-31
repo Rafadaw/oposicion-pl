@@ -3,6 +3,17 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 23,
+   "fecha": "2026-12-31",
+   "temas": [],
+   "app": [
+    "Escuchar los temas: los 40, leídos en voz alta. En cada tema hay un botón «Escuchar» y, en Estudiar, la lista entera: unas 11 horas.",
+    "Siguen sonando mientras usas la app o con el móvil bloqueado. Puedes cambiar la velocidad, ir a un apartado y seguir otro día por donde lo dejaste.",
+    "Con «Descargar» se oyen sin conexión. Los 40 ocupan unos 245 MB: mejor con wifi.",
+    "La voz es de ordenador y puede decir mal alguna palabra: manda el texto. Si se corrige un tema, se vuelve a grabar solo."
+   ]
+  },
+  {
    "version": 22,
    "fecha": "2026-12-31",
    "temas": [],

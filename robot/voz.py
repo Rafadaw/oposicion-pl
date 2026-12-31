@@ -160,7 +160,7 @@ SIGLAS = {
     'GPS': ('ge pe ese', '', 'del'),
 }
 ABREVIADO = [(r'\bp\. ?ej\.', 'por ejemplo'), (r'\bCap\. (?=[IVX])', 'Capítulo '), (r'\bL\. (?=\d)', 'Ley '), (r'\bRes\. (?=\d)', 'Resolución '),
-             (r'\bnúm\. (?=\d)', 'número '), (r'\bpárr\. (?=\d)', 'párrafo '), (r'\bOrden INT/', 'Orden de Interior '), (r'\bCosta/ENEL\b', 'Costa contra Enel'),
+             (r'\bnúm\. (?=\d)', 'número '), (r'\bpárr\. (?=\d)', 'párrafo '), (r'\bOrden INT/', 'Orden de Interior '), (r'\bCosta/ENEL\b', 'Costa contra Enel'), (r'\bCEPE/ONU\b', 'Cepe Onu'),
              (r'\blas DA\b', 'las disposiciones adicionales'), (r'\bTBC(?= (?:de )?\d)', 'TBC,'), (r'\b(al|el|teléfono) 112\b', r'\1 uno uno dos'),
              (r'\by/o\b', 'y o'), (r'\bReglamento \(?UE\b\)?', 'Reglamento europeo'), (r'\bDirectiva \(?UE\b\)?', 'Directiva europea'),
              (r'\betc\.(?=\s+[A-ZÁÉÍÓÚÑ])', 'etcétera.'), (r'\betc\.', 'etcétera'), (r'\by ss\.(?=\s+[A-ZÁÉÍÓÚÑ])', 'y siguientes.'), (r'\by ss\.', 'y siguientes'),

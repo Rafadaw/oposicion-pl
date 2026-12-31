@@ -2,7 +2,7 @@
 import { db } from '../db.js';
 import { esc, estado, hoyISO, fechaCorta, fechaLarga, mayus, nombreMes, abrirDialogo, avisar } from '../util.js';
 import { pruebaPorId, formatearMarca } from '../pruebas.js';
-import { semanaActual, sesionesDeSemana } from '../planificacion.js';
+import { semanaActual, sesionesDeSemana, semanaDeEntreno } from '../planificacion.js';
 
 export const SENSACIONES = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'];
 export const DEPORTES = { carrera: 'Carrera', natacion: 'Natación', fuerza: 'Fuerza', otro: 'Otro' };
@@ -21,9 +21,10 @@ export function sesionesParaEnlazar(fecha) {
 }
 export function selectorEnlace(fecha, actual, nombreActual = '') {
   const { lista } = sesionesParaEnlazar(fecha);
-  // El enlace que ya tiene se ofrece siempre, aunque sea de otra semana
+  // El enlace que ya tiene se ofrece siempre, aunque sea de otra semana o de otro plan
+  const [n, id, antes] = actual.split('|');
   const extra = actual && !lista.some(s => s.valor === actual)
-    ? `<option value="${esc(actual)}" selected>Semana ${esc(actual.split('|')[0])} · ${esc(actual.split('|')[1])}${nombreActual ? ` · ${esc(nombreActual)}` : ''}</option>` : '';
+    ? `<option value="${esc(actual)}" selected>${antes ? 'Plan anterior · semana' : 'Semana'} ${esc(n)} · ${esc(id)}${nombreActual ? ` · ${esc(nombreActual)}` : ''}</option>` : '';
   if (!lista.length && !extra) return '<option value="">No hay plan esa semana</option>';
   return `<option value="">No cuenta como sesión del plan</option>${extra}${lista.map(s => `<option value="${s.valor}" ${actual === s.valor ? 'selected' : ''}>Semana ${s.n} · ${s.id} · ${esc(s.nombre)} (${fechaCorta(s.fecha)})</option>`).join('')}`;
 }
@@ -32,9 +33,9 @@ export function aplicarEnlace(entreno, valor) {
   if (valor && plan) {
     const [n, id] = valor.split('|');
     const s = sesionesDeSemana(plan, Number(n)).sesiones.find(x => x.id === id);
-    Object.assign(entreno, { plan: plan.id, semana: Number(n), sesion: id });
+    Object.assign(entreno, { plan: plan.id, inicioPlan: plan.inicio, semana: Number(n), sesion: id });
     if (!entreno.nombre) entreno.nombre = s?.nombre;
-  } else { delete entreno.plan; delete entreno.semana; delete entreno.sesion; }
+  } else for (const k of ['plan', 'inicioPlan', 'semana', 'sesion']) delete entreno[k];
   return entreno;
 }
 
@@ -81,7 +82,9 @@ export async function pantalla(main) {
 function editarEntreno(e, marcas = new Map()) {
   const nuevo = !e;
   const x = e ? { ...e } : { fecha: hoyISO(), origen: 'manual', deporte: 'carrera', nombre: '' };
-  const enlace = x.sesion ? `${x.semana}|${x.sesion}` : '';
+  // Su sesión del plan. Si es de otro plan, o de otra vez que se empezó este, lleva «antes»: se ve, pero no es ninguna de las de ahora
+  const semana = estado.ajustes.plan ? semanaDeEntreno(estado.ajustes.plan, x) : 0;
+  const enlace = !x.sesion ? '' : semana ? `${semana}|${x.sesion}` : `${x.semana}|${x.sesion}|antes`;
   const ligadas = (x.marcas || []).filter(id => marcas.has(id)).map(id => marcas.get(id));
   return abrirDialogo(nuevo ? 'Añadir entreno' : 'Editar entreno', `
     ${nuevo ? `<span class="peq">Tipo</span><div class="chips" role="group" aria-label="Tipo" style="margin:.3rem 0 .6rem">${Object.entries(DEPORTES).map(([k, v]) => `<button type="button" class="chip" data-dep="${k}" aria-pressed="${x.deporte === k}">${v}</button>`).join('')}</div>` : ''}
@@ -130,7 +133,7 @@ function editarEntreno(e, marcas = new Map()) {
       x.distancia = Math.round(num('#dlg-km') * 1000) || undefined;
       if (x.total) x.hechos = Math.min(x.total, Math.max(0, Math.round(num('#dlg-p'))));
       x.nota = el.querySelector('#dlg-nota').value.trim() || undefined;
-      aplicarEnlace(x, sel.value);
+      if (sel.value !== enlace) aplicarEnlace(x, sel.value);
       if (!x.nombre) x.nombre = DEPORTES[x.deporte] || 'Entreno';
       await db.guardar('entrenos', x);
       avisar(nuevo ? 'Entreno añadido' : 'Entreno guardado');

@@ -16,6 +16,17 @@ export function semanaActual(plan, iso = hoyISO()) {
   return Math.max(1, Math.floor(d / 7) + 1);
 }
 export const lunesDeSemana = (plan, n) => sumarDias(lunesDe(plan.inicio), (n - 1) * 7);
+// Semana del plan en la que cuenta un entreno (0 si es de otro plan o de antes de que empiece este). Cada entreno lleva la fecha de inicio
+// que tenía el plan al hacerlo: si luego se vuelve a empezar, lo de la vez anterior se queda en sus días y no sale hecho otra vez.
+export function semanaDeEntreno(plan, e) {
+  if (e.plan !== plan.id || !e.sesion) return 0;
+  const desdeInicio = iso => Math.round((deISO(lunesDe(iso)) - deISO(lunesDe(plan.inicio))) / 604800000);      // en semanas
+  if (e.inicioPlan) return Math.max(0, e.semana + desdeInicio(e.inicioPlan));
+  // Los de la versión 20 y anteriores no la llevan. Si el plan se ha puesto después, cuentan en la semana en que se hicieron
+  if (plan.conInicio) return Math.max(0, 1 + desdeInicio(e.fecha));
+  // Si es el que ya había, en la que dicen; menos los que son de mucho antes, de cuando el plan empezó otra vez
+  return e.fecha >= sumarDias(lunesDeSemana(plan, e.semana), -7) ? e.semana : 0;
+}
 const fechaDeDia = (lunes, dia) => sumarDias(lunes, (dia + 6) % 7);
 
 // ---------- Día de cada sesión ----------

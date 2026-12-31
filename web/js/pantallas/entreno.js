@@ -6,7 +6,7 @@ import { PRUEBAS, pruebaPorId, formatearMarca } from '../pruebas.js';
 import { registrarMarca } from './fisico.js';
 import {
   DIAS, DIAS_LARGOS, ORDEN_SEMANA, lunesDe, semanaActual, sesionesDeSemana, diasDeSesiones, idsDeSesiones, diasDeLaSemana,
-  avisosDe, avisosDeSemana, campoVolumen, NOMBRE_CAMPO, aBase, lunesDeSemana, marcarFijosOriginales,
+  avisosDe, avisosDeSemana, campoVolumen, NOMBRE_CAMPO, aBase, lunesDeSemana, semanaDeEntreno, marcarFijosOriginales,
 } from '../planificacion.js';
 
 export { semanaActual, sesionesDeSemana };
@@ -21,7 +21,7 @@ export async function sesionDeHoy() {
   const n = semanaActual(plan);
   const s = sesionesDeSemana(plan, n).sesiones.find(x => x.fecha === hoyISO() && !x.saltada);
   if (!s) return null;
-  const hecha = (await db.todos('entrenos')).some(e => e.semana === n && e.sesion === s.id && e.plan === plan.id);
+  const hecha = (await db.todos('entrenos')).some(e => e.sesion === s.id && semanaDeEntreno(plan, e) === n);
   return { ...s, semana: n, hecha, aMedias: !!guiadaDe(plan, n, s.id) };
 }
 
@@ -63,10 +63,11 @@ export async function pantallaPlan(main, params) {
   const n = Number(params[0]) || nHoy;
   const sem = sesionesDeSemana(plan, n);
   const hechos = (await db.todos('entrenos')).filter(e => e.plan === plan.id);
-  const hecha = s => hechos.some(e => e.semana === n && e.sesion === s.id);
+  const hecha = s => hechos.some(e => e.sesion === s.id && semanaDeEntreno(plan, e) === n);
   const p = planPorId(plan.id);
   const avisos = avisosDeSemana(sem);
   const ultimos = [...hechos].sort((a, b) => b.id - a.id).slice(0, 5);
+  const enSemana = e => { const k = semanaDeEntreno(plan, e); return k ? ` · semana ${k}` : ''; };      // las de la vez anterior, sin semana
   const etiqueta = s => [guiadaDe(plan, n, s.id) ? 'a medias' : '', s.saltada ? 'saltada' : '', s.movida ? 'movida' : '', s.personal ? 'personalizada' : ''].filter(Boolean)
     .map(t => `<span class="estado">${t}</span>`).join(' ');
 
@@ -91,7 +92,7 @@ export async function pantallaPlan(main, params) {
     </section>
     <section class="tarjeta">
       <div class="fila entre"><h2 style="margin:0">Últimas sesiones hechas</h2><a class="btn" href="#historial">Historial</a></div>
-      ${ultimos.length ? `<ul class="lista">${ultimos.map(e => `<li><div class="item"><span class="espacio">${fechaCorta(e.fecha)} · semana ${e.semana} · ${esc(e.nombre)}</span><span class="peq">${e.hechos}/${e.total} pasos · ${Math.round(e.duracion / 60)} min</span></div></li>`).join('')}</ul>`
+      ${ultimos.length ? `<ul class="lista">${ultimos.map(e => `<li><div class="item"><span class="espacio">${fechaCorta(e.fecha)}${enSemana(e)} · ${esc(e.nombre)}</span><span class="peq">${e.hechos}/${e.total} pasos · ${Math.round(e.duracion / 60)} min</span></div></li>`).join('')}</ul>`
         : '<p class="peq">Aún no has hecho ninguna sesión.</p>'}
     </section>
     <p><button class="btn" id="cambiar">Cambiar de plan o de días de entreno</button></p>
@@ -159,7 +160,7 @@ function elegirPlan(main) {
       const mismosDias = mismo && [...actual.dias].sort().join() === [...nuevosDias].sort().join();
       // Se conservan las sesiones personalizadas; los días fijos y los movimientos solo si no cambian los días ni el inicio
       await cambiarAjustes({ plan: {
-        id: sel, dias: nuevosDias, inicio,
+        id: sel, dias: nuevosDias, inicio, conInicio: mismo ? actual.conInicio : true,      // ver semanaDeEntreno
         personal: actual?.personal, personalSemana: mismo ? actual.personalSemana : undefined,
         asignaciones: mismosDias ? actual.asignaciones : undefined, cambios: mismosDias ? actual.cambios : undefined,
       } });
@@ -181,7 +182,7 @@ export async function pantallaSesion(main, [n, id]) {
   const sem = sesionesDeSemana(plan, n);
   const s = sem.sesiones.find(x => x.id === id);
   if (!s) { location.hash = '#plan'; return; }
-  const hecha = (await db.todos('entrenos')).some(e => e.plan === plan.id && e.semana === n && e.sesion === id);
+  const hecha = (await db.todos('entrenos')).some(e => e.sesion === id && semanaDeEntreno(plan, e) === n);
   const avisos = avisosDeSemana(sem).filter(a => a.includes(s.nombre));
   const aMedias = guiadaDe(plan, n, id);
   main.innerHTML = `
@@ -520,7 +521,7 @@ function editarPropio(e) {
 
 // ---------- Sesión guiada ----------
 // Se guarda en el aparato a cada paso: si sales con «atrás» o se cierra la app, luego sigue por donde iba.
-// { plan, semana, sesion: { id, nombre, items }, i, hechos: [pasos], marcas: [ids], fecha del último paso hecho, seg, desde, fin }
+// { plan, inicioPlan, semana, sesion: { id, nombre, items }, i, hechos: [pasos], marcas: [ids], fecha del último paso hecho, seg, desde, fin }
 const CLAVE = 'sesionGuiada';
 let relojG = null;
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } };
@@ -534,8 +535,10 @@ export function guiadaEnCurso() {
 }
 function guiadaDe(plan, semana, id) {
   const g = guiadaEnCurso();
-  return g && g.plan === plan.id && g.semana === semana && g.sesion.id === id ? g : null;
+  return g && g.sesion.id === id && semanaDeEntreno(plan, g) === semana ? g : null;
 }
+// Al salir, a su semana del plan (si se ha vuelto a empezar con ella a medias, no es la que tenía)
+const volverAlPlan = g => { const plan = estado.ajustes.plan, n = plan && semanaDeEntreno(plan, g); location.hash = n ? `#plan/${n}` : '#plan'; };
 
 // Tiempo de entreno (seg): lo que pasas dentro de la sesión, desde que entras («desde») hasta que sales.
 // Más de 2 horas entre un paso y el siguiente es que se cerró la app y se quedó a medias: ese rato no cuenta.
@@ -560,7 +563,7 @@ async function empezarGuiada(main, plan, semana, s) {
     if (r === 'guardar') await guardarEntreno(otra);
   }
   clearInterval(relojG);
-  guardar({ plan: plan.id, semana, sesion: { id: s.id, nombre: s.nombre, items: s.items }, i: 0, hechos: [], marcas: [], fecha: hoyISO(), seg: 0 });
+  guardar({ plan: plan.id, inicioPlan: plan.inicio, semana, sesion: { id: s.id, nombre: s.nombre, items: s.items }, i: 0, hechos: [], marcas: [], fecha: hoyISO(), seg: 0 });
   if (main.isConnected) location.hash = '#guiada';
 }
 
@@ -653,7 +656,7 @@ export function pantallaGuiada(main) {
       guardar(null);
       avisar('Sesión descartada', () => { guardar(x); window.dispatchEvent(new HashChangeEvent('hashchange')); });
     } else if (guiadaEnCurso()) avisar('Se queda a medias: síguela cuando quieras');
-    location.hash = `#plan/${g.semana}`;
+    volverAlPlan(g);
   };
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -666,14 +669,14 @@ async function terminarGuiada(main) {
   contar(g, false);
   const total = await guardarEntreno(g);
   avisar(g.hechos.length === total ? '¡Sesión completada!' : `Sesión guardada: ${g.hechos.length} de ${total} pasos`);
-  if (main.isConnected) location.hash = `#plan/${g.semana}`;      // si ha acabado mientras miras otra pantalla, no te mueve de ella
+  if (main.isConnected) volverAlPlan(g);      // si ha acabado mientras miras otra pantalla, no te mueve de ella
 }
 
 async function guardarEntreno(g) {
   const total = pasosDe(g.sesion.items).filter(p => p.tipo !== 'descanso').length;
   // Se guarda lo que se hizo de verdad: si luego cambia el plan, el historial no cambia
   await db.guardar('entrenos', {
-    fecha: g.fecha, origen: 'plan', plan: g.plan, semana: g.semana, sesion: g.sesion.id, nombre: g.sesion.nombre,
+    fecha: g.fecha, origen: 'plan', plan: g.plan, inicioPlan: g.inicioPlan, semana: g.semana, sesion: g.sesion.id, nombre: g.sesion.nombre,
     hechos: g.hechos.length, total, duracion: Math.round(g.seg),
     items: g.sesion.items.map(it => ({ ...it, texto: describirItem(it).texto, nombreEj: ejercicioPorId(it.ej).nombre })), marcas: g.marcas,
   });

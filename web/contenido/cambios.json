@@ -3,6 +3,15 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 21,
+   "fecha": "2026-12-31",
+   "temas": [],
+   "app": [
+    "Si vuelves a empezar el plan físico con otra fecha, las sesiones de la vez anterior ya no salen hechas. Siguen en el historial, en los días en que las hiciste.",
+    "Editar en el historial un entreno de un plan anterior ya no lo marca como hecho en el de ahora."
+   ]
+  },
+  {
    "version": 20,
    "fecha": "2026-12-30",
    "temas": [],

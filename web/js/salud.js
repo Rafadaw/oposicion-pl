@@ -49,7 +49,7 @@ export function textoImc(v) {
 // (7.700 kcal ≈ 1 kg de grasa) y nunca baja del metabolismo basal ni de 1.500 (hombres) / 1.200 (mujeres).
 export function calculo(peso) {
   const s = datosSalud(), sexo = estado.ajustes.sexo;
-  if (!peso || !s.altura || !s.nacimiento) return null;
+  if (!peso || !s.altura || !s.nacimiento) return s.kcalManual ? { objetivo: s.kcalManual, manual: true } : null;      // las de un dietista valen sin más datos
   const edad = new Date().getFullYear() - s.nacimiento;
   const tmb = 10 * peso + 6.25 * s.altura - 5 * edad + (sexo === 'H' ? 5 : -161);
   const gasto = tmb * (ACTIVIDAD.find(a => a.id === s.actividad) || ACTIVIDAD[1]).f;
@@ -82,6 +82,22 @@ export function mediaMovil(lista) {
     return { fecha: m.fecha, valor: ventana.reduce((s, x) => s + x.peso, 0) / ventana.length };
   });
 }
+// Lo que ha cambiado en una semana: la media de 7 días de ahora menos la de hace una semana. Con la última pesada de hace más de 7 días, nada
+export function cambioSemana(pesos) {
+  const media = mediaMovil(pesos), ahora = media.at(-1);
+  if (!ahora || ahora.fecha < sumarDias(hoyISO(), -6)) return null;
+  const antes = media.filter(m => m.fecha <= sumarDias(ahora.fecha, -7)).at(-1);
+  return antes && antes.fecha >= sumarDias(ahora.fecha, -14) ? ahora.valor - antes.valor : null;
+}
+// ¿Has llegado al peso objetivo? 'en' (a menos de 300 g), 'pasado' o ''. Lo has pasado si al ponerte el objetivo estabas al otro lado
+// (si no se sabe, vale el peso de hace ocho semanas)
+export function objetivoLogrado(pesos) {
+  const { pesoObjetivo: obj, objetivoDesde } = datosSalud(), ult = pesos.at(-1);
+  if (!ult || !obj) return '';
+  if (Math.abs(obj - ult.peso) < 0.3) return 'en';
+  const antes = objetivoDesde ?? pesos.find(m => m.fecha >= sumarDias(ult.fecha, -56)).peso;
+  return (antes - obj) * (ult.peso - obj) < 0 ? 'pasado' : '';
+}
 // Ritmo en kg/semana por regresión lineal de las pesadas de las últimas 4 semanas (negativo = bajando)
 export function ritmoReal(lista) {
   const desde = sumarDias(hoyISO(), -28);
@@ -105,9 +121,16 @@ export async function todosAlimentos() {
   const propios = (await db.todos('alimentos')).map(a => ({ ...a, ref: 'm:' + a._uid, propio: true, g: 'Mis alimentos' }));
   return [...propios, ...(await alimentosApp()).map(a => ({ ...a, ref: a.id }))];
 }
-export const normalizar = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const normalizar = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Otras formas de llamar a lo que hay en la lista
+const IGUALES = { colacao: 'cola cao', 'coca cola': 'refresco de cola', cocacola: 'refresco de cola', oliva: 'aceituna', yogurt: 'yogur', cava: 'vino espumoso' };
 export function buscar(lista, texto) {
-  const palabras = normalizar(texto).split(/\s+/).filter(Boolean);
+  const t = normalizar(texto).trim(), igual = Object.keys(IGUALES).find(k => new RegExp(`\\b${k}s?\\b`).test(t));
+  return [...new Set([...(igual ? conPalabras(lista, t.replace(new RegExp(`\\b${igual}s?\\b`), IGUALES[igual])) : []), ...conPalabras(lista, t)])];
+}
+function conPalabras(lista, t) {
+  // En singular, que vale para las dos formas: «uvas» → «uva», «melones» → «melon»
+  const palabras = t.split(/\s+/).filter(Boolean).map(p => p.length > 4 && /[^aeiou]es$/.test(p) ? p.slice(0, -2) : p.length > 3 && /[aeiou]s$/.test(p) ? p.slice(0, -1) : p);
   if (!palabras.length) return lista;
   // Primero los que tienen todas las palabras en el nombre, luego los que empiezan antes por la primera, luego los más cortos
   const nota = a => {

@@ -1,10 +1,11 @@
 // Calendario mensual con bloques de estudio y entreno
 import { db } from '../db.js';
-import { esc, estado, hoyISO, aISO, deISO, sumarDias, nombreMes, fechaLarga, mayus, abrirDialogo, avisar } from '../util.js';
+import { esc, estado, hoyISO, aISO, deISO, sumarDias, nombreMes, fechaLarga, mayus, abrirDialogo, avisar, cuantos } from '../util.js';
 import { TEMAS } from '../temario.js';
 import { eventos, aICS } from '../ics.js';
+import { coma } from '../graficas.js';
 
-const vista = { anio: null, mes: null, sel: null };
+const vista = { anio: null, mes: null, sel: null, hoy: null };      // hoy: qué día era al abrirlo
 const TIPOS = [
   { id: 'estudio', nombre: 'Estudio' },
   { id: 'repaso', nombre: 'Repaso' },
@@ -13,7 +14,7 @@ const TIPOS = [
 
 export async function pantalla(main) {
   const hoy = hoyISO();
-  if (vista.anio == null) { const d = deISO(hoy); vista.anio = d.getFullYear(); vista.mes = d.getMonth(); vista.sel = hoy; }
+  if (vista.anio == null || vista.hoy !== hoy) { const d = deISO(hoy); Object.assign(vista, { anio: d.getFullYear(), mes: d.getMonth(), sel: hoy, hoy }); }
   const bloques = await db.todos('bloques');
   const porDia = new Map();
   bloques.forEach(b => { if (!porDia.has(b.fecha)) porDia.set(b.fecha, []); porDia.get(b.fecha).push(b); });
@@ -33,11 +34,12 @@ export async function pantalla(main) {
   const hechos = delMes.filter(b => b.hecho).length;
 
   main.innerHTML = `
+    <p class="volver"><a href="#agenda">‹ Agenda</a></p>
     <div class="fila entre"><h1>Calendario</h1><div class="fila"><button class="btn" id="avisos">Avisos en el móvil</button><button class="btn principal" id="nuevo">+ Añadir bloque</button></div></div>
-    <p class="sub">${delMes.length} bloques este mes · ${hechos} hechos · ${Math.round(minutosMes / 60 * 10) / 10} h planificadas</p>
+    <p class="sub">${cuantos(delMes.length, 'bloque')} este mes · ${cuantos(hechos, 'hecho')} · ${coma(minutosMes / 60)} h planificadas</p>
     <div class="dos-col">
       <section class="tarjeta col-lista">
-        <div class="fila entre">
+        <div class="fila entre flechas">
           <button class="btn chico" id="ant" aria-label="Mes anterior">‹</button>
           <h2 style="margin:0">${mayus(nombreMes(vista.mes))} ${vista.anio}</h2>
           <button class="btn chico" id="sig" aria-label="Mes siguiente">›</button>
@@ -47,7 +49,7 @@ export async function pantalla(main) {
           ${celdas.map(d => {
             const iso = aISO(d), bs = porDia.get(iso) || [];
             const cls = [d.getMonth() !== vista.mes ? 'otro' : '', iso === hoy ? 'hoy' : '', iso === vista.sel ? 'sel' : '', iso === examen ? 'examen' : ''].join(' ');
-            return `<button class="${cls}" data-dia="${iso}" aria-label="${fechaLarga(iso)}${bs.length ? `, ${bs.length} bloques` : ''}${iso === examen ? ', examen' : ''}">
+            return `<button class="${cls}" data-dia="${iso}" aria-label="${fechaLarga(iso)}${bs.length ? `, ${cuantos(bs.length, 'bloque')}` : ''}${iso === examen ? ', examen' : ''}">
               <span>${d.getDate()}</span><span class="puntos">${bs.slice(0, 4).map(b => `<i class="${b.tipo === 'fisico' ? 'f' : ''}"></i>`).join('')}</span></button>`;
           }).join('')}
         </div>
@@ -105,7 +107,7 @@ export async function alternarBloque(id) {
 // Crear o editar un bloque. Si es un estudio nuevo de un tema, ofrece programar los repasos a 1, 7 y 30 días.
 export async function nuevoBloque(base = {}) {
   const ex = base.id ? base : null;
-  let tipo = base.tipo || (base.tema ? 'estudio' : 'estudio');
+  let tipo = base.tipo || 'estudio';
   const cuerpo = `
     <span class="peq">Tipo</span>
     <div class="chips" role="group" aria-label="Tipo" style="margin:.3rem 0 .4rem">${TIPOS.map(t =>
@@ -113,7 +115,7 @@ export async function nuevoBloque(base = {}) {
     <label class="campo"><span>Fecha</span><input type="date" id="f" value="${base.fecha || hoyISO()}"></label>
     <label class="campo" id="c-tema"><span>Tema</span><select id="tema"><option value="">— Sin tema —</option>
       ${TEMAS.map(t => `<option value="${t.n}" ${t.n === base.tema ? 'selected' : ''}>${t.n}. ${esc(t.corto)}</option>`).join('')}</select></label>
-    <label class="campo"><span>Duración (minutos)</span><input type="number" id="min" min="5" max="600" step="5" value="${base.minutos || 60}"></label>
+    <label class="campo"><span>Duración (minutos)</span><input type="number" id="min" min="5" max="600" step="5" value="${base.minutos || (ex ? '' : 60)}"></label>
     <label class="campo"><span>Nota (opcional)</span><input id="nota" maxlength="120" value="${esc(base.nota || '')}" placeholder="${tipo === 'fisico' ? 'Series de 400 m, piscina…' : 'Leer la ley, hacer esquema…'}"></label>
     ${ex ? '' : `<label class="fila" id="c-rep" style="margin:.6rem 0"><input type="checkbox" id="rep" checked> <span>Programar repasos a 1, 7 y 30 días</span></label>`}
     <div class="fila entre" style="margin-top:.8rem">
@@ -133,11 +135,14 @@ export async function nuevoBloque(base = {}) {
     el.querySelector('#ok').onclick = async () => {
       const fecha = el.querySelector('#f').value || hoyISO();
       const tema = tipo === 'fisico' ? null : Number(el.querySelector('#tema').value) || null;
-      const reg = { ...(ex || {}), tipo, fecha, tema, minutos: Number(el.querySelector('#min').value) || 0, nota: el.querySelector('#nota').value.trim(), hecho: ex?.hecho || false };
-      await db.guardar('bloques', reg);
-      const repasos = !ex && tipo === 'estudio' && tema && el.querySelector('#rep')?.checked;
-      if (repasos) for (const n of [1, 7, 30]) await db.guardar('bloques', { tipo: 'repaso', fecha: sumarDias(fecha, n), tema, minutos: 30, nota: `Repaso a ${n} día${n > 1 ? 's' : ''}`, hecho: false });
-      avisar(repasos ? 'Guardado con 3 repasos' : 'Guardado');
+      const minutos = Math.min(600, Math.max(0, Math.round(Number(el.querySelector('#min').value) || 0)));
+      const reg = { ...(ex || {}), tipo, fecha, tema, minutos, nota: el.querySelector('#nota').value.trim(), hecho: ex?.hecho || false };
+      // Uno de la propuesta del asistente que se cambia a mano pasa a ser tuyo: el asistente ya no lo toca
+      if (ex && ['tipo', 'fecha', 'tema', 'minutos', 'nota'].some(k => (reg[k] || '') !== (ex[k] || ''))) delete reg.origen;
+      const repasos = !ex && tipo === 'estudio' && tema && el.querySelector('#rep')?.checked, examen = estado.ajustes.fechaExamen;
+      const antes = repasos ? [1, 7, 30].filter(n => !(examen >= fecha) || sumarDias(fecha, n) < examen) : [];      // después del examen no sirven
+      await db.guardarVarios('bloques', [reg, ...antes.map(n => ({ tipo: 'repaso', fecha: sumarDias(fecha, n), tema, minutos: 30, nota: `Repaso a ${cuantos(n, 'día')}`, hecho: false }))]);
+      avisar(!repasos ? 'Guardado' : antes.length === 3 ? 'Guardado con 3 repasos' : antes.length ? `Guardado con ${cuantos(antes.length, 'repaso')}: lo demás caería después del examen` : 'Guardado sin repasos: caerían después del examen');
       cerrar(true);
     };
     el.querySelector('#borrar')?.addEventListener('click', async () => {

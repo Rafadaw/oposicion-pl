@@ -1,25 +1,29 @@
 // Apartado Salud: peso y medidas (con el límite del reconocimiento médico), fotos de progreso y dieta.
 import { db } from '../db.js';
-import { esc, estado, hoyISO, fechaCorta, fechaLarga, mayus, abrirDialogo, avisar, cambiarAjustes, deISO, sumarDias, elegirArchivo, diasHasta } from '../util.js';
+import { esc, estado, hoyISO, fechaCorta, fechaLarga, mayus, abrirDialogo, avisar, cambiarAjustes, cargarAjustes, cuantos, deISO, sumarDias, elegirArchivo, diasHasta } from '../util.js';
 import * as S from '../salud.js';
-import { cabecera, pastilla, paso, enlazarPaso, fechaRapida, enlazarFecha } from '../vista.js';
+import { cabecera, pastilla, paso, enlazarPaso, fechaRapida, enlazarFecha, SIN_LLEGAR } from '../vista.js';
 import { lienzo, rango as rangoY, marcasEje, rejillaY, ejeFechas, lineaH, polilinea, toque, marco, enlazarGraficas, tendenciaFechas, diaMes, diaMesLargo, dias, coma } from '../graficas.js';
 
-const n1 = v => v == null || isNaN(v) ? '—' : (Math.round(v * 10) / 10).toLocaleString('es-ES', { maximumFractionDigits: 1 });
-const num = s => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
+const n1 = v => v == null || isNaN(v) ? '—' : coma(v);
+const num = s => { const v = parseFloat(String(s).trim().replace(/[,'´’]/g, '.')); return isNaN(v) ? null : v; };      // «66,4», «66.4» o «66'4»
+const miles = s => num(String(s).trim().replace(/^(\d{1,2})\.(\d{3})$/, '$1$2'));      // en calorías y gramos, «1.800» es mil ochocientos
 const pestanas = activa => `<div class="chips" role="tablist" aria-label="Salud" style="margin:.2rem 0 1rem">
   <a class="chip" role="tab" href="#peso" aria-selected="${activa === 'salud'}" aria-pressed="${activa === 'salud'}">Peso y medidas</a>
   <a class="chip" role="tab" href="#dieta" aria-selected="${activa === 'dieta'}" aria-pressed="${activa === 'dieta'}">Dieta</a></div>`;
 const semaforo = { good: 'dentro del margen', warn: 'cerca del límite', bad: 'fuera del límite', none: 'sin datos' };
 
 // ===================== Peso y medidas =====================
+const masMenos = v => `${coma(v) !== '0' && v > 0 ? '+' : ''}${coma(v)}`;      // «+0,4», «-0,4» o «0»
+// Lo que se midió además del peso, en una línea
+const otras = m => [m.cintura && `cintura ${n1(m.cintura)} cm`, m.grasa && `grasa ${n1(m.grasa)} %`, m.musculo && `músculo ${n1(m.musculo)} kg`, m.nota].filter(Boolean).join(' · ');
 export async function pantalla(main) {
   const s = S.datosSalud(), a = estado.ajustes;
   const todas = await S.medidas();
   const pesos = todas.filter(m => m.peso);
   const ult = pesos.at(-1);
   const rango = S.rangoMedico(s.altura, s.atletico);
-  const periodo = main.dataset.periodo || '3m';
+  const periodo = main.dataset.periodo || '3m', verTodas = !!main.dataset.todas;
   const limite = { '1m': sumarDias(hoyISO(), -30), '3m': sumarDias(hoyISO(), -91) }[periodo] || '';
   const vista = pesos.filter(m => m.fecha >= limite);
   const ritmo = S.ritmoReal(pesos);
@@ -31,9 +35,7 @@ export async function pantalla(main) {
   const prev = prevision(pesos, s.pesoObjetivo, ritmo);
   const media = S.mediaMovil(pesos);
   const g = vista.length > 1 ? grafica(vista, media.filter(m => m.fecha >= limite), s.pesoObjetivo, rango, prev) : null;
-  // Esta semana: media de 7 días de ahora menos la de hace una semana
-  const haceSemana = media.filter(m => m.fecha <= sumarDias(media.at(-1)?.fecha || hoyISO(), -7)).at(-1);
-  const semana = media.length && haceSemana && dias(haceSemana.fecha, media.at(-1).fecha) <= 14 ? media.at(-1).valor - haceSemana.valor : null;
+  const semana = S.cambioSemana(pesos);
 
   main.innerHTML = `
     ${cabecera({ titulo: 'Peso y medidas', sub: s.pesoObjetivo ? `Objetivo: ${n1(s.pesoObjetivo)} kg` : 'Pon un peso objetivo en «Mis datos»', volver: '#salud', textoVolver: 'Volver a Salud', s: 'salud',
@@ -48,8 +50,8 @@ export async function pantalla(main) {
       <p class="panel-sub centrado" id="fb-peso" aria-live="polite">Toca el número para escribirlo o usa − y + (de 100 en 100 gramos).</p>
     </section>
     <div class="datos3">
-      <div class="dato"><span class="suave">Esta semana</span><b>${semana == null ? '—' : `${semana > 0 ? '+' : ''}${n1(semana)} kg`}</b></div>
-      <div class="dato"><span class="suave">Ritmo (4 sem.)</span><b>${ritmo == null ? '—' : `${ritmo > 0 ? '+' : ''}${n1(ritmo)} kg/sem`}</b></div>
+      <div class="dato"><span class="suave">Esta semana</span><b>${semana == null ? '—' : `${masMenos(semana)} kg`}</b></div>
+      <div class="dato"><span class="suave">Ritmo (4 sem.)</span><b>${ritmo == null ? '—' : `${masMenos(ritmo)} kg/sem`}</b></div>
       <div class="dato"><span class="suave">Objetivo</span><b>${!s.pesoObjetivo ? '—' : prev.llegado ? '¡Conseguido!' : prev.fecha ? `≈ ${diaMes(prev.fecha)}` : 'Sin previsión'}</b></div>
     </div>
     <section class="tarjeta">
@@ -59,8 +61,8 @@ export async function pantalla(main) {
       ${g ? `<div class="grafica">${g.html}</div>
         <div class="leyenda"><span><i class="l-suave"></i>Cada pesada</span><span><i class="l-linea"></i>Media de 7 días</span>${s.pesoObjetivo ? '<span><i class="l-cuadro" style="background:var(--lav)"></i>Objetivo</span>' : ''}${g.limites ? '<span><i class="l-cuadro" style="background:var(--ros)"></i>Límite médico</span>' : ''}${prev.dibujar ? '<span><i class="l-prev"></i>Previsión</span>' : ''}</div>
         <p class="peq">El peso sube y baja por el agua: fíjate en la media de 7 días.${prev.texto ? ' ' + esc(prev.texto) : ''}</p>`
-        : `<p class="vacio">Con dos pesadas o más verás la gráfica. Pésate por la mañana, en ayunas y después de ir al baño.</p>`}
-      ${Math.abs(ritmo || 0) > 1 ? '<div class="aviso-caja mal">Estás perdiendo más de 1 kg por semana: es demasiado rápido y suele costar músculo y rendimiento. Come algo más.</div>' : ''}
+        : `<p class="vacio">${pesos.length > 1 ? 'En este periodo no hay dos pesadas: elige uno más largo.' : 'Con dos pesadas o más verás la gráfica. Pésate por la mañana, en ayunas y después de ir al baño.'}</p>`}
+      ${ritmo < -1 ? '<div class="aviso-caja mal">Estás perdiendo más de 1 kg por semana: es demasiado rápido y suele costar músculo y rendimiento. Come algo más.</div>' : ''}
       ${imcV ? `<p class="peq">IMC ${n1(imcV)} (${S.textoImc(imcV)}). En personas musculadas el IMC exagera: fíjate también en la cintura.</p>` : ''}
     </section>
     <section class="tarjeta">
@@ -92,14 +94,15 @@ export async function pantalla(main) {
     </div>
     <section class="tarjeta">
       <h2>Historial</h2>
-      ${todas.length ? `<table class="tabla"><thead><tr><th>Fecha</th><th>Peso</th><th>Cintura</th><th>Grasa</th><th></th></tr></thead><tbody>
-        ${[...todas].reverse().slice(0, 60).map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td><strong>${m.peso ? n1(m.peso) + ' kg' : '—'}</strong></td>
-          <td>${m.cintura ? n1(m.cintura) + ' cm' : '—'}</td><td>${m.grasa ? n1(m.grasa) + ' %' : '—'}</td>
-          <td><button class="btn-txt" data-editar="${m.id}">Editar</button></td></tr>`).join('')}</tbody></table>`
+      ${todas.length ? `<table class="tabla"><thead><tr><th>Fecha</th><th>Peso y medidas</th><th></th></tr></thead><tbody>
+        ${[...todas].reverse().slice(0, verTodas ? undefined : 60).map(m => { const resto = otras(m); return `<tr><td>${fechaCorta(m.fecha)}</td><td>${m.peso ? `<strong>${n1(m.peso)} kg</strong>${resto ? '<br>' : ''}` : ''}${resto ? `<span class="peq parte">${esc(resto)}</span>` : ''}</td>
+          <td class="fin"><button class="btn-txt" data-editar="${m.id}" aria-label="Editar lo del ${fechaCorta(m.fecha)}">Editar</button></td></tr>`; }).join('')}</tbody></table>
+        ${todas.length > 60 && !verTodas ? `<button class="btn" id="todas" style="margin-top:.6rem">Ver ${cuantos(todas.length - 60, 'registro más', 'registros más')}</button>` : ''}`
         : '<p class="vacio">Aún no hay registros.</p>'}
     </section>`;
 
   const repintar = () => pantalla(main);
+  main.querySelector('#todas')?.addEventListener('click', () => { main.dataset.todas = 1; repintar(); });
   enlazarApuntarPeso(main.querySelector('#apuntar'), ult, repintar);
   enlazarGraficas(main);
   main.querySelector('#reg').onclick = async () => { if (await registrarMedida()) repintar(); };
@@ -130,7 +133,9 @@ export async function pantalla(main) {
 function prevision(pesos, objetivo, ritmo) {
   const a = estado.ajustes, ult = pesos.at(-1);
   if (!ult || !objetivo) return {};
-  if (Math.abs(objetivo - ult.peso) < 0.3) return { llegado: true, texto: '¡Estás en tu peso objetivo!' };
+  const logrado = S.objetivoLogrado(pesos);
+  if (logrado) return { llegado: true, texto: logrado === 'en' ? '¡Estás en tu peso objetivo!' : `¡Has pasado tu objetivo de ${n1(objetivo)} kg!` };
+  if (dias(ult.fecha, hoyISO()) > 14) return { texto: `Tu última pesada es del ${fechaCorta(ult.fecha)}: vuelve a pesarte para ver hacia dónde vas.` };
   const t = tendenciaFechas(S.mediaMovil(pesos), { ventana: 28 });
   if (!t || ritmo == null || Math.abs(ritmo) < 0.05) return {};
   const fecha = t.fechaPara(objetivo);
@@ -178,15 +183,19 @@ function enlazarApuntarPeso(cont, ult, alGuardar) {
   cont.querySelector('#guardar-peso').onclick = async () => {
     const v = num(inp.value), f = fecha();
     if (v == null || v < 30 || v > 250) { fb.textContent = 'Escribe el peso en kilos, p. ej. 78,4.'; inp.focus(); return; }
-    const todas = await S.medidas();
-    const mismoDia = todas.find(m => m.fecha === f && m.peso != null);
-    const anterior = todas.filter(m => m.peso && m.fecha < f).at(-1);
-    await db.guardar('medidas', mismoDia ? { ...mismoDia, peso: v } : { fecha: f, peso: v, nota: '' });
-    const dif = anterior ? v - anterior.peso : null;
-    avisar(`${mismoDia ? 'Corregido' : 'Guardado'}: ${n1(v)} kg${dif != null ? ` (${dif > 0 ? '+' : ''}${n1(dif)} desde el ${diaMes(anterior.fecha)})` : ''}`);
+    if (f > hoyISO()) { fb.textContent = SIN_LLEGAR; return; }
+    avisar(await guardarDia(f, { peso: v }));
     alGuardar(true);
   };
-  return inp;
+  return { inp, fecha };
+}
+
+// Guarda lo medido un día. Si ese día ya hay algo apuntado, se junta con ello (lo que se mide otra vez se corrige). Devuelve qué decir
+async function guardarDia(fecha, datos) {
+  const todas = await S.medidas(), suyas = todas.filter(m => m.fecha === fecha);
+  const ya = suyas.filter(m => m.peso).at(-1) || suyas.at(-1), anterior = datos.peso && todas.filter(m => m.peso && m.fecha < fecha).at(-1);
+  await db.guardar('medidas', { nota: '', ...ya, fecha, ...datos });
+  return `${datos.peso && ya?.peso ? 'Corregido' : 'Guardado'}${datos.peso ? `: ${n1(datos.peso)} kg` : ''}${anterior ? ` (${masMenos(datos.peso - anterior.peso)} desde el ${diaMes(anterior.fecha)})` : ''}`;
 }
 
 // Apuntar el peso desde Inicio o la portada de Salud: la misma tarjeta en una hoja que sube desde abajo
@@ -202,8 +211,13 @@ export async function apuntarPeso() {
     <div class="fila entre" style="margin-top:.9rem"><button type="button" class="btn-txt" id="mas-medidas">Cintura, grasa y más</button>
       <button type="button" class="btn principal" id="guardar-peso">Guardar peso</button></div>`, (el, cerrar) => {
     // El botón Guardar está fuera del panel: se enlaza con el diálogo entero
-    const inp = enlazarApuntarPeso(el, ult, () => cerrar(true));
-    el.querySelector('#mas-medidas').onclick = async () => { cerrar(null); if (await registrarMedida()) window.dispatchEvent(new HashChangeEvent('hashchange')); };
+    const { inp, fecha } = enlazarApuntarPeso(el, ult, () => cerrar(true));
+    const deSalida = inp.value;
+    // El peso que se haya escrito ya, y su fecha, pasan a la otra hoja (el que sale puesto es el último, no uno nuevo)
+    el.querySelector('#mas-medidas').onclick = async () => {
+      const peso = inp.value !== deSalida ? num(inp.value) : null, f = fecha();
+      cerrar(null); if (await registrarMedida(null, { peso, fecha: f })) window.dispatchEvent(new HashChangeEvent('hashchange'));
+    };
     // En el móvil no se abre el teclado si ya hay un peso para ajustar con − y +
     setTimeout(() => (!ult || matchMedia('(pointer: fine)').matches ? inp : el.querySelector('#guardar-peso')).focus(), 60);
   }, { clase: 'hoja s-salud' });
@@ -211,17 +225,17 @@ export async function apuntarPeso() {
 
 function cambio(lista, campo, unidad) {
   const d = lista.at(-1)[campo] - lista[0][campo];
-  return `${d > 0 ? '+' : ''}${n1(d)} ${unidad} desde el ${fechaCorta(lista[0].fecha)}`;
+  return `${masMenos(d)} ${unidad} desde el ${fechaCorta(lista[0].fecha)}`;
 }
 
-// Diálogo de pesada y medidas (todo opcional salvo la fecha y algún dato)
-export async function registrarMedida(existente) {
-  const m = existente || {};
+// Diálogo de pesada y medidas (todo opcional salvo la fecha y algún dato). puesto: con qué se abre un registro nuevo { peso, fecha }
+export async function registrarMedida(existente, puesto = {}) {
+  const m = existente || puesto;
   const campo = (id, txt, v, ej) => `<label class="campo"><span>${txt}</span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="${ej}" value="${v != null ? n1(v) : ''}"></label>`;
-  return abrirDialogo(existente ? 'Editar registro' : 'Registrar peso', `
+  return abrirDialogo(existente ? 'Editar registro' : 'Registrar medidas', `
     <label class="campo"><span>Fecha</span><input type="date" id="f" value="${m.fecha || hoyISO()}" max="${hoyISO()}"></label>
     <label class="campo"><span>Peso (kg)</span><input class="grande" id="peso" inputmode="decimal" autocomplete="off" placeholder="p. ej. 78,4" value="${m.peso != null ? n1(m.peso) : ''}"></label>
-    <details ${m.cintura || m.grasa || m.musculo ? 'open' : ''}><summary>Medidas (opcional)</summary>
+    <details ${!existente || m.cintura || m.grasa || m.musculo ? 'open' : ''}><summary>Medidas (opcional)</summary>
       ${campo('cintura', 'Cintura (cm)', m.cintura, 'p. ej. 86')}
       ${campo('grasa', '% de grasa (báscula)', m.grasa, 'p. ej. 18,5')}
       ${campo('musculo', 'Masa muscular (kg, báscula)', m.musculo, 'p. ej. 58')}
@@ -231,18 +245,20 @@ export async function registrarMedida(existente) {
     <div class="fila entre" style="margin-top:.8rem">
       ${existente ? '<button type="button" class="btn peligro" id="borrar">Borrar</button>' : '<span></span>'}
       <button type="button" class="btn principal" id="guardar">Guardar</button></div>`, (el, cerrar) => {
-    setTimeout(() => el.querySelector('#peso').focus(), 50);
+    setTimeout(() => el.querySelector(existente || !m.peso ? '#peso' : '#cintura').focus(), 50);
     el.querySelector('#peso').onkeydown = e => { if (e.key === 'Enter') el.querySelector('#guardar').click(); };
     el.querySelector('#guardar').onclick = async () => {
       const v = id => num(el.querySelector('#' + id).value);
-      const reg = { ...m, fecha: el.querySelector('#f').value || hoyISO(), peso: v('peso'), cintura: v('cintura'), grasa: v('grasa'), musculo: v('musculo'), nota: el.querySelector('#n').value.trim() };
+      const reg = { ...existente, fecha: el.querySelector('#f').value || hoyISO(), peso: v('peso'), cintura: v('cintura'), grasa: v('grasa'), musculo: v('musculo'), nota: el.querySelector('#n').value.trim() };
       const mal = (reg.peso != null && (reg.peso < 30 || reg.peso > 250)) || (reg.cintura != null && (reg.cintura < 40 || reg.cintura > 200)) || (reg.grasa != null && (reg.grasa < 2 || reg.grasa > 70));
       if (mal || (reg.peso == null && reg.cintura == null && reg.grasa == null && reg.musculo == null)) {
         el.querySelector('#fb').innerHTML = '<div class="aviso-caja mal">Revisa los números (el peso en kg, p. ej. 78,4).</div>'; return;
       }
-      const ant = existente ? null : await S.ultimoPeso();
-      await db.guardar('medidas', reg);
-      avisar(ant && reg.peso ? `Guardado: ${reg.peso < ant.peso ? '' : '+'}${n1(reg.peso - ant.peso)} kg desde el ${fechaCorta(ant.fecha)}` : 'Guardado');
+      const mal2 = reg.fecha > hoyISO() ? SIN_LLEGAR
+        : existente && reg.fecha !== existente.fecha && (await S.medidas()).some(x => x.fecha === reg.fecha) ? 'Ese día ya tiene otro registro: corrígelo en él, o borra antes uno de los dos.' : '';
+      if (mal2) { el.querySelector('#fb').innerHTML = `<div class="aviso-caja mal">${mal2}</div>`; return; }
+      if (existente) { await db.guardar('medidas', reg); avisar('Guardado'); }
+      else avisar(await guardarDia(reg.fecha, Object.fromEntries(Object.entries(reg).filter(([, x]) => x != null && x !== ''))));      // lo que se deja vacío no borra lo que hubiera
       cerrar(true);
     };
     el.querySelector('#borrar')?.addEventListener('click', async () => {
@@ -254,7 +270,8 @@ export async function registrarMedida(existente) {
 }
 
 export async function misDatos() {
-  const s = S.datosSalud();
+  await cargarAjustes();      // por si se han cambiado en otra ventana
+  const s = S.datosSalud(), ahora = (await S.medidas()).filter(m => m.peso).at(-1)?.peso;
   let act = s.actividad, ritmo = s.ritmo;
   return abrirDialogo('Mis datos', `
     <div class="pareja">
@@ -283,13 +300,14 @@ export async function misDatos() {
     el.querySelectorAll('[data-ritmo]').forEach(b => b.onclick = () => { ritmo = Number(b.dataset.ritmo); pinta(); });
     pinta();
     el.querySelector('#ok').onclick = async () => {
-      const alt = num(el.querySelector('#alt').value), nac = num(el.querySelector('#nac').value);
-      const obj = num(el.querySelector('#obj').value), man = num(el.querySelector('#man').value);
+      let alt = num(el.querySelector('#alt').value); if (alt && alt < 3) alt = Math.round(alt * 100);      // «1,78» son 178 cm
+      const nac = num(el.querySelector('#nac').value), obj = num(el.querySelector('#obj').value), man = miles(el.querySelector('#man').value);
       const año = new Date().getFullYear();
       if ((alt != null && (alt < 130 || alt > 230)) || (nac != null && (nac < año - 80 || nac > año - 14)) || (obj != null && (obj < 35 || obj > 200)) || (man != null && (man < 1000 || man > 6000))) {
         el.querySelector('#fb').innerHTML = '<div class="aviso-caja mal">Revisa los datos: altura en cm (p. ej. 178), año con 4 cifras y calorías entre 1.000 y 6.000.</div>'; return;
       }
-      await cambiarAjustes({ salud: { ...s, altura: alt, nacimiento: nac, actividad: act, ritmo, pesoObjetivo: obj, atletico: el.querySelector('#atl').checked, kcalManual: man } });
+      await cambiarAjustes(a => ({ salud: { ...a.salud, altura: alt, nacimiento: nac, actividad: act, ritmo, pesoObjetivo: obj, atletico: el.querySelector('#atl').checked, kcalManual: man,
+        objetivoDesde: obj === a.salud?.pesoObjetivo ? a.salud?.objetivoDesde : ahora } }));      // el peso que tiene al cambiar de objetivo
       avisar('Datos guardados'); cerrar(true);
     };
   }, { clase: 'hoja s-salud' });
@@ -309,8 +327,13 @@ function verFoto(f, repintar) {
   const url = URL.createObjectURL(f.blob);
   abrirDialogo(`Foto del ${fechaCorta(f.fecha)}`, `<img src="${url}" alt="Foto de progreso del ${fechaCorta(f.fecha)}" style="width:100%;border-radius:var(--radio)">
     <label class="campo"><span>Fecha</span><input type="date" id="f" value="${f.fecha}" max="${hoyISO()}"></label>
+    <p class="peq" id="fb" aria-live="polite"></p>
     <div class="fila entre"><button class="btn peligro" id="borrar">Borrar</button><button class="btn principal" id="ok">Guardar</button></div>`, (el, cerrar) => {
-    el.querySelector('#ok').onclick = async () => { await S.guardarFoto({ ...f, fecha: el.querySelector('#f').value || f.fecha }); cerrar(true); repintar(); };
+    el.querySelector('#ok').onclick = async () => {
+      const fecha = el.querySelector('#f').value || f.fecha;
+      if (fecha > hoyISO()) { el.querySelector('#fb').textContent = SIN_LLEGAR; return; }
+      await S.guardarFoto({ ...f, fecha }); cerrar(true); repintar();
+    };
     dobleToque(el.querySelector('#borrar'), async () => { await S.borrarFoto(f.id); cerrar(true); avisar('Foto borrada'); repintar(); });
   }).finally(() => URL.revokeObjectURL(url));
 }
@@ -334,9 +357,10 @@ export async function dieta(main, [fechaParam]) {
     ${meta ? `<div class="barra" aria-hidden="true"><i style="width:${Math.min(100, v / meta * 100)}%"></i></div>` : ''}</div>`;
 
   main.innerHTML = `
+    <p class="volver"><a href="#salud">‹ Salud</a></p>
     <div class="fila entre"><h1>Dieta</h1><button class="btn chico" id="datos">Mis datos</button></div>
     ${pestanas('dieta')}
-    <div class="fila entre" style="margin-bottom:.6rem">
+    <div class="fila entre flechas" style="margin-bottom:.6rem">
       <a class="btn chico" href="#dieta/${sumarDias(fecha, -1)}" aria-label="Día anterior">‹</a>
       <strong>${fecha === hoyISO() ? 'Hoy, ' + fechaLarga(fecha) : mayus(fechaLarga(fecha))}</strong>
       ${fecha < hoyISO() ? `<a class="btn chico" href="#dieta/${sumarDias(fecha, 1)}" aria-label="Día siguiente">›</a>` : '<span class="btn chico" style="visibility:hidden">›</span>'}
@@ -354,7 +378,7 @@ export async function dieta(main, [fechaParam]) {
       const de = lista.filter(x => (x.momento || 'otros') === id), k = de.reduce((s, x) => s + (x.kcal || 0), 0);
       return `<section class="tarjeta comida">
         <div class="fila entre"><h2 style="margin:0">${nombre}${k ? ` <span class="peq">· ${k} kcal</span>` : ''}</h2>
-          <span class="fila">${!de.length ? `<button class="btn-txt" data-copiar="${id}">Copiar de ayer</button>` : ''}<button class="btn chico" data-anadir="${id}">+ Añadir</button></span></div>
+          <span class="fila">${!de.length ? `<button class="btn-txt" data-copiar="${id}">Copiar ${fecha === hoyISO() ? 'de ayer' : 'del día anterior'}</button>` : ''}<button class="btn chico" data-anadir="${id}">+ Añadir</button></span></div>
         ${de.length ? `<ul class="lista">${de.map(x => `<li><button class="btn-txt fila entre" style="width:100%;text-align:left" data-entrada="${x.id}">
           <span class="espacio">${esc(x.nombre)} <span class="peq">· ${esc(x.cantidad || x.gramos + ' g')}</span></span><strong>${x.kcal}</strong></button></li>`).join('')}</ul>` : ''}
       </section>`;
@@ -389,10 +413,11 @@ export async function dieta(main, [fechaParam]) {
   main.querySelectorAll('[data-anadir]').forEach(b => b.onclick = async () => { if (await anadir(fecha, b.dataset.anadir)) repintar(); });
   main.querySelectorAll('[data-entrada]').forEach(b => b.onclick = async () => { if (await editarEntrada(lista.find(x => x.id === Number(b.dataset.entrada)))) repintar(); });
   main.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => {
+    b.disabled = true;      // un segundo toque la copiaría dos veces
     const ayer = (await S.comidasDe(sumarDias(fecha, -1))).filter(x => (x.momento || 'otros') === b.dataset.copiar);
-    if (!ayer.length) { avisar('Ayer no apuntaste nada en esta comida'); return; }
+    if (!ayer.length) { b.disabled = false; avisar(`${fecha === hoyISO() ? 'Ayer' : 'El día anterior'} no apuntaste nada en esta comida`); return; }
     await db.guardarVarios('comidas', ayer.map(({ id, _uid, _mod, ...x }) => ({ ...x, fecha })));
-    avisar(`Copiado: ${ayer.length} ${ayer.length === 1 ? 'alimento' : 'alimentos'}`); repintar();
+    avisar(`Copiado: ${cuantos(ayer.length, 'alimento')}`); repintar();
   });
   main.querySelector('#nuevo').onclick = async () => { if (await editarAlimento()) repintar(); };
   pintarPropios(main.querySelector('#propios'), repintar);
@@ -442,7 +467,7 @@ async function anadir(fecha, momento) {
       const inp = p2.querySelector('#cant');
       const gramos = () => raciones[rac].g * cant;
       const act = () => {
-        cant = num(inp.value) || 0;
+        cant = (raciones[rac].n === 'gramos' ? miles : num)(inp.value) || 0;
         p2.querySelectorAll('[data-rac]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.rac) === rac));
         p2.querySelector('#cant-txt').textContent = raciones[rac].n === 'gramos' ? 'Gramos (o ml)' : 'Cuántas';
         const v = S.nutrientes(al, gramos());
@@ -456,7 +481,7 @@ async function anadir(fecha, momento) {
       act(); setTimeout(() => inp.select(), 50);
       p2.querySelector('#volver').onclick = () => { p2.hidden = true; el.querySelector('#paso1').hidden = false; q.focus(); };
       p2.querySelector('#ok').onclick = async () => {
-        if (!(cant > 0) || gramos() > 5000) { inp.focus(); return; }
+        if (!(gramos() >= 1) || gramos() > 5000) { p2.querySelector('#calc').textContent = cant > 0 ? 'Tiene que ser entre 1 g y 5 kg.' : 'Escribe la cantidad.'; inp.focus(); return; }
         const r = raciones[rac];
         await db.guardar('comidas', {
           fecha, momento, ref: al.ref, nombre: al.n, gramos: Math.round(gramos()),
@@ -471,21 +496,23 @@ async function anadir(fecha, momento) {
 }
 
 async function editarEntrada(x) {
+  // Por 100 g: lo de la lista de alimentos, si sigue dando lo que se apuntó; si no, lo que salga de la entrada. Se guarda con ella al cambiar
+  // los gramos, para calcular siempre desde ahí y no desde números ya redondeados
+  const al = (await S.todosAlimentos()).find(a => a.ref === x.ref), de = o => ({ kcal: o.kcal, p: o.p, h: o.h, gr: o.gr });
+  const cien = x.cien || (al && Math.abs(S.nutrientes(al, x.gramos).kcal - x.kcal) <= 1 ? de(al) : Object.fromEntries(Object.entries(de(x)).map(([k, v]) => [k, (v || 0) * 100 / (x.gramos || 100)])));
   return abrirDialogo(x.nombre, `
     <p class="peq">${esc(x.cantidad || '')} · ${x.kcal} kcal · proteína ${n1(x.p)} g · hidratos ${n1(x.h)} g · grasa ${n1(x.gr)} g</p>
     <label class="campo"><span>Gramos (o ml)</span><input class="grande" id="g" inputmode="decimal" value="${x.gramos || ''}"></label>
     <span class="peq">Comida</span>
-    <div class="chips" role="group" aria-label="Comida" style="margin:.3rem 0 .6rem">${S.MOMENTOS.map(([id, n]) => `<button type="button" class="chip" data-m="${id}" aria-pressed="${id === x.momento}">${n}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Comida" style="margin:.3rem 0 .6rem">${S.MOMENTOS.map(([id, n]) => `<button type="button" class="chip" data-m="${id}" aria-pressed="${id === (x.momento || 'otros')}">${n}</button>`).join('')}</div>
+    <p class="peq" id="fb" aria-live="polite"></p>
     <div class="fila entre"><button class="btn peligro" id="borrar">Quitar</button><button class="btn principal" id="ok">Guardar</button></div>`, (el, cerrar) => {
     let momento = x.momento;
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { momento = b.dataset.m; el.querySelectorAll('[data-m]').forEach(c => c.setAttribute('aria-pressed', c.dataset.m === momento)); });
     el.querySelector('#ok').onclick = async () => {
-      const g = num(el.querySelector('#g').value);
-      if (!(g > 0)) return;
-      // recalcula en proporción a los gramos (los valores de la entrada son su «foto» del alimento)
-      const f = x.gramos ? g / x.gramos : 1, r1 = v => Math.round((v || 0) * f * 10) / 10;
-      const cambiada = g !== x.gramos;
-      await db.guardar('comidas', { ...x, momento, gramos: Math.round(g), kcal: Math.round(x.kcal * f), p: r1(x.p), h: r1(x.h), gr: r1(x.gr), cantidad: cambiada ? `${Math.round(g)} g` : x.cantidad });
+      const g = Math.round(miles(el.querySelector('#g').value));
+      if (!(g >= 1 && g <= 5000)) { el.querySelector('#fb').textContent = 'Escribe los gramos, entre 1 y 5.000.'; el.querySelector('#g').focus(); return; }
+      await db.guardar('comidas', { ...x, momento, ...(g !== x.gramos ? { gramos: g, cien, ...S.nutrientes(cien, g), cantidad: `${g} g` } : {}) });
       cerrar(true);
     };
     el.querySelector('#borrar').onclick = async () => {
@@ -517,7 +544,7 @@ async function editarAlimento(existente) {
     <div class="fila entre" style="margin-top:.8rem">${a ? '<button class="btn peligro" id="borrar">Borrar</button>' : '<span></span>'}<button class="btn principal" id="ok">Guardar</button></div>`, (el, cerrar) => {
     el.querySelector('#ok').onclick = async () => {
       const v = id => num(el.querySelector('#' + id).value);
-      const nombre = el.querySelector('#n').value.trim(), rg = v('rg'), kcal = v('kcal');
+      const nombre = el.querySelector('#n').value.trim(), rg = miles(el.querySelector('#rg').value), kcal = miles(el.querySelector('#kcal').value);
       if (!nombre || !(rg > 0) || kcal == null || kcal < 0) { el.querySelector('#fb').innerHTML = '<div class="aviso-caja mal">Faltan el nombre, los gramos de la ración o las calorías.</div>'; return; }
       const k = 100 / rg, r1 = x => Math.round((x || 0) * k * 10) / 10;
       await db.guardar('alimentos', { ...(a || {}), n: nombre, kcal: Math.round(kcal * k), p: r1(v('p')), h: r1(v('h')), gr: r1(v('gr')),

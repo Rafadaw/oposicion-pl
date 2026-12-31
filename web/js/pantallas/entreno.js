@@ -1,29 +1,37 @@
 // Plan de entrenamiento físico: plan semanal, cambios de día, sesiones personalizadas, biblioteca y sesión guiada
 import { db } from '../db.js';
-import { esc, estado, cambiarAjustes, hoyISO, deISO, fechaCorta, fechaLarga, mayus, abrirDialogo, avisar, confirmar, minimaDe } from '../util.js';
+import { esc, estado, cambiarAjustes, hoyISO, deISO, fechaCorta, fechaLarga, mayus, abrirDialogo, avisar, confirmar, preguntar, minimaDe, cuantos } from '../util.js';
 import { TIPOS_EJ, ejercicioPorId, todosEjercicios, ejerciciosPropios, valoresIniciales, PLANES, planPorId, esSemanaTest } from '../ejercicios.js';
 import { PRUEBAS, pruebaPorId, formatearMarca } from '../pruebas.js';
+import { normalizar } from '../preguntas.js';
 import { registrarMarca } from './fisico.js';
 import {
   DIAS, DIAS_LARGOS, ORDEN_SEMANA, lunesDe, semanaActual, sesionesDeSemana, diasDeSesiones, idsDeSesiones, diasDeLaSemana,
-  avisosDe, avisosDeSemana, campoVolumen, NOMBRE_CAMPO, aBase, lunesDeSemana, semanaDeEntreno, marcarFijosOriginales,
+  avisosDe, avisosDeSemana, campoVolumen, NOMBRE_CAMPO, aBase, lunesDeSemana, semanaDeEntreno, marcarFijosOriginales, personalDesde,
 } from '../planificacion.js';
 
 export { semanaActual, sesionesDeSemana };
 
 const clonar = x => JSON.parse(JSON.stringify(x));
-const guardarPlan = async cambios => cambiarAjustes({ plan: { ...estado.ajustes.plan, ...cambios } });
+const guardarPlan = fn => cambiarAjustes(a => a.plan ? { plan: { ...a.plan, ...fn(a.plan) } } : {});      // fn(plan guardado) → lo que cambia
 
 // ---------- Utilidades ----------
-export async function sesionDeHoy() {
+// Las sesiones del plan que tocan hoy (pueden ser dos), con { semana, hecha, aMedias }
+export async function sesionesDeHoy() {
   const plan = estado.ajustes.plan;
-  if (!plan) return null;
-  const n = semanaActual(plan);
-  const s = sesionesDeSemana(plan, n).sesiones.find(x => x.fecha === hoyISO() && !x.saltada);
-  if (!s) return null;
-  const hecha = (await db.todos('entrenos')).some(e => e.sesion === s.id && semanaDeEntreno(plan, e) === n);
-  return { ...s, semana: n, hecha, aMedias: !!guiadaDe(plan, n, s.id) };
+  if (!plan) return [];
+  const n = semanaActual(plan), hechas = await hechasEn(plan, n);
+  return sesionesDeSemana(plan, n).sesiones.filter(s => s.fecha === hoyISO() && !s.saltada)
+    .map(s => ({ ...s, semana: n, hecha: hechas.has(s.id), aMedias: !!guiadaDe(plan, n, s.id) }));
 }
+const hechasEn = async (plan, n) => new Set((await db.todos('entrenos')).filter(e => semanaDeEntreno(plan, e) === n).map(e => e.sesion));
+// Las sesiones de la semana n. Una que se saltó y luego se hizo, está hecha
+async function semanaConHechas(plan, n) {
+  const sem = sesionesDeSemana(plan, n), hechas = await hechasEn(plan, n);
+  for (const s of sem.sesiones) if (hechas.has(s.id)) { s.hecha = true; s.saltada = false; }
+  return sem;
+}
+export const empieza = plan => lunesDeSemana(plan, 1) > hoyISO() ? lunesDeSemana(plan, 1) : null;      // si aún no ha empezado, cuándo
 
 function ritmoTexto(r) {
   if (!r) return '';
@@ -37,13 +45,10 @@ const textoDescanso = d => d >= 60 ? `${Math.floor(d / 60)}${d % 60 ? `:${String
 
 export function describirItem(it) {
   const e = ejercicioPorId(it.ej);
-  const partes = [];
-  if (it.series && it.reps) partes.push(`${it.series} × ${it.reps}${it.dist ? ` × ${it.dist} m` : ''}`);
-  else if (it.series && it.seg) partes.push(`${it.series} × ${it.seg} s`);
-  else if (it.reps) partes.push(it.dist || it.seg ? `${it.reps} ×${it.dist ? ` ${it.dist} m` : ''}${it.seg ? ` ${it.seg} s` : ''}` : `${it.reps} repeticiones`);
-  else if (it.dist) partes.push(`${it.dist} m`);
-  else if (it.seg) partes.push(`${it.seg} s`);
-  if (it.min) partes.push(`${it.min} min`);
+  const partes = [], cada = [it.dist && `${it.dist} m`, it.seg && `${it.seg} s`, it.min && `${it.min} min`].filter(Boolean).join(' ');
+  if (it.series) partes.push(it.reps || cada ? [it.series, it.reps, cada].filter(Boolean).join(' × ') : cuantos(it.series, 'serie'));
+  else if (it.reps) partes.push(cada ? `${it.reps} × ${cada}` : cuantos(it.reps, 'repetición', 'repeticiones'));
+  else if (cada) partes.push(cada);
   if (it.descanso) partes.push(`descanso ${textoDescanso(it.descanso)}`);
   const r = ritmoTexto(it.ritmo);
   if (r) partes.push(r);
@@ -61,38 +66,38 @@ export async function pantallaPlan(main, params) {
   if (!plan || params[0] === 'elegir') return elegirPlan(main);
   const nHoy = semanaActual(plan);
   const n = Number(params[0]) || nHoy;
-  const sem = sesionesDeSemana(plan, n);
-  const hechos = (await db.todos('entrenos')).filter(e => e.plan === plan.id);
-  const hecha = s => hechos.some(e => e.sesion === s.id && semanaDeEntreno(plan, e) === n);
-  const p = planPorId(plan.id);
+  const sem = await semanaConHechas(plan, n);
+  const p = planPorId(plan.id), futuro = empieza(plan);
   const avisos = avisosDeSemana(sem);
-  const ultimos = [...hechos].sort((a, b) => b.id - a.id).slice(0, 5);
+  const ultimos = (await db.todos('entrenos')).filter(e => e.sesion && planPorId(e.plan)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id).slice(0, 5);
+  // Los apuntados a mano o traídos del reloj no llevan pasos, y pueden no llevar tiempo
+  const detalle = e => [e.total ? `${e.hechos}/${e.total} pasos` : '', e.duracion >= 30 ? `${Math.round(e.duracion / 60)} min` : ''].filter(Boolean).join(' · ');
   const enSemana = e => { const k = semanaDeEntreno(plan, e); return k ? ` · semana ${k}` : ''; };      // las de la vez anterior, sin semana
   const etiqueta = s => [guiadaDe(plan, n, s.id) ? 'a medias' : '', s.saltada ? 'saltada' : '', s.movida ? 'movida' : '', s.personal ? 'personalizada' : ''].filter(Boolean)
     .map(t => `<span class="estado">${t}</span>`).join(' ');
 
   main.innerHTML = `
-    <p><a href="#fisico">‹ Físico</a></p>
+    <p class="volver"><a href="#fisico">‹ Físico</a></p>
     <div class="fila entre"><h1>Plan de entrenamiento</h1><a class="btn" href="#ejercicios">Ejercicios</a></div>
-    <p class="sub">${esc(p.nombre)} · ${resumenDias(plan, n)} · desde el ${fechaCorta(plan.inicio)}</p>
+    <p class="sub">${esc(p.nombre)} · ${resumenDias(plan, n)} · ${futuro ? 'empieza' : 'desde'} el ${fechaCorta(plan.inicio)}</p>
     <section class="tarjeta">
-      <div class="fila entre">
+      <div class="fila entre flechas">
         <button class="btn chico" id="ant" ${n <= 1 ? 'disabled' : ''} aria-label="Semana anterior">‹</button>
-        <h2 style="margin:0">Semana ${n}${n === nHoy ? ' (esta)' : ''}</h2>
+        <h2 style="margin:0">Semana ${n}${n === nHoy && !futuro ? ' (esta)' : ''}</h2>
         <button class="btn chico" id="sig" aria-label="Semana siguiente">›</button>
       </div>
       ${sem.nota ? `<div class="aviso-caja">${esc(sem.nota)}</div>` : ''}
-      ${sem.sesiones.map(s => `<a class="bloque f ${hecha(s) ? 'hecho' : ''}" href="#sesion/${n}/${s.id}" style="text-decoration:none;color:inherit;${s.saltada ? 'opacity:.6' : ''}">
-          <span class="sema ${hecha(s) ? 'good' : 'none'}" role="img" aria-label="${hecha(s) ? 'hecha' : s.saltada ? 'saltada' : 'pendiente'}"></span>
+      ${sem.sesiones.map(s => `<a class="bloque f ${s.hecha ? 'hecho' : ''}" href="#sesion/${n}/${s.id}" style="text-decoration:none;color:inherit;${s.saltada ? 'opacity:.6' : ''}">
+          <span class="sema ${s.hecha ? 'good' : 'none'}" role="img" aria-label="${s.hecha ? 'hecha' : s.saltada ? 'saltada' : 'pendiente'}"></span>
           <span class="txt espacio"><strong ${s.saltada ? 'style="text-decoration:line-through"' : ''}>${esc(s.nombre)}</strong> ${etiqueta(s)}<br>
-            <span class="peq">${mayus(fechaLarga(s.fecha))} · ${s.items.length} ejercicios${s.movida ? ` · prevista el ${DIAS_LARGOS[deISO(s.fechaPlan).getDay()]}` : ''}</span></span>
+            <span class="peq">${mayus(fechaLarga(s.fecha))} · ${cuantos(s.items.length, 'ejercicio')}${s.movida ? ` · prevista el ${DIAS_LARGOS[deISO(s.fechaPlan).getDay()]}` : ''}</span></span>
           <span aria-hidden="true">›</span></a>`).join('')}
       ${avisos.map(a => `<div class="aviso-caja">${esc(a)}</div>`).join('')}
       <div class="fila" style="margin-top:.6rem"><button class="btn" id="dias">Días de cada sesión</button></div>
     </section>
     <section class="tarjeta">
       <div class="fila entre"><h2 style="margin:0">Últimas sesiones hechas</h2><a class="btn" href="#historial">Historial</a></div>
-      ${ultimos.length ? `<ul class="lista">${ultimos.map(e => `<li><div class="item"><span class="espacio">${fechaCorta(e.fecha)}${enSemana(e)} · ${esc(e.nombre)}</span><span class="peq">${e.hechos}/${e.total} pasos · ${Math.round(e.duracion / 60)} min</span></div></li>`).join('')}</ul>`
+      ${ultimos.length ? `<ul class="lista">${ultimos.map(e => `<li><div class="item"><span class="espacio">${fechaCorta(e.fecha)}${enSemana(e)} · ${esc(e.nombre)}</span><span class="peq">${detalle(e)}</span></div></li>`).join('')}</ul>`
         : '<p class="peq">Aún no has hecho ninguna sesión.</p>'}
     </section>
     <p><button class="btn" id="cambiar">Cambiar de plan o de días de entreno</button></p>
@@ -123,51 +128,67 @@ async function editarDias(plan, desde) {
     el.querySelectorAll('[data-s]').forEach(sel => sel.onchange = () => { asig[sel.dataset.s] = Number(sel.value); pintarAvisos(); });
     pintarAvisos();
     el.querySelector('#dlg-ok').onclick = async () => {
-      const asignaciones = [...(plan.asignaciones || []).filter(a => a.desde !== desde), { desde, dias: asig }];
-      await guardarPlan({ asignaciones });
+      await guardarPlan(p => ({ asignaciones: [...(p.asignaciones || []).filter(a => a.desde < desde), { desde, dias: asig }] }));
       avisar('Días guardados'); cerrar(true);
     };
   });
 }
 
 function elegirPlan(main) {
-  const actual = estado.ajustes.plan;
-  let sel = actual?.id || 'base3';
-  let dias = new Set(actual?.dias || planPorId(sel).diasDefecto);
+  const actual = estado.ajustes.plan, nHoy = actual ? semanaActual(actual) : 1;
+  let sel = actual?.id || 'base3', inicio = actual?.inicio || hoyISO();
+  // Los días de ahora, que se pueden haber cambiado en «Días de cada sesión»
+  const deAhora = actual ? new Set(Object.values(diasDeSesiones(actual, nHoy))) : new Set();
+  const diasDe = id => id !== actual?.id ? planPorId(id).diasDefecto : deAhora.size === planPorId(id).dias ? deAhora : actual.dias;
+  let dias = new Set(diasDe(sel));
+  const igual = () => actual?.id === sel && [...dias].sort().join() === [...diasDe(sel)].sort().join();
   const pintar = () => {
     const p = planPorId(sel);
     main.innerHTML = `
-      <p><a href="#fisico">‹ Físico</a></p>
+      <p class="volver"><a href="#fisico">‹ Físico</a></p>
       <h1>Elegir plan</h1>
       <p class="sub">Un plan semanal que trabaja las cuatro pruebas. Se repite en ciclos de 8 semanas hasta el examen.</p>
       ${PLANES.map(x => `<button class="tarjeta opcion" data-plan="${x.id}" aria-pressed="${x.id === sel}" style="display:block"><strong>${esc(x.nombre)}</strong><br><span class="peq">${esc(x.desc)}</span></button>`).join('')}
       <section class="tarjeta">
         <h2 style="margin-top:0">Qué días entrenas</h2>
         <p class="peq">Elige ${p.dias} días, mejor no seguidos. Después podrás decidir qué sesión va cada día desde el plan.</p>
-        <div class="chips">${ORDEN_SEMANA.map(d => `<button class="chip" data-dia="${d}" aria-pressed="${dias.has(d)}">${DIAS[d]}</button>`).join('')}</div>
-        <label class="campo"><span>Empieza el</span><input type="date" id="inicio" value="${actual?.inicio || hoyISO()}"></label>
+        <div class="chips">${ORDEN_SEMANA.map(d => `<button class="chip" data-dia="${d}">${DIAS[d]}</button>`).join('')}</div>
         <p class="peq" id="aviso-dias"></p>
+        <label class="campo"><span>Empieza el</span><input type="date" id="inicio" value="${inicio}"></label>
+        <p class="peq" id="aviso-inicio"></p>
         <div class="fila entre">${actual ? '<button class="btn peligro" id="quitar">Dejar sin plan</button>' : '<span></span>'}<button class="btn principal" id="ok">Guardar plan</button></div>
       </section>`;
-    main.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { sel = b.dataset.plan; dias = new Set(planPorId(sel).diasDefecto); pintar(); });
-    main.querySelectorAll('[data-dia]').forEach(b => b.onclick = () => { const d = Number(b.dataset.dia); dias.has(d) ? dias.delete(d) : dias.add(d); pintar(); });
-    main.querySelector('#aviso-dias').textContent = dias.size === p.dias ? '' : `Has marcado ${dias.size} días; el plan tiene ${p.dias} sesiones.`;
+    const decir = () => {
+      const lunes = lunesDe(inicio);
+      main.querySelectorAll('[data-dia]').forEach(b => b.setAttribute('aria-pressed', dias.has(Number(b.dataset.dia))));
+      main.querySelector('#aviso-dias').textContent = dias.size === p.dias ? '' : `Has marcado ${cuantos(dias.size, 'día')}; el plan tiene ${p.dias} sesiones.`;
+      main.querySelector('#aviso-inicio').textContent = `Las semanas del plan van de lunes a domingo: la primera es la del ${fechaLarga(lunes)}.${!actual ? ''
+        : lunes !== lunesDe(actual.inicio) ? ' El plan empezará otra vez por la semana 1.' : igual() ? '' : ' Los días nuevos valen desde esta semana; lo que ya has hecho, movido o saltado se queda como está.'}`;
+    };
+    decir();
+    main.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { if (sel !== b.dataset.plan) { sel = b.dataset.plan; dias = new Set(diasDe(sel)); pintar(); } });
+    main.querySelectorAll('[data-dia]').forEach(b => b.onclick = () => { const d = Number(b.dataset.dia); dias.has(d) ? dias.delete(d) : dias.add(d); decir(); });
+    main.querySelector('#inicio').onchange = e => { inicio = e.target.value || inicio; decir(); };
     main.querySelector('#ok').onclick = async () => {
       if (dias.size !== p.dias) { avisar(`Marca ${p.dias} días`); return; }
-      const inicio = lunesDe(main.querySelector('#inicio').value || hoyISO());
-      const nuevosDias = [...dias];
-      const mismo = actual && actual.id === sel && actual.inicio === inicio;
-      const mismosDias = mismo && [...actual.dias].sort().join() === [...nuevosDias].sort().join();
-      // Se conservan las sesiones personalizadas; los días fijos y los movimientos solo si no cambian los días ni el inicio
-      await cambiarAjustes({ plan: {
-        id: sel, dias: nuevosDias, inicio, conInicio: mismo ? actual.conInicio : true,      // ver semanaDeEntreno
-        personal: actual?.personal, personalSemana: mismo ? actual.personalSemana : undefined,
-        asignaciones: mismosDias ? actual.asignaciones : undefined, cambios: mismosDias ? actual.cambios : undefined,
-      } });
-      avisar('Plan guardado'); location.hash = '#plan';
+      const lunes = lunesDe(inicio), mismas = igual(), nuevo = { id: sel, dias: [...dias], inicio: lunes, conInicio: true };      // conInicio: ver semanaDeEntreno
+      await cambiarAjustes(({ plan: antes }) => {
+        if (!antes) return { plan: nuevo };
+        // Las sesiones personalizadas siguen en sus fechas aunque cambie el número de la semana: si el plan empieza otra vez, ya salen desde la primera
+        const semanas = Math.round((deISO(lunes) - deISO(lunesDe(antes.inicio))) / 604800000);
+        const personal = Object.fromEntries(Object.entries(antes.personal || {}).map(([id, vs]) => [id, vs.map(v => ({ ...v, desde: v.desde - semanas }))]));
+        if (semanas) return { plan: { ...nuevo, personal } };
+        if (mismas) return {};
+        // Si sigue desde la misma semana, los días nuevos valen desde esta: las anteriores, y lo movido, saltado o personalizado, se quedan igual
+        const asignaciones = nHoy > 1 ? [{ desde: 1, dias: diasDeSesiones(antes, 1) }, ...(antes.asignaciones || []).filter(a => a.desde > 1 && a.desde < nHoy), { desde: nHoy, dias: diasDeSesiones(nuevo, 1) }] : [];
+        return { plan: { ...antes, ...nuevo, conInicio: antes.conInicio, asignaciones } };
+      });
+      avisar('Plan guardado');
+      if (location.hash !== '#plan') { location.replace('#plan'); return; }
+      window.scrollTo(0, 0); pantallaPlan(main, []);      // la primera vez se elige en #plan mismo
     };
     main.querySelector('#quitar')?.addEventListener('click', async () => {
-      if (!(await confirmar('Se quita el plan. Las sesiones que hayas hecho se conservan.', 'Quitar plan'))) return;
+      if (!(await confirmar(`Se quita el plan${Object.keys(actual.personal || {}).length || Object.keys(actual.personalSemana || {}).length ? ', con las sesiones que hayas personalizado' : ''}. Las que ya has hecho siguen en el historial.`, 'Quitar plan'))) return;
       await cambiarAjustes({ plan: null }); location.hash = '#fisico';
     });
   };
@@ -177,16 +198,16 @@ function elegirPlan(main) {
 // ---------- Detalle de una sesión ----------
 export async function pantallaSesion(main, [n, id]) {
   const plan = estado.ajustes.plan;
-  if (!plan) { location.hash = '#plan'; return; }
+  if (!plan) { location.replace('#plan'); return; }
   n = Number(n);
-  const sem = sesionesDeSemana(plan, n);
+  const sem = await semanaConHechas(plan, n);
   const s = sem.sesiones.find(x => x.id === id);
-  if (!s) { location.hash = '#plan'; return; }
-  const hecha = (await db.todos('entrenos')).some(e => e.sesion === id && semanaDeEntreno(plan, e) === n);
+  if (!s) { location.replace('#plan'); return; }
+  const hecha = s.hecha;
   const avisos = avisosDeSemana(sem).filter(a => a.includes(s.nombre));
   const aMedias = guiadaDe(plan, n, id);
   main.innerHTML = `
-    <p><a href="#plan/${n}">‹ Semana ${n}</a></p>
+    <p class="volver"><a href="#plan/${n}">‹ Semana ${n}</a></p>
     <h1>${esc(s.nombre)}</h1>
     <p class="sub">${mayus(fechaLarga(s.fecha))} · semana ${n}${hecha ? ' · hecha' : ''}${s.saltada ? ' · saltada' : ''}</p>
     ${aMedias ? `<button class="btn principal ancho" id="seguir" style="margin-bottom:.9rem">Seguir por el paso ${aMedias.i + 1} de ${aMedias.de}</button>` : ''}
@@ -207,16 +228,18 @@ export async function pantallaSesion(main, [n, id]) {
     }).join('')}</ol>
       <a class="btn" href="#personalizar/${n}/${id}" style="margin-top:.5rem">Personalizar ejercicios</a>
     </section>
-    ${aMedias ? '' : `<button class="btn principal ancho" id="empezar" ${s.saltada ? 'disabled' : ''}>Empezar sesión guiada</button>`}`;
-  main.querySelectorAll('[data-ej]').forEach(b => b.onclick = () => verEjercicio(b.dataset.ej));
+    ${aMedias ? '' : `<button class="btn principal ancho" id="empezar" ${s.saltada || !s.items.length ? 'disabled' : ''}>Empezar sesión guiada</button>`}`;
+  main.querySelectorAll('[data-ej]').forEach(b => b.onclick = async () => { if (await verEjercicio(b.dataset.ej)) pantallaSesion(main, [String(n), id]); });
   main.querySelector('#seguir')?.addEventListener('click', () => { location.hash = '#guiada'; });
   main.querySelector('#empezar')?.addEventListener('click', () => empezarGuiada(main, plan, n, s));
   const cambiarSemana = async (fn) => {
-    const cambios = clonar(plan.cambios || {});
-    cambios[n] ||= {};
-    fn(cambios[n]);
-    for (const k of Object.keys(cambios[n])) if (!Object.keys(cambios[n][k]).length) delete cambios[n][k];
-    await guardarPlan({ cambios });
+    await guardarPlan(p => {
+      const cambios = clonar(p.cambios || {}), c = cambios[n] ||= {};
+      c[id] ||= {};
+      fn(c);
+      for (const k of Object.keys(c)) if (!Object.keys(c[k]).length) delete c[k];
+      return { cambios };
+    });
     pantallaSesion(main, [String(n), id]);
   };
   main.querySelector('#saltar')?.addEventListener('click', () => cambiarSemana(c => { c[id] = { ...c[id], saltada: true }; avisar('Sesión saltada'); }));
@@ -268,13 +291,18 @@ function elegirDiaNuevo(sem, s) {
 }
 
 // ---------- Personalizar una sesión ----------
+// La sesión personalizada (o la original, con null) desde la semana n: quita lo que hubiera de ahí en adelante, también lo de una sola semana
+const desdeAqui = (p, n, id, items) => ({
+  personal: { ...p.personal, [id]: [...(p.personal?.[id] || []).filter(v => v.desde < n), { desde: n, items }] },
+  personalSemana: Object.fromEntries(Object.entries(p.personalSemana || {}).map(([k, { [id]: suya, ...otras }]) => [k, Number(k) < n && suya !== undefined ? { ...otras, [id]: suya } : otras])),
+});
 let borrador = null;   // { n, id, items }
 export async function pantallaPersonalizar(main, [n, id]) {
   const plan = estado.ajustes.plan;
-  if (!plan) { location.hash = '#plan'; return; }
+  if (!plan) { location.replace('#plan'); return; }
   n = Number(n);
   const s = sesionesDeSemana(plan, n).sesiones.find(x => x.id === id);
-  if (!s) { location.hash = '#plan'; return; }
+  if (!s) { location.replace('#plan'); return; }
   if (!borrador || borrador.n !== n || borrador.id !== id) {
     borrador = { n, id, items: s.personal ? clonar(s.items) : marcarFijosOriginales(plan, n, id, clonar(s.items)) };
     borrador.inicial = JSON.stringify(borrador.items);
@@ -282,17 +310,20 @@ export async function pantallaPersonalizar(main, [n, id]) {
   const items = borrador.items;
   const test = esSemanaTest(n);
   const cambiado = JSON.stringify(items) !== borrador.inicial;
+  // La de resistencia alterna dos versiones, una semana cada una
+  const deSerie = k => sesionesDeSemana({ id: plan.id, dias: plan.dias, inicio: plan.inicio }, k).sesiones.find(x => x.id === id).items.map(x => x.ej).join();
+  const alterna = !test && deSerie(n) !== deSerie(esSemanaTest(n + 1) ? n - 1 : n + 1);
 
   main.innerHTML = `
-    <p><a href="#sesion/${n}/${id}" id="volver">‹ ${esc(s.nombre)}</a></p>
+    <p class="volver"><a href="#sesion/${n}/${id}" id="volver">‹ ${esc(s.nombre)}</a></p>
     <h1>Personalizar sesión</h1>
     <p class="sub">${esc(s.nombre)} · semana ${n}${s.personal ? ` · ya personalizada${s.personal === 'semana' ? ' solo esta semana' : ''}` : ''}</p>
     <section class="tarjeta">
       ${items.length ? `<ol class="lista" style="list-style:none;padding:0;margin:0">${items.map((it, i) => {
         const { e, texto } = describirItem(it);
         return `<li><div class="item" style="align-items:flex-start">
-          <span class="espacio"><strong>${i + 1}. ${esc(e.nombre)}</strong>${it.fijo ? ' <span class="estado">fijo</span>' : ''}<br><span class="peq">${esc(texto || e.desc)}</span></span>
-          <span class="fila" style="gap:.2rem;flex-wrap:nowrap">
+          <span class="espacio" style="flex-basis:7rem"><strong>${i + 1}. ${esc(e.nombre)}</strong>${it.fijo ? ' <span class="estado">fijo</span>' : ''}<br><span class="peq">${esc(texto || e.desc)}</span></span>
+          <span class="fila" style="gap:.2rem;flex-wrap:nowrap;margin-left:auto">
             <button class="btn chico" data-sube="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(e.nombre)}">↑</button>
             <button class="btn chico" data-baja="${i}" ${i === items.length - 1 ? 'disabled' : ''} aria-label="Bajar ${esc(e.nombre)}">↓</button>
             <button class="btn chico" data-edita="${i}" aria-label="Editar ${esc(e.nombre)}">✎</button>
@@ -308,8 +339,14 @@ export async function pantallaPersonalizar(main, [n, id]) {
     <p class="peq">Los números de las sesiones del plan suben y bajan según la semana (más carga, descarga en la semana 4, test en la 8). Marca un ejercicio como «Fijo» para que no cambie.${test ? ' Esta es una semana de test: los cambios valdrán solo para esta semana.' : ''}</p>`;
 
   const repintar = () => pantallaPersonalizar(main, [String(n), id]);
-  main.querySelectorAll('[data-sube]').forEach(b => b.onclick = () => { const i = Number(b.dataset.sube); [items[i - 1], items[i]] = [items[i], items[i - 1]]; repintar(); });
-  main.querySelectorAll('[data-baja]').forEach(b => b.onclick = () => { const i = Number(b.dataset.baja); [items[i + 1], items[i]] = [items[i], items[i + 1]]; repintar(); });
+  // El foco sigue al ejercicio, para poder moverlo varios sitios seguidos con el teclado
+  const mover = (i, j) => {
+    [items[i], items[j]] = [items[j], items[i]]; repintar();
+    const [sube, baja] = ['sube', 'baja'].map(k => main.querySelector(`[data-${k}="${j}"]`));
+    ((j < i ? sube : baja).disabled ? (j < i ? baja : sube) : (j < i ? sube : baja)).focus({ preventScroll: true });
+  };
+  main.querySelectorAll('[data-sube]').forEach(b => b.onclick = () => mover(Number(b.dataset.sube), Number(b.dataset.sube) - 1));
+  main.querySelectorAll('[data-baja]').forEach(b => b.onclick = () => mover(Number(b.dataset.baja), Number(b.dataset.baja) + 1));
   main.querySelectorAll('[data-quita]').forEach(b => b.onclick = () => {
     const i = Number(b.dataset.quita), quitado = items.splice(i, 1)[0];
     repintar();
@@ -326,11 +363,16 @@ export async function pantallaPersonalizar(main, [n, id]) {
     const nuevo = await editarItem({ ej: ej.id, ...valoresIniciales(ej) }, true);
     if (nuevo) { items.push(nuevo); repintar(); }
   };
-  main.querySelector('#volver').onclick = () => { borrador = null; };
+  main.querySelector('#volver').onclick = async e => {
+    if (!cambiado) { borrador = null; return; }
+    e.preventDefault();
+    const r = await preguntar('¿Salir sin guardar?', 'Has cambiado la sesión y aún no lo has guardado.', [['seguir', 'Seguir con los cambios'], ['salir', 'Salir sin guardar']]);
+    if (r === 'salir') { borrador = null; location.hash = `#sesion/${n}/${id}`; }
+  };
   main.querySelector('#guardar').onclick = async () => {
     const alcance = test ? 'semana' : await abrirDialogo('¿A qué semanas se aplica?', `
       <button class="tarjeta opcion" data-a="semana" style="display:block;width:100%"><strong>Solo esta semana</strong><br><span class="peq">Semana ${n}. Las demás siguen como estaban.</span></button>
-      <button class="tarjeta opcion" data-a="siempre" style="display:block;width:100%"><strong>Todas las semanas desde la ${n}</strong><br><span class="peq">Tus números pasan a ser la base y siguen la progresión del plan. Las semanas de test mantienen su sesión de test.</span></button>
+      <button class="tarjeta opcion" data-a="siempre" style="display:block;width:100%"><strong>Todas las semanas desde la ${n}</strong><br><span class="peq">Tus números pasan a ser la base y siguen la progresión del plan. Las semanas de test mantienen su sesión de test.${alterna ? ' En el plan esta sesión alterna dos versiones: se quedará siempre con la de esta semana.' : ''}</span></button>
       <button class="btn ancho" data-cerrar>Cancelar</button>`,
       (el, cerrar) => el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => cerrar(b.dataset.a)));
     if (!alcance) return;
@@ -341,15 +383,9 @@ export async function pantallaPersonalizar(main, [n, id]) {
       return r;
     });
     if (alcance === 'semana') {
-      const personalSemana = clonar(plan.personalSemana || {});
-      (personalSemana[n] ||= {})[id] = limpios;
-      await guardarPlan({ personalSemana });
+      await guardarPlan(p => ({ personalSemana: { ...p.personalSemana, [n]: { ...p.personalSemana?.[n], [id]: limpios } } }));
     } else {
-      const personal = clonar(plan.personal || {});
-      personal[id] = [...(personal[id] || []).filter(v => v.desde < n), { desde: n, items: aBase(limpios, n) }];
-      const personalSemana = clonar(plan.personalSemana || {});
-      for (const k of Object.keys(personalSemana)) if (Number(k) >= n) delete personalSemana[k][id];
-      await guardarPlan({ personal, personalSemana });
+      await guardarPlan(p => desdeAqui(p, n, id, aBase(limpios, n)));
     }
     borrador = null;
     avisar(alcance === 'semana' ? 'Guardado para esta semana' : `Guardado desde la semana ${n}`);
@@ -357,22 +393,18 @@ export async function pantallaPersonalizar(main, [n, id]) {
   };
   main.querySelector('#restaurar').onclick = async () => {
     if (!s.personal) { borrador = null; repintar(); return; }
-    const alcance = test || s.personal === 'semana' ? 'semana' : await abrirDialogo('Restaurar original', `
-      <button class="tarjeta opcion" data-a="semana" style="display:block;width:100%"><strong>Solo esta semana</strong></button>
+    const siempre = !test && personalDesde(plan, n, id);      // si la tiene cambiada para todas las semanas, hay que saber hasta dónde se restaura
+    const alcance = !siempre ? 'semana' : await abrirDialogo('Restaurar original', `
+      <button class="tarjeta opcion" data-a="semana" style="display:block;width:100%"><strong>Solo esta semana</strong><br><span class="peq">Las demás siguen con tus cambios.</span></button>
       <button class="tarjeta opcion" data-a="siempre" style="display:block;width:100%"><strong>Desde la semana ${n} en adelante</strong><br><span class="peq">Vuelve la sesión original del plan.</span></button>
       <button class="btn ancho" data-cerrar>Cancelar</button>`,
       (el, cerrar) => el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => cerrar(b.dataset.a)));
     if (!alcance) return;
-    const personalSemana = clonar(plan.personalSemana || {});
-    if (s.personal === 'semana') delete personalSemana[n]?.[id];
-    else if (alcance === 'semana') (personalSemana[n] ||= {})[id] = clonar(s.original);
-    const cambios = { personalSemana };
-    if (s.personal === 'siempre' && alcance === 'siempre') {
-      const personal = clonar(plan.personal || {});
-      personal[id] = [...(personal[id] || []).filter(v => v.desde < n), { desde: n, items: null }];
-      cambios.personal = personal;
-    }
-    await guardarPlan(cambios);
+    await guardarPlan(p => {
+      if (alcance === 'siempre') return desdeAqui(p, n, id, null);
+      const { [id]: fuera, ...resto } = p.personalSemana?.[n] || {};
+      return { personalSemana: { ...p.personalSemana, [n]: siempre ? { ...resto, [id]: null } : resto } };      // null: esta semana, la original
+    });
     borrador = null;
     avisar('Sesión original restaurada');
     location.hash = `#sesion/${n}/${id}`;
@@ -389,13 +421,13 @@ function elegirEjercicio(tipoPreferido) {
   (el, cerrar) => {
     const pintar = txt => {
       el.querySelector('#dlg-lista').innerHTML = tipos.map(t => {
-        const de = lista.filter(e => e.tipo === t && (!txt || e.nombre.toLowerCase().includes(txt)));
+        const de = lista.filter(e => e.tipo === t && normalizar(`${e.nombre} ${TIPOS_EJ[t]}`).includes(txt));
         return de.length ? `<h3 style="font-size:1rem;margin:.8rem 0 .3rem">${TIPOS_EJ[t]}${t === tipoPreferido ? ' (mismo tipo)' : ''}</h3>
           <ul class="lista">${de.map(e => `<li><a href="#" data-id="${esc(e.id)}"><span class="espacio"><strong>${esc(e.nombre)}</strong>${e.propio ? ' <span class="estado">propio</span>' : ''}<br><span class="peq">${esc(e.desc)}</span></span></a></li>`).join('')}</ul>` : '';
       }).join('') || '<p class="vacio">Ninguno coincide.</p>';
       el.querySelectorAll('[data-id]').forEach(a => a.onclick = ev => { ev.preventDefault(); cerrar(ejercicioPorId(a.dataset.id)); });
     };
-    el.querySelector('#dlg-buscar').oninput = ev => pintar(ev.target.value.toLowerCase());
+    el.querySelector('#dlg-buscar').oninput = ev => pintar(normalizar(ev.target.value));
     pintar('');
   });
 }
@@ -416,9 +448,9 @@ function dialogoItem(original, nuevo) {
   return abrirDialogo(nuevo ? 'Añadir ejercicio' : 'Editar ejercicio', `
     <div class="fila entre"><strong id="dlg-nombre"></strong><button class="btn chico" id="dlg-cambiar">Cambiar ejercicio</button></div>
     <p class="peq" id="dlg-desc"></p>
-    ${CAMPOS.map(([k, txt, paso]) => `<div class="fila entre" style="margin:.35rem 0;flex-wrap:nowrap"><label for="dlg-${k}">${txt}</label>
-      <span class="fila" style="gap:.25rem;flex-wrap:nowrap"><button class="btn chico" data-menos="${k}" data-paso="${paso}" aria-label="Menos ${txt}">−</button>
-      <input id="dlg-${k}" data-k="${k}" type="number" min="0" inputmode="numeric" style="width:5.5rem;text-align:center" value="${it[k] ?? ''}" placeholder="—">
+    ${CAMPOS.map(([k, txt, paso]) => `<div class="fila entre" style="margin:.35rem 0"><label for="dlg-${k}">${txt}</label>
+      <span class="fila" style="gap:.25rem;flex-wrap:nowrap;margin-left:auto"><button class="btn chico" data-menos="${k}" data-paso="${paso}" aria-label="Menos ${txt}">−</button>
+      <input id="dlg-${k}" data-k="${k}" type="number" min="0" inputmode="numeric" style="width:4.5rem;text-align:center" value="${it[k] ?? ''}" placeholder="—">
       <button class="btn chico" data-mas="${k}" data-paso="${paso}" aria-label="Más ${txt}">+</button></span></div>`).join('')}
     <label class="fila" style="margin:.8rem 0;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="dlg-fijo" ${it.fijo ? 'checked' : ''}>
       <span>Fijo: que no cambie con la progresión del plan<br><span class="peq" id="dlg-prog"></span></span></label>
@@ -450,7 +482,7 @@ export function pantallaEjercicios(main) {
   const todos = todosEjercicios();
   const vis = todos.filter(e => filtroEj.prueba === 'todas' || e.pruebas.includes(filtroEj.prueba));
   main.innerHTML = `
-    <p><a href="#fisico">‹ Físico</a></p>
+    <p class="volver"><a href="#fisico">‹ Físico</a></p>
     <div class="fila entre"><h1>Ejercicios</h1><button class="btn principal" id="crear">+ Crear ejercicio</button></div>
     <p class="sub">${todos.length} ejercicios para preparar las cuatro pruebas${ejerciciosPropios().length ? `, ${ejerciciosPropios().length} tuyo${ejerciciosPropios().length > 1 ? 's' : ''}` : ''}.</p>
     <div class="chips" style="margin-bottom:.8rem">${[['todas', 'Todas'], ...PRUEBAS.map(p => [p.id, p.corto])].map(([k, v]) => `<button class="chip" data-p="${k}" aria-pressed="${filtroEj.prueba === k}">${esc(v)}</button>`).join('')}</div>
@@ -470,21 +502,26 @@ async function verEjercicio(id) {
     <p>${esc(e.desc)}</p>
     ${e.como.length ? `<ol>${e.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
     ${e.ojo ? `<div class="aviso-caja">${esc(e.ojo)}</div>` : ''}
-    ${e.propio ? `<div class="fila entre" style="margin-top:1rem"><button class="btn peligro" id="dlg-borrar">Borrar</button><button class="btn" id="dlg-editar">Editar</button></div>` : ''}
+    ${!e.propio ? '' : e.borrado ? '<p class="peq">Lo borraste de la biblioteca; sigue aquí porque esta sesión lo lleva.</p><button class="btn" id="dlg-volver">Recuperarlo</button>'
+      : `<div class="fila entre" style="margin-top:1rem"><button class="btn peligro" id="dlg-borrar">Borrar</button><button class="btn" id="dlg-editar">Editar</button></div>`}
     <button class="btn ancho" data-cerrar style="margin-top:.6rem">Cerrar</button>`,
   (el, cerrar) => {
     el.querySelector('#dlg-editar')?.addEventListener('click', () => cerrar('editar'));
     el.querySelector('#dlg-borrar')?.addEventListener('click', () => cerrar('borrar'));
+    el.querySelector('#dlg-volver')?.addEventListener('click', () => cerrar('volver'));
   });
   if (r === 'editar') return editarPropio(e);
+  if (r === 'volver') { await guardarPropio({ ...e, borrado: undefined }); avisar('Vuelve a estar en la biblioteca'); return true; }
   if (r === 'borrar') {
-    const antes = ejerciciosPropios();
-    await cambiarAjustes({ ejerciciosPropios: antes.filter(x => x.id !== e.id) });
-    avisar('Ejercicio borrado', async () => { await cambiarAjustes({ ejerciciosPropios: antes }); location.reload(); });
+    await guardarPropio({ ...e, borrado: true });
+    avisar('Ejercicio borrado de la biblioteca', async () => { await guardarPropio(e); window.dispatchEvent(new HashChangeEvent('hashchange')); });
     return true;
   }
   return false;
 }
+
+// Guarda uno de los propios sin tocar los demás
+const guardarPropio = ej => cambiarAjustes(a => ({ ejerciciosPropios: [...(a.ejerciciosPropios || []).filter(x => x.id !== ej.id), ej] }));
 
 // Crear o editar un ejercicio propio
 function editarPropio(e) {
@@ -511,8 +548,7 @@ function editarPropio(e) {
         ojo: el.querySelector('#dlg-o').value.trim() || undefined,
         pruebas: [...el.querySelectorAll('[data-pr][aria-pressed="true"]')].map(b => b.dataset.pr),
       };
-      const lista = ejerciciosPropios().filter(p => p.id !== ej.id);
-      await cambiarAjustes({ ejerciciosPropios: [...lista, ej] });
+      await guardarPropio(ej);
       avisar(e ? 'Ejercicio guardado' : 'Ejercicio creado');
       cerrar(true);
     };
@@ -521,7 +557,7 @@ function editarPropio(e) {
 
 // ---------- Sesión guiada ----------
 // Se guarda en el aparato a cada paso: si sales con «atrás» o se cierra la app, luego sigue por donde iba.
-// { plan, inicioPlan, semana, sesion: { id, nombre, items }, i, hechos: [pasos], marcas: [ids], fecha del último paso hecho, seg, desde, fin }
+// { v: versión con la que se empezó, plan, inicioPlan, semana, sesion: { id, nombre, items }, i, hechos: [pasos], marcas: [ids], fecha del último paso hecho, seg, desde, fin }
 const CLAVE = 'sesionGuiada';
 let relojG = null;
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } };
@@ -531,7 +567,7 @@ const cambiar = fn => { const g = leer(); if (g) { fn(g); guardar(g); } return g
 // La que está a medias, con su total de pasos («de»). Si no tiene nada hecho, no cuenta como empezada.
 export function guiadaEnCurso() {
   const g = leer();
-  return g && (g.hechos.length || g.marcas.length) ? { ...g, de: pasosDe(g.sesion.items).length } : null;
+  return g && (g.hechos.length || g.marcas.length) ? { ...g, de: pasosDe(g).length } : null;
 }
 function guiadaDe(plan, semana, id) {
   const g = guiadaEnCurso();
@@ -549,11 +585,6 @@ function contar(g, sigue) {
 }
 const alSalir = () => { if (location.hash !== '#guiada') cambiar(g => contar(g, false)); };
 
-// Pregunta qué hacer con una sesión: devuelve la clave del botón, o null si se cierra
-const preguntar = (titulo, texto, botones) => abrirDialogo(titulo, `<p>${esc(texto)}</p>
-  ${botones.map(([clave, t], k) => `<button class="btn ancho ${k ? '' : 'principal'}" data-r="${clave}" style="margin-top:.5rem">${t}</button>`).join('')}`,
-  (el, cerrar) => el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => cerrar(b.dataset.r)));
-
 async function empezarGuiada(main, plan, semana, s) {
   const otra = guiadaEnCurso();
   if (otra) {
@@ -563,27 +594,31 @@ async function empezarGuiada(main, plan, semana, s) {
     if (r === 'guardar') await guardarEntreno(otra);
   }
   clearInterval(relojG);
-  guardar({ plan: plan.id, inicioPlan: plan.inicio, semana, sesion: { id: s.id, nombre: s.nombre, items: s.items }, i: 0, hechos: [], marcas: [], fecha: hoyISO(), seg: 0 });
+  guardar({ v: 22, plan: plan.id, inicioPlan: plan.inicio, semana, sesion: { id: s.id, nombre: s.nombre, items: s.items }, i: 0, hechos: [], marcas: [], fecha: hoyISO(), seg: 0 });
   if (main.isConnected) location.hash = '#guiada';
 }
 
-function pasosDe(items) {
+function pasosDe({ v, sesion }) {
   const pasos = [];
-  for (const it of items) {
+  for (const it of sesion.items) {
     const { e, texto } = describirItem(it);
-    const total = it.series || it.reps || 1;
+    // Un paso por serie o, sin series, por repetición. En fuerza y core, «30 repeticiones» seguidas son un solo paso
+    const seguidas = v >= 22 && !it.series && !it.dist && !it.seg && ['fuerza', 'core'].includes(e.tipo);
+    const total = it.series || (seguidas ? 1 : it.reps) || 1;
     const porSerie = it.series && it.reps ? `${it.reps} repeticiones` : it.seg ? `${it.seg} s` : it.dist ? `${it.dist} m` : it.min ? `${it.min} min` : '';
     for (let k = 1; k <= total; k++) {
-      pasos.push({ tipo: e.tipo === 'test' ? 'test' : 'trabajo', ej: e, titulo: e.nombre, sub: total > 1 ? `${k} de ${total}${porSerie ? ` · ${porSerie}` : ''}` : (texto || e.desc), ritmo: ritmoTexto(it.ritmo), seg: it.seg && !it.reps ? it.seg : null });
+      pasos.push({ tipo: e.tipo === 'test' && e.prueba ? 'test' : 'trabajo', ej: e, titulo: e.nombre, sub: total > 1 ? `${k} de ${total}${porSerie ? ` · ${porSerie}` : ''}` : (texto || e.desc), ritmo: ritmoTexto(it.ritmo), seg: it.seg && !(it.series && it.reps) ? it.seg : null });
       if (it.descanso && k < total) pasos.push({ tipo: 'descanso', seg: it.descanso, titulo: 'Descanso', sub: `Después: ${e.nombre} ${k + 1} de ${total}` });
     }
   }
   return pasos;
 }
 
+let ctx = null;      // un solo canal de sonido para todos los avisos: el navegador no deja abrir muchos
 export function pitido() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume().catch(() => {});      // se para solo cuando la app pasa a segundo plano
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.value = 880; o.connect(g); g.connect(ctx.destination); g.gain.value = 0.15;
     o.start(); o.stop(ctx.currentTime + 0.25);
@@ -595,7 +630,7 @@ export function pantallaGuiada(main) {
   clearInterval(relojG);
   const g = leer();
   if (!g) { location.replace('#plan'); return; }
-  const pasos = pasosDe(g.sesion.items), p = pasos[g.i];
+  const pasos = pasosDe(g), p = pasos[g.i];
   if (!p) return terminarGuiada(main);
   contar(g, main.isConnected);
   if (p.tipo === 'descanso') g.fin ||= Date.now() + p.seg * 1000;      // a qué hora acaba: sigue corriendo aunque mires otra pantalla
@@ -612,7 +647,7 @@ export function pantallaGuiada(main) {
       <p>${esc(p.sub)}</p>
       ${p.ritmo ? `<p><strong>${esc(p.ritmo)}</strong></p>` : ''}
       ${p.seg ? `<div class="cifra reloj" id="cuenta" style="font-size:3.5rem;margin:.5rem 0">${fmt(g.fin ? quedan(g.fin) : p.seg)}</div>` : ''}
-      ${p.tipo !== 'descanso' && p.ej.como ? `<details style="text-align:left;margin-top:.6rem"><summary style="cursor:pointer">Cómo se hace</summary><ol>${p.ej.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${p.ej.ojo ? `<div class="aviso-caja">${esc(p.ej.ojo)}</div>` : ''}</details>` : ''}
+      ${p.tipo !== 'descanso' && p.ej.como?.length ? `<details style="text-align:left;margin-top:.6rem"><summary style="cursor:pointer">Cómo se hace</summary><ol>${p.ej.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${p.ej.ojo ? `<div class="aviso-caja">${esc(p.ej.ojo)}</div>` : ''}</details>` : ''}
       ${p.tipo === 'test' ? `<button class="btn suave ancho" id="marca" style="margin-top:.8rem">Registrar marca de ${esc(pruebaPorId(p.ej.prueba).corto)}</button>` : ''}
     </section>
     <div class="fila entre">
@@ -644,8 +679,9 @@ export function pantallaGuiada(main) {
   });
   main.querySelector('#ok')?.addEventListener('click', avanzar);
   main.querySelector('#ant').onclick = () => ir(x => { x.i = Math.max(0, x.i - 1); });
-  main.querySelector('#marca')?.addEventListener('click', async () => { const id = await registrarMarca(p.ej.prueba); if (typeof id === 'number') cambiar(x => { x.marcas.push(id); }); });
+  main.querySelector('#marca')?.addEventListener('click', async () => { const id = await registrarMarca(p.ej.prueba, null, 'test'); if (typeof id === 'number') cambiar(x => { x.marcas.push(id); }); });
   main.querySelector('#salir').onclick = async () => {
+    if (!guiadaEnCurso()) { clearInterval(relojG); guardar(null); volverAlPlan(g); return; }      // sin nada hecho no hay nada que guardar
     const r = await preguntar('¿Salir de la sesión?', 'Guárdala como hecha hasta donde has llegado, o déjala a medias para seguir luego.',
       [['guardar', 'Guardar y salir'], ['luego', 'Seguir en otro momento'], ['descartar', 'Descartar lo hecho']]);
     if (!r) return;
@@ -673,7 +709,7 @@ async function terminarGuiada(main) {
 }
 
 async function guardarEntreno(g) {
-  const total = pasosDe(g.sesion.items).filter(p => p.tipo !== 'descanso').length;
+  const total = pasosDe(g).filter(p => p.tipo !== 'descanso').length;
   // Se guarda lo que se hizo de verdad: si luego cambia el plan, el historial no cambia
   await db.guardar('entrenos', {
     fecha: g.fecha, origen: 'plan', plan: g.plan, inicioPlan: g.inicioPlan, semana: g.semana, sesion: g.sesion.id, nombre: g.sesion.nombre,

@@ -1,7 +1,7 @@
 // Evolución de los tests: preguntas falladas por test (IA e importadas), mapa de los 40 temas, fallos por repasar,
 // qué pasa cuando dudas, nota de cada test y acierto por grupo. Al final, un resumen del físico.
 import { db } from '../db.js';
-import { esc, fechaCorta, hoyISO, sumarDias } from '../util.js';
+import { esc, fechaCorta, hoyISO, sumarDias, cuantos } from '../util.js';
 import { GRUPOS, TEMAS } from '../temario.js';
 import { preguntasEsperadas } from '../datos.js';
 import { ico } from '../iconos.js';
@@ -15,14 +15,14 @@ const media = xs => xs.reduce((s, v) => s + v, 0) / xs.length;
 const ORIGEN = { ia: { nombre: 'IA', linea: 'g-ia', punto: 'g-ia-p', tono: 't-lav', las: 'las de IA' }, importada: { nombre: 'Importadas', linea: 'g-imp', punto: 'g-imp-p', tono: 't-man', las: 'las importadas' } };
 
 // Fallos de cada test en %, una línea por origen de las preguntas. Se ven los 30 últimos tests.
-function graficaFallos(serie) {
+function graficaFallos(serie, antes) {      // antes: cuántos tests hay delante de los que se ven
   const n = serie.length;
   const valores = serie.flatMap(x => Object.values(x.por).map(s => s.mal / s.n * 100));
   const yMax = Math.min(100, Math.max(40, Math.ceil((Math.max(...valores) + 5) / 10) * 10));
   const l = lienzo({ n, yMin: 0, yMax, iz: 42, alto: 220 });
   const capa = o => {
     const pts = serie.map((x, i) => x.por[o] ? { i, x, s: x.por[o] } : null).filter(Boolean);
-    const info = ({ i, x, s }) => `Test ${i + 1} · ${fechaCorta(x.it.fecha)} · ${x.it.modo} — ${ORIGEN[o].nombre}: ${s.mal} de ${s.n} falladas (${pct(s.mal, s.n)} %)${s.blanco ? `, ${s.blanco} en blanco` : ''}`;
+    const info = ({ i, x, s }) => `Test ${antes + i + 1} · ${fechaCorta(x.it.fecha)} · ${x.it.modo} — ${ORIGEN[o].nombre}: ${s.mal} de ${s.n} falladas (${pct(s.mal, s.n)} %)${s.blanco ? `, ${s.blanco} en blanco` : ''}`;
     return {
       dibujo: polilinea(pts.map(p => [l.X(p.i), l.Y(p.s.mal / p.s.n * 100)]), ORIGEN[o].linea)
         + pts.map(p => `<circle class="${ORIGEN[o].punto}" cx="${l.X(p.i).toFixed(1)}" cy="${l.Y(p.s.mal / p.s.n * 100).toFixed(1)}" r="4.5"/>`).join(''),
@@ -106,11 +106,11 @@ export async function pantalla(main) {
   const repasos = intentos.length - validos.length;
 
   main.innerHTML = `
-    ${cabecera({ titulo: 'Evolución de los tests', sub: `${validos.length} test${validos.length === 1 ? '' : 's'}${repasos ? ` y ${repasos} repaso${repasos === 1 ? '' : 's'}` : ''} · ${resp.length} preguntas respondidas`, volver: '#estudiar', textoVolver: 'Volver a Estudiar', s: 'tests' })}
+    ${cabecera({ titulo: 'Evolución de los tests', sub: `${validos.length} test${validos.length === 1 ? '' : 's'}${repasos ? ` y ${repasos} repaso${repasos === 1 ? '' : 's'}` : ''} · ${cuantos(resp.length, 'pregunta respondida', 'preguntas respondidas')}`, volver: '#estudiar', textoVolver: 'Volver a Estudiar', s: 'tests' })}
     ${!intentos.length ? '<div class="tarjeta vacio">Aún no has hecho ningún test. <a href="#test">Hacer uno</a></div>' : `
     <div class="datos3">
       <div class="dato"><span class="suave">Media 5 últimos</span><b>${media5 != null ? coma(media5) + ' / 50' : '—'}</b></div>
-      <div class="dato"><span class="suave">Acierto · fallo · blanco</span><b>${resp.length ? `${pct(ok, resp.length)} · ${pct(mal, resp.length)} · ${pct(blanco, resp.length)} %` : '—'}</b></div>
+      <div class="dato"><span class="suave">% acierto · fallo · blanco</span><b>${resp.length ? `${pct(ok, resp.length)} · ${pct(mal, resp.length)} · ${pct(blanco, resp.length)}` : '—'}</b></div>
       <div class="dato"><span class="suave">Mejor simulacro</span><b>${simulacros.length ? coma(Math.max(...simulacros.map(s => s.nota50)), 2) : '—'}</b></div>
     </div>
     <section class="tarjeta">
@@ -119,7 +119,7 @@ export async function pantalla(main) {
           const t = totalOrigen(o);
           return `<span class="chip-serie ${ORIGEN[o].tono}"><i></i>${ORIGEN[o].nombre} · ${pct(t.mal, t.n)} %</span>`;
         }).join('')}</div>
-        <div class="grafica">${graficaFallos(vista)}</div>
+        <div class="grafica">${graficaFallos(vista, serie.length - vista.length)}</div>
         <p class="peq">Porcentaje de preguntas falladas en cada test (sin contar los repasos)${serie.length > 30 ? '; se ven los 30 últimos' : ''}. ${esc(fraseFallos(serie))}</p>`
         : '<p class="peq">Haz algún test y aquí verás cuántas preguntas fallas en cada uno, separando las generadas con IA de las importadas.</p>'}
     </section>
@@ -134,7 +134,7 @@ export async function pantalla(main) {
         <div class="idea">${ico('duda')}<div>
         ${dudas.n >= 10 ? `<h2 style="margin:0">Cuando dudas, aciertas el ${Math.round(dudas.p * 100)}&nbsp;%</h2>
           <p class="peq">${dudas.p > 0.25 ? 'Te compensa contestar las dudosas: con la penalización de −1/3, contestar suma en cuanto aciertas más del 25 %.'
-            : 'Ahora mismo te restan: por debajo del 25 % de acierto, la penalización de −1/3 se come lo que sumas. Déjalas en blanco salvo que puedas descartar opciones.'}</p>
+            : 'Ahora mismo no te compensa: con un 25 % de aciertos o menos, la penalización de −1/3 se come lo que sumas. Déjalas en blanco salvo que puedas descartar opciones.'}</p>
           <p class="peq" style="margin-bottom:0">${dudas.n} dudosas contestadas${dudas.blanco ? ` y ${dudas.blanco} dejadas en blanco` : ''}.</p>`
         : `<h2 style="margin:0">Cuando dudas…</h2>
           <p class="peq" style="margin-bottom:0">Durante el test, toca «☆ Marcar duda» en las preguntas que no tengas claras. Con 10 dudosas contestadas (llevas ${dudas.n}) te diré si te compensa contestarlas o dejarlas en blanco.</p>`}
@@ -157,18 +157,18 @@ export async function pantalla(main) {
       <h2 style="margin-top:0">Nota de cada test</h2>
       <div class="grafica">${graficaNotas(validos.slice(-40))}</div>
       <div class="leyenda"><span><i class="l-punto"></i>Test</span><span><i class="l-hueco"></i>Simulacro oficial</span><span><i class="l-cuadro" style="background:var(--ros)"></i>Aprobado (25 sobre 50)</span></div>
-      <p class="peq">Cada error resta un tercio: si tus errores superan un tercio de tus aciertos, deja más en blanco.</p>
+      <p class="peq">Cada error resta un tercio de acierto. Si puedes descartar alguna opción, contestar compensa. Si no descartas ninguna, de media ni ganas ni pierdes.</p>
     </section>` : ''}
     <section class="tarjeta">
       <h2 style="margin-top:0">Acierto por grupo</h2>
-      <table class="tabla"><thead><tr><th>Grupo</th><th>Preguntas en el examen</th><th>Respondidas</th><th style="width:40%">Acierto</th></tr></thead><tbody>
-      ${porGrupo.map(x => `<tr><td>${x.g.id}. ${esc(x.g.nombre)}</td><td>${Math.round(preguntasEsperadas(x.g))} de 50</td><td>${x.n}</td>
-        <td>${x.p == null ? '<span class="peq">sin datos</span>' : `<div class="fila" style="flex-wrap:nowrap"><div class="barra espacio"><i style="width:${x.p}%"></i></div><strong>${x.p} %</strong></div>`}</td></tr>`).join('')}
-      </tbody></table>
+      ${porGrupo.map(x => `<div style="margin:.9rem 0">
+        <div class="fila entre" style="flex-wrap:nowrap"><strong>${x.g.id}. ${esc(x.g.nombre)}</strong>${x.p == null ? '<span class="peq">sin&nbsp;datos</span>' : `<strong>${x.p}&nbsp;%</strong>`}</div>
+        <div class="barra" style="margin:.35rem 0"><i style="width:${x.p || 0}%"></i></div>
+        <span class="peq">${cuantos(x.n, 'respondida')} · unas ${preguntasEsperadas(x.g)} de las 50 del examen</span></div>`).join('')}
     </section>`}
     <section class="tarjeta">
       <h2 style="margin-top:0">Físico, últimas 4 semanas</h2>
-      <p>${entrenos.filter(e => e.fecha >= hace28).length} sesiones del plan hechas · ${marcas.filter(m => m.fecha >= hace28).length} marcas registradas. <a href="#pruebas">Ver mis pruebas</a></p>
+      <p>${cuantos(entrenos.filter(e => e.fecha >= hace28).length, 'entreno hecho', 'entrenos hechos')} · ${cuantos(marcas.filter(m => m.fecha >= hace28).length, 'marca registrada', 'marcas registradas')}. <a href="#pruebas">Ver mis pruebas</a></p>
     </section>`;
   enlazarGraficas(main);
 }

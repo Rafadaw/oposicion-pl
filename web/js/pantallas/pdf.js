@@ -6,7 +6,7 @@ import { markdownAHtml } from '../markdown.js';
 import { hoja } from './cambios.js';
 import { hojaA2 } from './a2.js';
 
-const sel = new Set();
+const sel = new Set(), abiertos = new Set();      // temas elegidos y grupos desplegados
 const opciones = { modo: 'completo', apuntes: false };
 
 const plataforma = () => {
@@ -24,14 +24,14 @@ const INSTRUCCIONES = {
 export const rutaImprimir = (temas, modo = opciones.modo, apuntes = opciones.apuntes) => `#imprimir/${temas.join('-')}/${modo}/${apuntes ? 'con-apuntes' : 'sin-apuntes'}`;
 
 // ---------- Elegir temas ----------
-export async function pantallaExportar(main, params) {
+export async function pantallaExportar(main, params, anterior) {
   const temas = await temasConDatos();
-  if (params[0] === 'nuevo') sel.clear();
+  if (params[0] === 'nuevo' && anterior !== 'exportar') sel.clear();
   const pintar = () => {
     const n = sel.size;
     const paginas = opciones.modo === 'repaso' ? Math.max(1, Math.round(n * 0.7)) : n * 5;
     main.innerHTML = `
-      <p><a href="#estudiar">‹ Estudiar</a></p>
+      <p class="volver"><a href="#estudiar">‹ Estudiar</a></p>
       <h1>Exportar a PDF</h1>
       <p class="sub">Elige los temas y cómo los quieres. Después podrás guardarlos como PDF en este ${plataforma() === 'pc' ? 'ordenador' : 'móvil'}.</p>
       <section class="tarjeta">
@@ -49,7 +49,7 @@ export async function pantallaExportar(main, params) {
         ${GRUPOS.map(g => {
           const del = temas.filter(t => t.n >= g.desde && t.n <= g.hasta);
           const todos = del.every(t => sel.has(t.n));
-          return `<details ${del.some(t => sel.has(t.n)) ? 'open' : ''} style="margin:.6rem 0">
+          return `<details data-g="${g.id}" ${abiertos.has(g.id) ? 'open' : ''} style="margin:.6rem 0">
             <summary style="cursor:pointer"><strong>${g.id}. ${esc(g.nombre)}</strong> <span class="peq">· ${del.filter(t => sel.has(t.n)).length}/${del.length}</span></summary>
             <label class="fila" style="margin:.4rem 0 .2rem;flex-wrap:nowrap"><input type="checkbox" data-grupo="${g.id}" ${todos ? 'checked' : ''}> <span>Todo el grupo</span></label>
             ${del.map(t => `<label class="fila" style="margin:.25rem 0 .25rem 1.2rem;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-t="${t.n}" ${sel.has(t.n) ? 'checked' : ''}> <span><strong>${t.n}</strong> ${esc(t.corto)}</span></label>`).join('')}
@@ -62,6 +62,7 @@ export async function pantallaExportar(main, params) {
       </div>`;
     main.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { opciones.modo = b.dataset.modo; pintar(); });
     main.querySelector('#apuntes').onchange = e => { opciones.apuntes = e.target.checked; };
+    main.querySelectorAll('[data-g]').forEach(d => d.ontoggle = () => { d.open ? abiertos.add(d.dataset.g) : abiertos.delete(d.dataset.g); });
     main.querySelectorAll('[data-t]').forEach(c => c.onchange = () => { const k = Number(c.dataset.t); c.checked ? sel.add(k) : sel.delete(k); pintar(); });
     main.querySelectorAll('[data-grupo]').forEach(c => c.onchange = () => {
       const g = GRUPOS.find(x => x.id === c.dataset.grupo);
@@ -116,7 +117,7 @@ export async function pantallaImprimir(main, [lista = '', modo = 'completo', ap 
 
   main.innerHTML = `
     <div class="no-imprimir">
-      <p><a href="${volver}">‹ Volver</a></p>
+      <p class="volver"><a href="${volver}">‹ Volver</a></p>
       <section class="tarjeta">
         <h1 style="font-size:1.3rem;margin-top:0">${esc(titulo)}</h1>
         <div class="chips" role="group" aria-label="Contenido" style="margin:.5rem 0">

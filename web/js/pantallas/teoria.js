@@ -1,16 +1,17 @@
 // Teoría: temario por grupos y detalle de cada tema (en escritorio, lista y detalle a la vez)
 import { db, guardarTema } from '../db.js';
-import { esc, avisar, abrirDialogo, fechaCorta, hoyISO } from '../util.js';
+import { esc, avisar, fechaCorta, hoyISO, cuantos } from '../util.js';
 import { GRUPOS } from '../temario.js';
 import { temasConDatos, ESTADOS_TEMA, nombreEstado, preguntasEsperadas, grupoDeTema } from '../datos.js';
 import { nuevoBloque } from './calendario.js';
 import { markdownAHtml } from '../markdown.js';
 import { leyesDelTema } from '../novedades.js';
 import { registro, porCorregir } from '../cambios.js';
+import { coincide } from '../preguntas.js';
 
-const filtro = { estado: 'todos', texto: '', abiertos: new Set(), lista: 0 };      // lista: por dónde iba la del PC
+const filtro = { estado: 'todos', texto: '', abiertos: new Set(), lista: 0, movil: 0 };      // lista y movil: por dónde iba la lista en el PC y en el móvil
 
-export async function temario(main, params) {
+export async function temario(main, params, anterior) {
   const sel = params[0] ? Number(params[0]) : null;
   const [temas] = await Promise.all([temasConDatos(), registro()]);
   const ancho = matchMedia('(min-width: 1100px)').matches;
@@ -41,9 +42,9 @@ export async function temario(main, params) {
   main.querySelector('#dominados').textContent = dominados;
 
   const pintarGrupos = () => {
-    const txt = filtro.texto.toLowerCase();
+    const txt = filtro.texto.trim();
     const visibles = temas.filter(t => (filtro.estado === 'todos' || t.estado === filtro.estado)
-      && (!txt || `${t.n} ${t.corto} ${t.titulo}`.toLowerCase().includes(txt)));
+      && coincide(`${t.n} ${t.corto} ${t.titulo}`, txt));
     main.querySelector('#grupos').innerHTML = GRUPOS.map(g => {
       const delGrupo = temas.filter(t => t.n >= g.desde && t.n <= g.hasta);
       const vis = visibles.filter(t => t.n >= g.desde && t.n <= g.hasta);
@@ -54,7 +55,7 @@ export async function temario(main, params) {
         <summary style="cursor:pointer;list-style:none">
           <div class="fila entre"><strong>${g.id}. ${esc(g.nombre)}</strong><span class="peq">${dom}/${delGrupo.length}</span></div>
           <div class="barra" style="margin:.4rem 0"><i style="width:${dom / delGrupo.length * 100}%"></i></div>
-          <span class="peq">Temas ${g.desde}–${g.hasta} · unas ${Math.round(preguntasEsperadas(g))} preguntas de 50 en el test</span>
+          <span class="peq">Temas ${g.desde}–${g.hasta} · unas ${preguntasEsperadas(g)} preguntas de 50 en el test</span>
         </summary>
         <ul class="lista" style="margin-top:.4rem">${vis.map(t => `<li><a href="#tema/${t.n}" class="${t.n === sel ? 'sel' : ''}">
           <span class="espacio"><strong>${t.n}</strong> ${esc(t.corto)}${leyesDelTema(t.n).length ? ' <span class="peq">· ley cambiada</span>' : porCorregir(t.n).length ? ' <span class="peq">· con cambios</span>' : ''}</span>
@@ -86,18 +87,25 @@ export async function temario(main, params) {
     const det = main.querySelector('#detalle');
     if (sel) await detalleTema(det, temas.find(t => t.n === sel), true);
     else det.innerHTML = '<div class="tarjeta vacio">Elige un tema de la lista para ver sus apuntes.</div>';
+  } else {
+    if (anterior === 'tema') window.scrollTo(0, filtro.movil);
+    main.querySelector('#grupos').onclick = () => { filtro.movil = window.scrollY; };
   }
 }
 
+// Los apuntes se guardan al parar de escribir; si antes se sale del cuadro o se cierra la app, en ese momento
+let tempo, porGuardar = null;
+document.addEventListener('visibilitychange', () => porGuardar?.());
+
 async function detalleTema(cont, t, enPanel = false) {
-  if (!t) { location.hash = '#teoria'; return; }
+  if (!t) { location.replace('#teoria'); return; }
   const g = grupoDeTema(t.n);
-  const bloques = (await db.todos('bloques')).filter(b => b.tema === t.n && b.fecha >= hoyISO()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const bloques = (await db.todos('bloques')).filter(b => b.tema === t.n && b.fecha >= hoyISO() && !b.hecho).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const leyes = leyesDelTema(t.n);       // leyes tocadas después de revisar el tema (las detecta el buscador automático)
   const correcciones = porCorregir(t.n);
   const hueco = cont.querySelector('#contenido-tema')?.offsetHeight || 0;      // al repintarlo, lo que ocupaba el texto, mientras vuelve a llegar
   cont.innerHTML = `
-    ${enPanel ? '' : '<p><a href="#teoria">‹ Temario</a></p>'}
+    ${enPanel ? '' : '<p class="volver"><a href="#teoria">‹ Temario</a></p>'}
     <section class="tarjeta">
       <p class="peq">Tema ${t.n} · Grupo ${g.id} · ${esc(g.nombre)}</p>
       <h1 style="font-size:1.3rem">${esc(t.corto)}</h1>
@@ -115,20 +123,20 @@ async function detalleTema(cont, t, enPanel = false) {
     </details>
     <section class="tarjeta">
       <div class="fila entre"><h2 style="margin:0">Apuntes</h2><span class="peq" id="guardado"></span></div>
-      <textarea id="apuntes" placeholder="Ideas clave, artículos, esquemas… Se guarda solo." aria-label="Apuntes del tema">${esc(t.apuntes)}</textarea>
+      <textarea id="apuntes" data-solo placeholder="Ideas clave, artículos, esquemas… Se guarda solo." aria-label="Apuntes del tema">${esc(t.apuntes)}</textarea>
     </section>
     <section class="tarjeta">
       <h2>Enlaces</h2>
       <ul class="lista" id="enlaces">${t.enlaces.map((e, i) => `<li><div class="item"><span class="espacio">↗ <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.titulo || e.url)}</a></span>
         <button class="btn-txt" data-quitar="${i}" aria-label="Quitar enlace">Quitar</button></div></li>`).join('') || '<li class="peq">Sin enlaces. Añade la ley en el BOE o tu PDF del tema.</li>'}</ul>
       <div class="fila" style="margin-top:.5rem">
-        <input id="en-t" placeholder="Título (p. ej. LO 2/1986 en el BOE)" style="flex:1 1 12rem">
-        <input id="en-u" placeholder="https://…" type="url" style="flex:2 1 14rem">
+        <input id="en-t" aria-label="Título del enlace" placeholder="Título (p. ej. LO 2/1986 en el BOE)" style="flex:1 1 12rem">
+        <input id="en-u" aria-label="Dirección del enlace" placeholder="https://…" type="url" style="flex:2 1 14rem">
         <button class="btn" id="en-add">Añadir</button></div>
     </section>
     <section class="tarjeta">
       <h2>Progreso</h2>
-      <p>${t.stats.total ? `Acierto medio <strong>${Math.round(t.stats.aciertos / t.stats.total * 100)} %</strong> en ${t.stats.total} preguntas respondidas.` : 'Aún no has respondido preguntas de este tema.'}</p>
+      <p>${t.stats.total ? `Acierto medio <strong>${Math.round(t.stats.aciertos / t.stats.total * 100)} %</strong> en ${cuantos(t.stats.total, 'pregunta respondida', 'preguntas respondidas')}.` : 'Aún no has respondido preguntas de este tema.'}</p>
       <p>${bloques.length ? `Próximo estudio: <strong>${fechaCorta(bloques[0].fecha)}</strong>` : 'Sin estudio programado.'}</p>
       <div class="fila"><a class="btn principal" href="#test/tema/${t.n}">Hacer test del tema</a><button class="btn" id="programar">Programar estudio</button></div>
     </section>`;
@@ -137,33 +145,35 @@ async function detalleTema(cont, t, enPanel = false) {
   det.ontoggle = () => localStorage.setItem('contenidoAbierto', det.open ? '1' : '0');
   cargarContenido(cont.querySelector('#contenido-tema'), t.n);
 
-  const guardar = async (msg) => { await guardarTema(t); if (msg) avisar(msg); };
+  const guardar = async (que, msg) => { await guardarTema({ n: t.n, [que]: t[que] }); if (msg) avisar(msg); };      // que: estado, apuntes o enlaces
   cont.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => {
     t.estado = b.dataset.e;
     cont.querySelectorAll('[data-e]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    await guardar('Estado: ' + nombreEstado(t.estado));
+    await guardar('estado', 'Estado: ' + nombreEstado(t.estado));
     if (enPanel) window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
-  let tempo;
-  cont.querySelector('#apuntes').oninput = e => {
-    t.apuntes = e.target.value;
-    cont.querySelector('#guardado').textContent = 'Guardando…';
+  const cuadro = cont.querySelector('#apuntes'), nota = cont.querySelector('#guardado');
+  cuadro.oninput = () => {
+    t.apuntes = cuadro.value;
+    nota.textContent = 'Guardando…';
     clearTimeout(tempo);
-    tempo = setTimeout(async () => { await guardar(); cont.querySelector('#guardado').textContent = 'Guardado'; }, 600);
+    porGuardar = async () => { clearTimeout(tempo); porGuardar = null; await guardar('apuntes'); nota.textContent = 'Guardado'; };
+    tempo = setTimeout(porGuardar, 600);
   };
+  cuadro.onblur = () => porGuardar?.();
   cont.querySelector('#en-add').onclick = async () => {
     const url = cont.querySelector('#en-u').value.trim(), titulo = cont.querySelector('#en-t').value.trim();
     if (!/^https?:\/\//i.test(url)) { avisar('Escribe una dirección que empiece por https://'); return; }
     t.enlaces = [...t.enlaces, { titulo, url }];
-    await guardar('Enlace añadido');
+    await guardar('enlaces', 'Enlace añadido');
     detalleTema(cont, t, enPanel);
   };
   cont.querySelectorAll('[data-quitar]').forEach(b => b.onclick = async () => {
     const i = Number(b.dataset.quitar), quitado = t.enlaces[i];
     t.enlaces = t.enlaces.filter((_, j) => j !== i);
-    await guardar();
+    await guardar('enlaces');
     detalleTema(cont, t, enPanel);
-    avisar('Enlace quitado', async () => { t.enlaces.splice(i, 0, quitado); await guardar(); window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    avisar('Enlace quitado', async () => { t.enlaces.splice(i, 0, quitado); await guardar('enlaces'); window.dispatchEvent(new HashChangeEvent('hashchange')); });
   });
   cont.querySelector('#programar').onclick = async () => { if (await nuevoBloque({ tema: t.n })) detalleTema(cont, t, enPanel); };
 }

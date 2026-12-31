@@ -3,6 +3,7 @@
 import { db } from './db.js';
 import { hoyISO, sumarDias, deISO } from './util.js';
 import { pruebaPorId } from './pruebas.js';
+import { cambioSemana } from './salud.js';
 
 // Los repasos (de falladas o de «Mis fallos») no cuentan en las medias ni en las gráficas: solo tienen preguntas ya falladas
 export const esRepaso = it => /^Repaso/.test(it.modo || '');
@@ -96,11 +97,10 @@ export async function resumenSemana() {
     return antes.length && antes.every(x => p.tipo === 'tiempo' ? m.valor < x.valor : m.valor > x.valor);
   }).length;
   const pesos = medidas.filter(m => m.peso).sort(cronologico);
-  const antes = pesos.filter(m => m.fecha < lunes).at(-1), ahora = pesos.filter(m => m.fecha >= lunes).at(-1);
   return {
     lunes, racha, hoyActivo: activos.has(hoy),
     tests: intentos.filter(x => x.fecha >= lunes).length,
     marcas: semana.length, records,
-    kilos: antes && ahora ? ahora.peso - antes.peso : null, pesadas: pesos.filter(m => m.fecha >= lunes).length,
+    kilos: cambioSemana(pesos), pesadas: pesos.filter(m => m.fecha >= lunes).length,
   };
 }

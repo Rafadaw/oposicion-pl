@@ -2,7 +2,7 @@
 //  - plan.asignaciones: [{ desde: semana, dias: { A: 1, B: 3, … } }]  día fijo de cada sesión (0 = domingo)
 //  - plan.cambios: { [semana]: { [sesión]: { fecha?, saltada? } } }   cambios solo de esa semana
 //  - plan.personal: { [sesión]: [{ desde: semana, items | null }] }  sesión personalizada desde una semana (items «base», sin progresión)
-//  - plan.personalSemana: { [semana]: { [sesión]: items } }          sesión personalizada solo esa semana
+//  - plan.personalSemana: { [semana]: { [sesión]: items | null } }   sesión personalizada solo esa semana (null: la original)
 import { deISO, sumarDias, hoyISO } from './util.js';
 import { planPorId, semanaDePlan, cargaDe, esSemanaTest } from './ejercicios.js';
 
@@ -18,8 +18,9 @@ export function semanaActual(plan, iso = hoyISO()) {
 export const lunesDeSemana = (plan, n) => sumarDias(lunesDe(plan.inicio), (n - 1) * 7);
 // Semana del plan en la que cuenta un entreno (0 si es de otro plan o de antes de que empiece este). Cada entreno lleva la fecha de inicio
 // que tenía el plan al hacerlo: si luego se vuelve a empezar, lo de la vez anterior se queda en sus días y no sale hecho otra vez.
+// Los planes de 3 y de 4 días comparten las sesiones A, B y C: al pasar de uno a otro, lo hecho sigue contando.
 export function semanaDeEntreno(plan, e) {
-  if (e.plan !== plan.id || !e.sesion) return 0;
+  if (!e.sesion || !planPorId(e.plan)) return 0;
   const desdeInicio = iso => Math.round((deISO(lunesDe(iso)) - deISO(lunesDe(plan.inicio))) / 604800000);      // en semanas
   if (e.inicioPlan) return Math.max(0, e.semana + desdeInicio(e.inicioPlan));
   // Los de la versión 20 y anteriores no la llevan. Si el plan se ha puesto después, cuentan en la semana en que se hicieron
@@ -36,7 +37,7 @@ export function diasDeSesiones(plan, n) {
   const ord = [...plan.dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
   let asig = Object.fromEntries(ids.map((id, i) => [id, ord[i] ?? ord.at(-1)]));
   for (const a of [...(plan.asignaciones || [])].filter(a => a.desde <= n).sort((x, y) => x.desde - y.desde)) asig = { ...asig, ...a.dias };
-  return asig;
+  return Object.fromEntries(ids.map(id => [id, asig[id]]));      // al pasar de 4 días a 3 queda guardado el de la D
 }
 
 // ---------- Progresión de los números ----------
@@ -67,13 +68,15 @@ export function aBase(items, n) {
   });
 }
 
+// Los ejercicios con los que está personalizada «desde una semana en adelante», si lo está en la semana n
+export const personalDesde = (plan, n, id) => (plan.personal?.[id] || []).filter(x => x.desde <= n).sort((a, b) => b.desde - a.desde)[0]?.items;
 function personalizacion(plan, n, id) {
   const semanal = plan.personalSemana?.[n]?.[id];
+  if (semanal === null) return null;
   if (semanal) return { items: semanal.map(x => ({ ...x })), tipo: 'semana' };
   if (esSemanaTest(n)) return null;   // las semanas de test mantienen su sesión de test
-  const v = (plan.personal?.[id] || []).filter(x => x.desde <= n).sort((a, b) => b.desde - a.desde)[0];
-  if (v?.items) return { items: v.items.map(it => escalar(it, cargaDe(n))), tipo: 'siempre' };
-  return null;
+  const items = personalDesde(plan, n, id);
+  return items ? { items: items.map(it => escalar(it, cargaDe(n))), tipo: 'siempre' } : null;
 }
 
 // ---------- Semana completa ----------

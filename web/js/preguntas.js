@@ -10,6 +10,9 @@ export const CABECERA = ['tema', 'enunciado', 'a', 'b', 'c', 'd', 'correcta', 'e
 
 export const normalizar = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
 
+// ¿Están en el texto todas las palabras buscadas? Da igual el orden y las tildes
+export const coincide = (texto, buscado) => { const t = normalizar(texto); return normalizar(buscado).split(' ').every(p => t.includes(p)); };
+
 // Lector de CSV que respeta comillas. Detecta ';' o ',' por la cabecera.
 export function leerCSV(texto) {
   texto = texto.replace(/^﻿/, '');

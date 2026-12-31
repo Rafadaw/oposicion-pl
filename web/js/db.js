@@ -67,9 +67,12 @@ function sellar(nombre, obj) {
   aviso();
   return obj;
 }
-// Avisa (sin bloquear) de que hay cambios, para que la sincronización automática los recoja
+// Avisa (sin bloquear) de que hay cambios: a la sincronización automática («datos-cambiados») y a las demás ventanas de la app que haya
+// abiertas, que lo reciben como «datos-de-otra-ventana»
+const canal = globalThis.window?.BroadcastChannel ? new BroadcastChannel('oposicion-pl') : null;      // robot/pruebas-sincro.mjs lo usa sin navegador
+if (canal) canal.onmessage = () => window.dispatchEvent(new Event('datos-de-otra-ventana'));
 let temporizador = null;
-const aviso = () => { clearTimeout(temporizador); temporizador = setTimeout(() => window.dispatchEvent(new Event('datos-cambiados')), 1500); };
+const aviso = () => { clearTimeout(temporizador); temporizador = setTimeout(() => { window.dispatchEvent(new Event('datos-cambiados')); canal?.postMessage(1); }, 1500); };
 
 export const db = {
   async todos(nombre) { return peticion((await almacen(nombre)).getAll()); },
@@ -81,7 +84,7 @@ export const db = {
     aviso();
     return peticion((await almacen(nombre, 'readwrite')).delete(clave));
   },
-  async vaciar(nombre) { return peticion((await almacen(nombre, 'readwrite')).clear()); },
+  async vaciar(nombre) { aviso(); return peticion((await almacen(nombre, 'readwrite')).clear()); },
   // crudo: guarda tal cual (restaurar copia, sincronizar), sin tocar _uid ni _mod
   async guardarVarios(nombre, lista, { crudo = false } = {}) {
     if (!crudo) lista.forEach(o => sellar(nombre, o));
@@ -99,7 +102,7 @@ export const db = {
     const d = await abrir();
     return new Promise((ok, mal) => {
       const tx = d.transaction(ALMACENES, 'readwrite'), hay = {};
-      tx.oncomplete = () => ok();
+      tx.oncomplete = () => { canal?.postMessage(1); ok(); };
       tx.onerror = tx.onabort = () => mal(tx.error);
       let faltan = ALMACENES.length;
       for (const n of ALMACENES) tx.objectStore(n).getAll().onsuccess = e => {
@@ -146,7 +149,7 @@ export const AJUSTES_DEFECTO = {
   ultimaCopia: '',
   plan: null,               // { id, inicio: 'AAAA-MM-DD', dias: [1,3,5] } plan físico activo
   asistente: null,          // última configuración del asistente de estudio
-  salud: null,              // { altura, nacimiento, actividad, pesoObjetivo, ritmo, atletico, kcalManual }
+  salud: null,              // { altura, nacimiento, actividad, pesoObjetivo, objetivoDesde, ritmo, atletico, kcalManual }
   seguidas: [],             // ids de convocatorias marcadas con «Me interesa»
 };
 export const SALUD_DEFECTO = { ritmo: 0.5, actividad: 'media', atletico: false };
@@ -210,8 +213,11 @@ async function cambiarRegistro(nombre, vacio, cambiar) {
   const antes = await peticion(s.get(vacio[NATURAL[nombre]])) || vacio;
   return peticion(s.put(sellar(nombre, fechado(antes, cambiar(antes)))));
 }
-export const guardarAjustes = cambios => cambiarRegistro('ajustes', { clave: 'general', valor: {} }, r => ({ ...r, valor: { ...r.valor, ...cambios } }));
-export const guardarTema = ({ n, estado, apuntes, enlaces }) => cambiarRegistro('temas', { n }, r => ({ ...r, estado, apuntes, enlaces }));
+// cambios: los ajustes que cambian o, si salen de lo que ya hay (listas, fichas), una función que los calcula con lo guardado
+export const guardarAjustes = cambios => cambiarRegistro('ajustes', { clave: 'general', valor: {} },
+  r => ({ ...r, valor: { ...r.valor, ...(typeof cambios === 'function' ? cambios({ ...AJUSTES_DEFECTO, ...r.valor }) : cambios) } }));
+// Solo lo que se le da: { n, estado }, { n, apuntes } o { n, enlaces }
+export const guardarTema = ({ n, ...cambios }) => cambiarRegistro('temas', { n }, r => ({ ...r, ...cambios }));
 
 // Copia de seguridad completa
 export async function exportarTodo() {
@@ -220,11 +226,37 @@ export async function exportarTodo() {
   return datos;
 }
 
-export async function importarTodo(datos) {
-  if (!datos || datos.app !== 'oposicion-pl') throw new Error('El archivo no es una copia de esta app.');
+// Pone la copia en lugar de lo que hay, de una vez: si algo falla, no cambia nada. Lo que la copia no trae se queda vacío.
+// manda: este aparato se sincroniza con otro. La copia es más antigua que lo que hay en los dos y, tal cual, se desharía sola al
+// sincronizar: por eso lo que cambia lleva la fecha de ahora, y lo que quita se apunta como borrado.
+export async function importarTodo(datos, { manda = false } = {}) {
+  const copia = Object.fromEntries(ALMACENES.map(n => [n, Array.isArray(datos?.[n]) ? datos[n] : []]));
+  if (datos?.app !== 'oposicion-pl' || ALMACENES.some(n => copia[n].some(o => !o || typeof o !== 'object'))) throw new Error('no es una copia de esta app o está dañada');
+  await db.rehacer(hay => manda ? conFechaDeAhora(hay, copia) : copia);
+  aviso();
+}
+function conFechaDeAhora(hay, copia) {
+  const ahora = Date.now(), res = {}, borradosDe = d => d.ajustes.find(o => o.clave === 'borrados')?.valor || {};
+  const yaBorrados = borradosDe(copia), borrados = { ...yaBorrados, ...borradosDe(hay) };
   for (const n of ALMACENES) {
-    if (!Array.isArray(datos[n])) continue;
-    await db.vaciar(n);
-    await db.guardarVarios(n, datos[n], { crudo: true });
+    const uidDe = o => o._uid || (NATURAL[n] ? `${n}:${o[NATURAL[n]]}` : '');
+    const quedan = new Map(hay[n].map(o => [uidDe(o), o])), porId = new Map(hay[n].map(o => [o.id, o]));
+    res[n] = [];
+    for (const o of copia[n]) {
+      if (n === 'ajustes' && o.clave === 'borrados') continue;
+      const mismo = quedan.get(uidDe(o)) || (o._uid ? null : porId.get(o.id));      // las copias muy antiguas no llevan _uid
+      const _uid = uidDe(o) || mismo?._uid || nuevoUid(), quitado = borrados[_uid];
+      quedan.delete(_uid); delete borrados[_uid];
+      if (n === 'temas' || o.clave === 'general') res[n].push({ ...fechado(mismo || (n === 'temas' ? { n: o.n } : { clave: 'general', valor: {} }), o, ahora), _uid, _mod: ahora });
+      else if (mismo && mismo._mod === o._mod) res[n].push({ ...o, _uid });
+      // «recuperada»: para que una pregunta de la app sin tocar valga más que haberla borrado o corregido (ver fechaDe en sincro.js)
+      else res[n].push({ ...o, _uid, _mod: ahora, ...(o.app && !o.revisada && (quitado || mismo?.revisada) ? { recuperada: true } : {}) });
+    }
+    for (const [uid, o] of quedan) {
+      if (o.clave === 'general') res[n].push(o);
+      else if (uid && uid !== 'borrados' && !(o.app && !yaBorrados[uid])) borrados[uid] = ahora;      // las preguntas de la app más nuevas que la copia se reponen
+    }
   }
+  res.ajustes.push({ clave: 'borrados', valor: borrados, _uid: 'borrados', _mod: ahora });
+  return res;
 }

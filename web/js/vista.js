@@ -57,7 +57,8 @@ export function fechaRapida(fecha = hoyISO()) {
     <input type="date" class="fecha-chica" value="${fecha}" max="${hoy}" aria-label="Otra fecha">
   </div>`;
 }
-// Devuelve una función que lee la fecha elegida
+// Devuelve una función que lee la fecha elegida. En el PC se puede teclear una que aún no ha llegado: quien la guarda lo mira (SIN_LLEGAR)
+export const SIN_LLEGAR = 'Esa fecha aún no ha llegado.';
 export function enlazarFecha(cont, alCambiar) {
   const inp = cont.querySelector('.fecha-rapida input');
   const marcar = () => cont.querySelectorAll('.fecha-rapida [data-fecha]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fecha === inp.value));

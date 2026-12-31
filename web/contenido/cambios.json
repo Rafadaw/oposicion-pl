@@ -3,6 +3,29 @@
  "paginas": 230,
  "versiones": [
   {
+   "version": 22,
+   "fecha": "2026-12-31",
+   "temas": [],
+   "app": [
+    "Versión de repaso: muchos arreglos juntos en toda la app. Estos son los que más se notan.",
+    "Temas: en 13 temas (1, 2, 9, 10, 12, 14, 17 a 22 y 38), las listas que llevan otras dentro perdían el último nivel o los números. Ahora salen bien. El texto es el mismo; en lo impreso, esas listas salen más planas.",
+    "Tests: si sales o se cierra la app con uno a medias, luego sigue donde estaba, con las respuestas y el tiempo. «Atrás» ya no empieza otro test, y el consejo sobre dejar en blanco dice lo mismo en todas las pantallas.",
+    "Banco de preguntas: los archivos CSV guardados con Excel ya no estropean las tildes, y los buscadores encuentran lo mismo con tildes o sin ellas.",
+    "Supuestos y valenciano: al salir puedes dejarlo a medias, y los puntos suman siempre el máximo.",
+    "Carnet A2: al aprobar un examen, los dos años cuentan desde ese, y los plazos que ya han pasado salen como cerrados.",
+    "Marcas de 1.000 m: «3,50» son 3 minutos y 50 segundos. Antes se guardaban 3 minutos y medio: si apuntaste alguna con coma, revísala en Físico → Mis pruebas.",
+    "Importar del reloj: un rodaje suave o un archivo repetido ya no vienen elegidos como marca, y una salida en bici no propone ninguna.",
+    "Plan físico: cambiar los días, o pasar de 3 a 4 sesiones, conserva lo hecho, lo movido y lo personalizado. Si un día tocan dos sesiones, se ven las dos.",
+    "Simulacro físico: se puede dejar a medias, y cada prueba se guarda con el día en que la hiciste.",
+    "Peso y dieta: un solo registro por día, sin repetidos. Copiar una comida no la duplica, y cambiar los gramos no estropea las calorías.",
+    "Asistente de estudio: al volver a usarlo, los temas que ya has visto solo salen en la segunda vuelta (se puede cambiar). Avisa si el tiempo no llega.",
+    "Avisos para el calendario del móvil: cada cosa a su hora, una detrás de otra. Al añadir el archivo otra vez, las citas se cambian en vez de repetirse; solo la del examen puede salir doble la primera vez: borra la antigua.",
+    "Convocatorias: las que quitas quedan al final, en «Quitadas», y se pueden recuperar. Si corriges una, lo que no tocas sigue al día, y te avisa si salen datos más nuevos que los tuyos.",
+    "Copia y sincronización: una copia restaurada ya no se deshace al sincronizar, y con la app abierta en dos ventanas no se pisan los datos.",
+    "La app se abre aunque la conexión vaya mal, cambia de día sola a medianoche, no borra lo que estás escribiendo cuando se pone al día y se maneja mejor con el teclado y con la letra grande."
+   ]
+  },
+  {
    "version": 21,
    "fecha": "2026-12-31",
    "temas": [],

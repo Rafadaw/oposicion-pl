@@ -1,5 +1,5 @@
 // Arranque y navegación por #rutas
-import { cargarAjustes, aplicarApariencia, estado, diasHasta } from './util.js';
+import { cargarAjustes, aplicarApariencia, estado, diasHasta, faltan, hoyISO } from './util.js';
 import * as hoy from './pantallas/hoy.js';
 import * as fisico from './pantallas/fisico.js';
 import * as teoria from './pantallas/teoria.js';
@@ -83,57 +83,92 @@ const TONO = { test: 'tests', banco: 'tests', examen: 'tests', resultado: 'tests
 let main = document.getElementById('contenido');
 let rutaAnterior = '';
 let pintada = null, completa = false;      // dirección de la pantalla que hay, y si ya ha terminado de cargar
+let dia = '';      // día en que se pintó
 history.scrollRestoration = 'manual';      // por dónde se abre cada pantalla lo decide navegar(), no el navegador al ir atrás o recargar
 
 async function navegar() {
   const direccion = location.hash, [nombre, ...params] = (direccion.slice(1) || 'hoy').split('/').map(decodeURIComponent);
   if (!estado.ajustes.configurado && nombre !== 'bienvenida') { location.replace('#bienvenida'); return; }
-  if (tests.hayExamenEnCurso() && nombre !== 'examen' && rutaAnterior === 'examen' && !tests.salirPermitido()) {
-    history.replaceState(null, '', '#examen');
-    return;
-  }
+  if (nombre !== 'examen') tests.dejar();      // si hay un test empezado, se queda a medias
   const [fn, seccion] = RUTAS[nombre] || RUTAS.hoy;
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('activo', a.dataset.nav === seccion));
+  document.querySelectorAll('[data-nav]').forEach(a => {
+    const suyo = a.dataset.nav === seccion;
+    a.classList.toggle('activo', suyo);
+    if (suyo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   document.querySelector('.nav').classList.toggle('oculto', ['bienvenida', 'examen', 'guiada', 'imprimir'].includes(nombre));
   document.title = 'Oposición PL';
   // Cada pantalla pinta en su propio hueco: si la anterior acaba más tarde, o la repinta un reloj suyo, escribe en el que ya se ha
   // quitado y no pisa la que se ve. Para repintar la misma vale el que hay (así no salta arriba).
-  const otra = direccion !== pintada;
-  if (otra || !completa) { const nuevo = main.cloneNode(false); main.replaceWith(nuevo); main = nuevo; }
+  const otra = direccion !== pintada, nueva = otra || !completa;
+  if (otra && !(nombre === rutaAnterior && conFoco?.flecha)) conFoco = null;
+  if (nueva) { const hueco = main.cloneNode(false); main.replaceWith(hueco); main = hueco; }
   if (otra) {
     document.getElementById('dialogo').close();      // si la anterior dejó un diálogo abierto, tampoco se queda encima
     window.scrollTo(0, 0);      // toda pantalla se abre por arriba. Va antes de pintarla: la que quiera otro sitio se coloca ella después
   }
-  pintada = direccion; completa = false;
-  const mio = main, tono = TONO[nombre] || seccion;
+  pintada = direccion; completa = false; dia = hoyISO();
+  const mio = main, tono = TONO[nombre] || seccion, y = window.scrollY;
+  const desplegadas = nueva ? [] : [...main.querySelectorAll('details')].map(d => d.open);
   mio.className = tono && tono !== 'hoy' ? 's-' + tono : '';
   try {
-    await fn(mio, params);
+    await fn(mio, params, rutaAnterior, nueva);
   } catch (e) {
     console.error(e);
     mio.innerHTML = `<div class="aviso-caja mal">Algo ha fallado al abrir esta pantalla: ${e.message}</div>`;
   }
   if (mio !== main) return;      // mientras cargaba se ha pedido otra
   completa = true;
+  // Al repintar la misma pantalla, lo que estaba desplegado sigue así (si no lo ha puesto ya ella)
+  const otras = main.querySelectorAll('details');
+  if (desplegadas.includes(true) && otras.length === desplegadas.length && ![...otras].some(d => d.open)) {
+    otras.forEach((d, i) => { d.open = desplegadas[i]; });
+    window.scrollTo(0, y);
+  }
   // Dentro de un apartado, un enlace para volver a su portada (si la pantalla no trae ya el suyo o su cabecera con botón de volver)
-  const primero = main.firstElementChild;
-  const traeVolver = primero && primero.tagName === 'P' && /^‹/.test(primero.textContent.trim());
-  if (traeVolver) primero.classList.add('volver');
-  else if (PORTADAS[seccion] && nombre !== seccion && !SIN_VOLVER.includes(nombre) && !(primero && primero.classList.contains('cabecera'))) {
+  if (PORTADAS[seccion] && nombre !== seccion && !SIN_VOLVER.includes(nombre) && !main.querySelector('.volver, .cabecera')) {
     main.insertAdjacentHTML('afterbegin', `<p class="volver"><a href="#${seccion}">‹ ${PORTADAS[seccion]}</a></p>`);
   }
-  if (nombre !== rutaAnterior) main.focus({ preventScroll: true });
+  if (otra && (nombre !== rutaAnterior || !main.contains(document.activeElement))) main.focus({ preventScroll: true });
   rutaAnterior = nombre;
   pieNav();
 }
 
 function pieNav() {
-  const d = diasHasta(estado.ajustes.fechaExamen);
   const pie = document.getElementById('nav-pie');
-  pie.textContent = d == null ? 'Sin fecha de examen' : d >= 0 ? `Faltan ${d} días` : 'Examen pasado';
+  pie.textContent = faltan(diasHasta(estado.ajustes.fechaExamen));
   if (estado.ajustes.ultimaCopia) pie.innerHTML += `<br>Última copia: ${estado.ajustes.ultimaCopia}`;
 }
+window.addEventListener('datos-cambiados', pieNav);
 
+// ---- El foco del teclado ----
+// Casi todas las pantallas rehacen sus botones al repintarse y quien usa el teclado se quedaría sin sitio: el foco vuelve al mismo control
+// (el del mismo id, data-* o enlace). Si ya no está, va a «Deshacer», si se ofrece, o a la pantalla. Con el ratón o el dedo no se toca.
+let conFoco = null, conTeclas = false, porSiAcaso;      // conFoco: lo último que lo ha tenido dentro de la pantalla
+document.addEventListener('keydown', () => { conTeclas = true; }, true);
+document.addEventListener('pointerdown', () => { conTeclas = false; }, true);
+document.addEventListener('focusin', ({ target: e }) => {
+  if (e === main) conFoco = null;
+  if (e === main || !main.contains(e)) return;
+  const sel = e.id ? '#' + CSS.escape(e.id) : [...e.attributes].filter(a => /^(data-|href$|name$)/.test(a.name)).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  conFoco = { sel, principal: e.matches('.btn.principal'), flecha: !!e.closest('.flechas'), escribe: e.matches('textarea, input:not([type="checkbox"], [type="radio"])') };
+});
+// Si sigue ahí y lo ha perdido, es que se ha tocado fuera
+document.addEventListener('focusout', ({ target: e }) => setTimeout(() => { if (e.isConnected && !e.disabled && document.activeElement === document.body) conFoco = null; }));
+function devolverFoco(yaPintada = false) {
+  clearTimeout(porSiAcaso);
+  if (!conFoco || !conTeclas || document.activeElement !== document.body) return;
+  const e = (conFoco.sel && main.querySelector(conFoco.sel)) || (conFoco.principal && main.querySelector('.btn.principal:not(:disabled)'));
+  if (e) { if (!conFoco.escribe || !matchMedia('(pointer: coarse)').matches) e.focus({ preventScroll: true }); return; }      // en el móvil saldría el teclado
+  if (!yaPintada) { porSiAcaso = setTimeout(devolverFoco, 400, true); return; }      // puede que aún se esté pintando
+  conFoco = null;
+  (document.querySelector('#aviso.ver button') || main).focus({ preventScroll: true });
+}
+new MutationObserver(() => devolverFoco()).observe(document.body, { childList: true, subtree: true });
+document.getElementById('dialogo').addEventListener('close', () => setTimeout(devolverFoco));
+
+// «Saltar al contenido» (con el teclado) no es una dirección de la app: solo lleva el foco a la pantalla
+document.querySelector('.saltar').onclick = e => { e.preventDefault(); main.focus(); };
 // Atajo de teclado en el PC para volver a Hoy
 document.addEventListener('keydown', e => {
   if (e.altKey && e.key === 'h') location.hash = '#hoy';
@@ -143,16 +178,33 @@ document.addEventListener('keydown', e => {
 document.querySelectorAll('.nav a[data-ico]').forEach(a => a.insertAdjacentHTML('afterbegin', ico(a.dataset.ico)));
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarApariencia);
+const rutaActual = () => location.hash.slice(1).split('/')[0] || 'hoy';
 // Teoría cambia entre lista+detalle (PC) y pantallas separadas (móvil): repintar al cruzar el ancho
-matchMedia('(min-width: 1100px)').addEventListener('change', () => { if (!tests.hayExamenEnCurso()) navegar(); });
+matchMedia('(min-width: 1100px)').addEventListener('change', () => { if (['teoria', 'tema'].includes(rutaActual()) && !ocupada()) navegar(); });
 window.addEventListener('hashchange', navegar);
+
+// ¿Hay algo a medias que se perdería al repintar? Un ejercicio, un diálogo abierto, el plan que se está eligiendo o algo escrito sin guardar
+function ocupada() {
+  return ['practica', 'guiada', 'examen', 'simulacro-fisico', 'bienvenida', 'importar', 'asistente'].includes(rutaActual())
+    || location.hash === '#plan/elegir' || document.getElementById('dialogo').open
+    // Los de buscar y los que se guardan solos (data-solo) solo cuentan mientras se está en ellos
+    || [...main.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="file"]), textarea')].some(e => e.value !== e.defaultValue
+      && (e === document.activeElement || !e.matches('[type="search"], [data-solo]')));
+}
+// Han cambiado los datos por fuera de esta pantalla (al sincronizar, o en otra ventana de la app)
+async function datosNuevos() { await cargarAjustes(); if (!ocupada()) navegar(); }
+window.addEventListener('datos-de-otra-ventana', datosNuevos);
+
+// Si cambia el día con la app abierta (en el móvil se queda en segundo plano toda la noche), «hoy» ya es otro: se repinta
+function mirarDia() { if (!document.hidden && estado.ajustes?.configurado && dia !== hoyISO() && !ocupada()) navegar(); }
+setInterval(mirarDia, 60000);
+document.addEventListener('visibilitychange', mirarDia);
 
 // Llegan novedades (convocatorias, noticias): se repinta la pantalla que las enseña, salvo que estés leyendo más abajo, con algo
 // abierto o escribiendo. En ese caso se verán al volver a entrar.
 window.addEventListener('novedades', () => {
-  const ruta = location.hash.slice(1).split('/')[0] || 'hoy';
   const ocupado = window.scrollY > 200 || document.getElementById('dialogo').open || main.querySelector('details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
-  if (['hoy', 'agenda', 'noticias', 'convocatorias'].includes(ruta) && !ocupado) navegar();
+  if (['hoy', 'agenda', 'noticias', 'convocatorias'].includes(rutaActual()) && !ocupado) navegar();
 });
 // En el móvil la app se queda abierta en segundo plano: al volver a ella (o al recuperar la conexión) se mira si hay algo nuevo
 document.addEventListener('visibilitychange', () => { if (!document.hidden && estado.ajustes?.configurado) novedades(); });
@@ -164,11 +216,8 @@ window.addEventListener('online', () => novedades());
   // Preguntas que trae la app: se añaden al banco (sin bloquear el arranque)
   await cargarPreguntasApp().catch(e => console.warn('Preguntas de la app:', e));
   await navegar();
-  // PC con carpeta elegida: sincroniza solo. Si llegan cambios, repinta (salvo en pantallas donde se está escribiendo)
-  if (estado.ajustes.configurado) arrancarAutomatica(r => {
-    const ruta = location.hash.slice(1).split('/')[0];
-    if (r.traidos && !['practica', 'guiada', 'examen', 'simulacro-fisico', 'bienvenida'].includes(ruta)) { cargarAjustes().then(navegar); }
-  });
+  // PC con carpeta elegida: sincroniza solo. Si llegan cambios, repinta (salvo que haya algo a medias)
+  arrancarAutomatica(r => { if (r.traidos) datosNuevos(); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('Sin modo sin conexión:', e));
   }

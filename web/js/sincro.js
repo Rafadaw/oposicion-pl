@@ -5,7 +5,7 @@
 //   «Enviar» guarda un oposicion-pl-movil-….json que el PC recoge la próxima vez.
 // La fusión une los registros, se queda con el último cambio de cada cosa y respeta lo borrado.
 import { db, ALMACENES, AUTONUM, nuevoUid, nuevoId, separar, juntar, enTexto, fechasDe } from './db.js';
-import { cargarAjustes, hoyISO } from './util.js';
+import { cargarAjustes, estado, hoyISO } from './util.js';
 
 const ARCHIVO_PC = 'oposicion-pl-sincro.json';
 const PATRON = /^oposicion-pl.*\.json$/i;
@@ -146,6 +146,8 @@ export async function elegirCarpeta() {
   return sincronizarCarpeta({ pedirPermiso: true });
 }
 export async function olvidarCarpeta() { await local('carpeta', null); }
+// Al borrar todo, este aparato vuelve a ser como uno nuevo
+export async function olvidarTodo() { await olvidarCarpeta(); await local('ultima', null); }
 
 export async function permisoCarpeta(pedir = false) {
   const h = await carpeta();
@@ -216,11 +218,13 @@ export async function enviarArchivo() {
 export function arrancarAutomatica(alTerminar) {
   if (!hayCarpetas()) return;
   const lanzar = async () => {
+    if (!estado.ajustes?.configurado) return;      // aún está en la bienvenida
     try {
       const r = await sincronizarCarpeta();
       if (r.estado === 'ok') alTerminar?.(r);
     } catch (e) { console.warn('Sincronización automática', e); }
   };
+  carpeta().catch(() => {});      // crea ya la base de datos del aparato: si se crea al irse de la página, la siguiente se queda esperándola
   lanzar();
   let pausa = null;
   window.addEventListener('datos-cambiados', () => { clearTimeout(pausa); pausa = setTimeout(lanzar, 20000); });

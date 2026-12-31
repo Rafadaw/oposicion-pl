@@ -93,6 +93,15 @@ tema;enunciado;a;b;c;d;correcta;explicacion;fuente
 28;¿Qué ley orgánica regula las FCS?;LO 2/1986;LO 4/2015;LO 3/2007;LO 6/1985;a;LO 2/1986, de 13 de marzo.;LO 2/1986
 ```
 `tema` es el número (1–40) y `correcta` la letra. Las preguntas con un enunciado que ya existe se saltan.
+Vale en UTF-8 o tal como lo guarda Excel (`textoDe` en `web/js/util.js`).
+
+## Lo que queda a medias y las pantallas que se ponen al día solas (versión 22)
+- Un test, un supuesto, una sesión guiada o un simulacro físico sin acabar se guardan en el `localStorage` de ese aparato y no se
+  sincronizan. Si se siguen en otra ventana de la app, la primera los suelta.
+- Si cambian los datos en otra ventana, al sincronizar o al cambiar el día, la pantalla se repinta sola (`datosNuevos` y `mirarDia`
+  en `web/js/app.js`), salvo que `ocupada()` vea algo a medias: un ejercicio, un diálogo abierto o un campo escrito sin guardar.
+  Los campos que se guardan solos llevan `data-solo`.
+- En las convocatorias corregidas a mano, `cambiada` es la lista de lo que se ha tocado; el resto sigue al día con la ficha de la app.
 
 ## Para desarrollo
 - `web/` es la app: `index.html`, `css/app.css`, `js/` (módulos ES), `sw.js` (sin conexión), `manifest.webmanifest`.

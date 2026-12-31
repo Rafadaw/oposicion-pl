@@ -1,7 +1,9 @@
 // Lectura de entrenos del reloj (GPX, TCX y FIT, también comprimidos .gz) y detección de marcas.
 // Flujo previsto: Huawei Salud sincroniza con Strava → se descarga el archivo de la actividad → se importa aquí.
-// Actividad normalizada: { deporte: 'carrera'|'natacion'|'otro', inicio: Date|null, puntos: [{t, d}], vueltas: [{t, d}], largos: [{t, d}], piscina }
+// Actividad normalizada: { deporte: 'carrera'|'natacion'|'otro', dudoso (el archivo no lo aclara), inicio: Date|null, puntos: [{t, d}], vueltas: [{t, d}], largos: [{t, d}], piscina }
 //   t en segundos, d en metros.
+
+import { coma } from './graficas.js';
 
 const R = 6371000;
 function haversine(a, b) {
@@ -11,11 +13,12 @@ function haversine(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+// null si no lo dice o no se sabe («Other», «Atletismo en pista»…)
 function deporteDe(txt) {
   const s = String(txt || '').toLowerCase();
-  if (/run|carrera|correr|^1$|^9$/.test(s)) return 'carrera';
+  if (/run|carrera|correr|^9$/.test(s)) return 'carrera';      // en los GPX de Strava, 9 es correr y 1, la bici
   if (/swim|nata|pool|^5$/.test(s)) return 'natacion';
-  return 'otro';
+  return /bik|cycl|ride|bici|cicl|walk|hik|camin|andar|sender|^\d+$/.test(s) ? 'otro' : null;
 }
 
 // ---------- GPX ----------
@@ -30,8 +33,8 @@ export function leerGPX(texto) {
   const t0 = pts[0].time;
   let d = 0;
   const puntos = pts.map((p, i) => { if (i) d += haversine(pts[i - 1], p); return { t: (p.time - t0) / 1000, d }; });
-  const tipo = doc.getElementsByTagName('type')[0]?.textContent;
-  return { deporte: deporteDe(tipo) === 'otro' && d > 300 ? 'carrera' : deporteDe(tipo), inicio: t0, puntos, vueltas: [], largos: [], piscina: null, formato: 'GPX' };
+  const deporte = deporteDe(doc.getElementsByTagName('type')[0]?.textContent);
+  return { deporte: deporte || (d > 300 ? 'carrera' : 'otro'), dudoso: !deporte, inicio: t0, puntos, vueltas: [], largos: [], piscina: null, formato: 'GPX' };
 }
 
 // ---------- TCX ----------
@@ -52,8 +55,9 @@ export function leerTCX(texto) {
     puntos.push({ t: (t - t0) / 1000, d });
   }
   const vueltas = laps.map(l => ({ t: num(l, 'TotalTimeSeconds'), d: num(l, 'DistanceMeters') })).filter(v => v.t > 0 && v.d > 0);
-  const inicio = laps[0] ? new Date(laps[0].getAttribute('StartTime')) : t0;
-  return { deporte: deporteDe(act.getAttribute('Sport')), inicio, puntos, vueltas, largos: [], piscina: null, formato: 'TCX' };
+  const hora = new Date(laps[0]?.getAttribute('StartTime') || NaN), inicio = isNaN(hora) ? t0 : hora;
+  const deporte = deporteDe(act.getAttribute('Sport'));
+  return { deporte: deporte || 'otro', dudoso: !deporte, inicio, puntos, vueltas, largos: [], piscina: null, formato: 'TCX' };
 }
 
 // ---------- FIT (formato binario de Garmin/Huawei) ----------
@@ -127,7 +131,7 @@ export function leerFIT(buffer) {
   const t0 = msgs.record[0]?.ts ?? ses.inicio ?? msgs.lap[0]?.inicio;
   const piscina = ses.piscina || null;
   return {
-    deporte, formato: 'FIT', piscina,
+    deporte, dudoso: !sport, formato: 'FIT', piscina,
     inicio: t0 != null ? new Date((t0 + FIT_EPOCH) * 1000) : null,
     puntos: msgs.record.map(r => ({ t: r.ts - t0, d: r.d })),
     vueltas: msgs.lap.filter(l => l.t > 0 && l.d > 0).map(l => ({ t: l.t, d: l.d })),
@@ -175,7 +179,7 @@ export function detectar(act) {
   const prop = [];
   const activos = act.largos.filter(l => l.activo !== false);
   const dist = Math.max(act.puntos.at(-1)?.d || 0, act.vueltas.reduce((s, v) => s + v.d, 0), activos.reduce((s, l) => s + l.d, 0));
-  if (act.deporte !== 'natacion') {
+  if (act.deporte === 'carrera' || act.dudoso) {      // en bici o andando no hay marca de 1.000 m que valga
     const vuelta = act.vueltas.filter(v => Math.abs(v.d - 1000) <= 30).sort((a, b) => a.t / a.d - b.t / b.d)[0];
     if (vuelta) prop.push({ prueba: 'p1000', valor: Math.round(vuelta.t * 1000 / vuelta.d * 10) / 10, como: `Vuelta de ${Math.round(vuelta.d)} m marcada en el reloj (ajustada a 1.000 m)`, fiable: true });
     const tramo = tramoMasRapido(act.puntos, 1000);
@@ -184,15 +188,15 @@ export function detectar(act) {
   if (act.deporte !== 'carrera') {
     const largos = act.largos;
     if (largos.length) {
-      const n = Math.max(1, Math.round(50 / largos[0].d));
+      const n = Math.max(1, Math.round(50 / largos[0].d));      // en piscinas de 20 o 33 m no salen 50 justos: no se propone nada
       let mejor = null;
-      for (let i = 0; i + n <= largos.length; i++) {
+      if (Math.abs(n * largos[0].d - 50) < 1) for (let i = 0; i + n <= largos.length; i++) {
         const tramo = largos.slice(i, i + n);
         if (tramo.some(l => l.activo === false)) continue;   // un descanso corta la serie
         const t = tramo.reduce((s, l) => s + l.t, 0);
         if (!mejor || t < mejor) mejor = t;
       }
-      if (mejor) prop.push({ prueba: 'nado', valor: Math.round(mejor * 10) / 10, como: `Mejores ${n > 1 ? `${n} largos seguidos` : 'largo'} de ${largos[0].d} m (piscina)`, fiable: true });
+      if (mejor) prop.push({ prueba: 'nado', valor: Math.round(mejor * 10) / 10, como: n > 1 ? `Los ${n} largos seguidos más rápidos (piscina de ${coma(largos[0].d, 2)} m)` : `El largo más rápido (piscina de ${coma(largos[0].d, 2)} m)`, fiable: true });
     }
     const v50 = act.vueltas.filter(v => Math.abs(v.d - 50) < 1).sort((a, b) => a.t - b.t)[0];
     if (v50 && !largos.length) prop.push({ prueba: 'nado', valor: Math.round(v50.t * 10) / 10, como: 'Serie de 50 m marcada en el reloj', fiable: true });

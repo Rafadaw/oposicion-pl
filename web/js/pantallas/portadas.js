@@ -1,12 +1,13 @@
 // Portadas de cada apartado: cabecera con el resumen en una tarjeta de su color y, debajo, sus subsecciones.
 import { db } from '../db.js';
-import { esc, estado, hoyISO, diasHasta, fechaLarga, fechaCorta, mayus, minimaDe, sumarDias } from '../util.js';
+import { esc, estado, hoyISO, diasHasta, fechaLarga, fechaCorta, mayus, minimaDe, sumarDias, cuantos } from '../util.js';
 import { ico } from '../iconos.js';
 import { temasConDatos, resumenPruebas } from '../datos.js';
 import { formatearMarca, estadoMarca, faltaPara, textoDiferencia } from '../pruebas.js';
-import { sesionDeHoy, semanaActual, guiadaEnCurso } from './entreno.js';
+import { sesionesDeHoy, semanaActual, empieza, guiadaEnCurso } from './entreno.js';
 import { simulacroEnCurso } from './simfisico.js';
 import { registrarMarca } from './fisico.js';
+import { testAMedias, resumenTest } from './tests.js';
 import { resumenHoy, apuntarPeso, misDatos } from './salud.js';
 import * as S from '../salud.js';
 import { todas as todasConv, estadoDe, proximosPlazos } from './convocatorias.js';
@@ -52,7 +53,7 @@ export const textoEstado = f => ({ good: 'Apto', warn: 'Apto justo', none: 'Sin 
 export async function estudiar(main) {
   const [r, t, , a2] = await Promise.all([resumenEstudio(), datosTests(), registro(), resumenA2()]);
   const corregir = porCorregir().length, leyes = leyesSinRecoger().length;
-  const cola = colaFallos(t.intentos, t.banco);
+  const cola = colaFallos(t.intentos, t.banco), aMedias = testAMedias();
   const pct = Math.round(r.avance * 100);
   main.innerHTML = `
     ${cabecera({ titulo: 'Estudiar', sub: 'Temario oficial de agente: 40 temas', s: 'estudiar',
@@ -67,6 +68,7 @@ export async function estudiar(main) {
           <div class="caja"><span class="suave">Preguntas</span><b>${r.nPreg}</b></div>
           <div class="caja"><span class="suave">Para aprobar</span><b>25 / 50</b></div>
         </div></div>` })}
+    ${aMedias ? `<div class="aviso-caja">Tienes un test a medias: ${esc(resumenTest(aMedias))}. <a href="#examen">Continuar</a></div>` : ''}
     ${cola.length ? `<section class="tarjeta destacada t-cie">
       <div class="fila" style="flex-wrap:nowrap"><span class="grande-num">${cola.length}</span>
         <div class="espacio"><strong>${cola.length === 1 ? 'pregunta por repasar' : 'preguntas por repasar'}</strong>
@@ -94,7 +96,7 @@ export async function estudiar(main) {
 export async function fisico(main) {
   const a = estado.ajustes;
   const f = await resumenFisico();
-  const ses = await sesionDeHoy();
+  const deHoy = await sesionesDeHoy(), ses = deHoy.find(s => !s.hecha), futuro = a.plan && empieza(a.plan);
   const enCurso = simulacroEnCurso(), guiada = guiadaEnCurso();
   main.innerHTML = `
     ${cabecera({ titulo: 'Físico', sub: `Mínimas de ${a.sexo === 'H' ? 'hombres' : 'mujeres'} · hay que ser apto en las cuatro`, s: 'fisico',
@@ -105,16 +107,16 @@ export async function fisico(main) {
           <span class="suave">${esc(x.prueba.corto)}</span><b>${x.v != null ? formatearMarca(x.prueba, x.v) : '—'}</b>
           <span class="estado-mini ${x.est}">${textoEstado(x)}</span></a>`).join('')}</div></div>` })}
     ${a.plan ? `<section class="tarjeta">
-        <p class="peq" style="margin:0">Semana ${semanaActual(a.plan)} del plan</p>
-        <h2 style="margin:.15rem 0 .6rem">${ses ? `Hoy: ${esc(ses.nombre)}${ses.hecha ? ' ✓' : ''}` : 'Hoy no hay sesión'}</h2>
-        ${ses && !ses.hecha ? `<a class="btn principal ancho" href="#sesion/${ses.semana}/${ses.id}">Ver la sesión de hoy</a>` : ''}
+        <p class="peq" style="margin:0">${futuro ? `El plan empieza el ${fechaLarga(futuro)}` : `Semana ${semanaActual(a.plan)} del plan`}</p>
+        <h2 style="margin:.15rem 0 .6rem">${deHoy.length ? `Hoy: ${deHoy.map(s => esc(s.nombre) + (s.hecha ? ' ✓' : '')).join(' y ')}` : 'Hoy no hay sesión'}</h2>
+        ${ses ? `<a class="btn principal ancho" href="#sesion/${ses.semana}/${ses.id}">Ver la sesión${deHoy.length > 1 ? ` de ${esc(ses.nombre.charAt(0).toLowerCase() + ses.nombre.slice(1))}` : ' de hoy'}</a>` : ''}
       </section>` : ''}
     ${guiada ? `<div class="aviso-caja">Tienes a medias «${esc(guiada.sesion.nombre)}», por el paso ${guiada.i + 1} de ${guiada.de}. <a href="#guiada">Continuar</a></div>` : ''}
-    ${enCurso ? '<div class="aviso-caja">Tienes un simulacro físico a medias. <a href="#simulacro-fisico">Continuar</a></div>' : ''}
+    ${enCurso ? `<div class="aviso-caja">Tienes un simulacro físico ${enCurso.fase === 'fin' ? 'terminado y sin guardar' : 'a medias'}. <a href="#simulacro-fisico">${enCurso.fase === 'fin' ? 'Ver el resultado' : 'Continuar'}</a></div>` : ''}
     <ul class="subs dos">
       ${fila({ href: '#plan', i: 'calendario', titulo: 'Plan de entrenamiento', desc: a.plan ? 'Sesiones de la semana y personalizar' : 'Elige un plan y la app te guía', dato: a.plan ? `Sem. ${semanaActual(a.plan)}` : '', s: 'fisico' })}
       ${fila({ href: '#pruebas', i: 'tendencia', titulo: 'Mis pruebas', desc: 'Marcas, récords, gráficas y cuándo serás apto', dato: `${f.aptas}/4 aptas`, s: 'fisico' })}
-      ${fila({ href: '#simulacro-fisico', i: 'crono', titulo: 'Simulacro físico', desc: 'Las 4 pruebas seguidas, como el examen', dato: enCurso ? 'A medias' : '', s: 'fisico' })}
+      ${fila({ href: '#simulacro-fisico', i: 'crono', titulo: 'Simulacro físico', desc: 'Las 4 pruebas seguidas, como el examen', dato: enCurso ? enCurso.fase === 'fin' ? 'Sin guardar' : 'A medias' : '', s: 'fisico' })}
       ${fila({ href: '#historial', i: 'historial', titulo: 'Historial de entrenos', desc: 'Lo que has entrenado, por meses', s: 'fisico' })}
       ${fila({ href: '#ejercicios', i: 'lista', titulo: 'Ejercicios', desc: 'Cómo se hace cada uno y crear los tuyos', s: 'fisico' })}
       ${fila({ href: '#importar', i: 'reloj', titulo: 'Importar del reloj', desc: 'Archivos .fit, .tcx o .gpx', s: 'fisico' })}
@@ -131,16 +133,16 @@ export async function salud(main) {
   const pesos = (await S.medidas()).filter(m => m.peso);
   const ritmo = S.ritmoReal(pesos);
   const TXT_MED = { good: 'Dentro', warn: 'Cerca del límite', bad: 'Fuera', none: '—' };
-  const falta = sal.ult && s.pesoObjetivo ? s.pesoObjetivo - sal.ult.peso : null;
+  const falta = sal.ult && s.pesoObjetivo ? s.pesoObjetivo - sal.ult.peso : null, logrado = S.objetivoLogrado(pesos);
   main.innerHTML = `
     ${cabecera({ titulo: 'Salud', sub: 'Peso, medidas y dieta para llegar en forma al reconocimiento', s: 'salud',
       accion: pastilla({ id: 'peso', texto: 'Peso' }),
       panel: `<div class="panel">
-        <div class="panel-cab"><strong>Tu peso</strong><span>${ritmo == null ? '' : `${ritmo > 0 ? '+' : ''}${coma(ritmo)} kg por semana`}</span></div>
+        <div class="panel-cab"><strong>Tu peso</strong><span>${ritmo == null ? '' : `${ritmo > 0 && coma(ritmo) !== '0' ? '+' : ''}${coma(ritmo)} kg por semana`}</span></div>
         <div class="cajas4">
           <div class="caja"><span class="suave">Peso${sal.ult ? ` (${sal.ult.fecha === hoyISO() ? 'hoy' : fechaCorta(sal.ult.fecha)})` : ''}</span><b>${sal.ult ? coma(sal.ult.peso) + ' kg' : '—'}</b></div>
           <div class="caja"><span class="suave">Objetivo</span><b>${s.pesoObjetivo ? coma(s.pesoObjetivo) + ' kg' : '—'}</b>
-            ${falta != null ? `<span class="estado-mini ${Math.abs(falta) < 0.3 ? 'good' : ''}">${Math.abs(falta) < 0.3 ? 'Conseguido' : `A ${coma(Math.abs(falta))} kg`}</span>` : ''}</div>
+            ${falta != null ? `<span class="estado-mini ${logrado ? 'good' : ''}">${logrado ? 'Conseguido' : `A ${coma(Math.abs(falta))} kg`}</span>` : ''}</div>
           <div class="caja"><span class="suave">Comido hoy</span><b>${sal.kcal}${sal.c ? ` / ${sal.c.objetivo}` : ''} kcal</b></div>
           <div class="caja"><span class="suave">Reconocimiento</span><b>${rango ? TXT_MED[med] : 'Faltan datos'}</b>
             ${rango && med !== 'none' ? `<span class="estado-mini ${med}">${med === 'good' ? 'Apto' : med === 'warn' ? 'Ojo' : 'No apto'}</span>` : ''}</div>
@@ -161,7 +163,7 @@ export async function agenda(main) {
   const a = estado.ajustes, hoy = hoyISO();
   const d = diasHasta(a.fechaExamen);
   const bloques = await db.todos('bloques');
-  const deHoy = bloques.filter(b => b.fecha === hoy);
+  const deHoy = bloques.filter(b => b.fecha === hoy), ses = await sesionesDeHoy(), nHoy = deHoy.length + ses.length;
   const fin = sumarDias(hoy, 6);
   const semana = bloques.filter(b => b.fecha >= hoy && b.fecha <= fin);
   const horas = Math.round(semana.reduce((s, b) => s + (b.minutos || 0), 0) / 6) / 10;
@@ -174,16 +176,16 @@ export async function agenda(main) {
       accion: pastilla({ href: '#calendario', i: 'calendario', texto: 'Calendario' }),
       panel: `<div class="panel">
         ${d == null ? '<p style="margin:.1rem .2rem .2rem"><a href="#ajustes/datos">Pon la fecha del examen</a></p>'
-          : d >= 0 ? `<p style="margin:0 .2rem"><span class="grande">${d}</span> <span>día${d === 1 ? '' : 's'} para el examen</span></p><p class="panel-sub" style="margin-top:0">${mayus(fechaLarga(a.fechaExamen))} (${fechaCorta(a.fechaExamen)})</p>`
+          : d >= 0 ? `<p style="margin:0 .2rem">${d ? `<span class="grande">${d}</span> <span>día${d === 1 ? '' : 's'} para el examen</span>` : '<span class="grande">Hoy es el examen</span>'}</p><p class="panel-sub" style="margin-top:0">${mayus(fechaLarga(a.fechaExamen))} (${fechaCorta(a.fechaExamen)})</p>`
           : '<p style="margin:.1rem .2rem .2rem">La fecha del examen ya ha pasado</p>'}
         <div class="cajas4">
-          <div class="caja"><span class="suave">Hoy</span><b>${deHoy.length} tarea${deHoy.length === 1 ? '' : 's'}</b></div>
-          <div class="caja"><span class="suave">Hechas hoy</span><b>${deHoy.filter(b => b.hecho).length}</b></div>
+          <div class="caja"><span class="suave">Hoy</span><b>${cuantos(nHoy, 'tarea')}</b></div>
+          <div class="caja"><span class="suave">Hechas hoy</span><b>${deHoy.filter(b => b.hecho).length + ses.filter(s => s.hecha).length}</b></div>
           <div class="caja"><span class="suave">Próximos 7 días</span><b>${String(horas).replace('.', ',')} h</b></div>
           <div class="caja"><span class="suave">Plazos abiertos</span><b>${abiertas}</b></div>
         </div></div>` })}
     <ul class="subs dos">
-      ${fila({ href: '#calendario', i: 'calendario', titulo: 'Calendario', desc: 'Estudio y entrenos por días, avisos en el móvil', dato: deHoy.length ? `${deHoy.length} hoy` : '', s: 'agenda' })}
+      ${fila({ href: '#calendario', i: 'calendario', titulo: 'Calendario', desc: 'Estudio y entrenos por días, avisos en el móvil', dato: nHoy ? `${nHoy} hoy` : '', s: 'agenda' })}
       ${fila({ href: '#asistente', i: 'chispa', titulo: 'Asistente de estudio', desc: 'Reparte los temas hasta el examen', s: 'agenda' })}
       ${fila({ href: '#convocatorias', i: 'megafono', titulo: 'Convocatorias', desc: 'Oposiciones de agente, bolsas de interinos y plazos', dato: abiertas ? `${abiertas} abierta${abiertas > 1 ? 's' : ''}` : '', s: 'conv' })}
       ${fila({ href: '#noticias', i: 'noticias', titulo: 'Noticias', desc: 'Tu oposición, plazos nuevos y leyes que cambian', dato: nuevas ? `${nuevas} nueva${nuevas > 1 ? 's' : ''}` : '', s: 'agenda' })}

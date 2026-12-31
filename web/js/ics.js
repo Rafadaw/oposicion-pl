@@ -3,7 +3,7 @@
 import { db } from './db.js';
 import { estado, hoyISO, sumarDias } from './util.js';
 import { TEMAS } from './temario.js';
-import { semanaActual, sesionesDeSemana } from './planificacion.js';
+import { semanaActual, semanaDeEntreno, sesionesDeSemana } from './planificacion.js';
 
 const TIPO_BLOQUE = { estudio: 'Estudio', repaso: 'Repaso', fisico: 'Entreno' };
 const limpio = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -22,20 +22,26 @@ function plegar(linea) {
   partes.push(actual);
   return partes.join('\r\n ');
 }
-const sumarMin = (h, m) => { const [a, b] = h.split(':').map(Number); const t = a * 60 + b + m; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const enMin = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+const enHora = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+const sumarMin = (h, m) => enHora(enMin(h) + m);
 
 // opc: { hasta: 'AAAA-MM-DD', plan: bool, horaPlan: 'HH:MM', estudio: bool, horaEstudio: 'HH:MM', examen: bool, aviso: minutos }
 export async function eventos(opc) {
   const hoy = hoyISO(), ev = [];
   const a = estado.ajustes;
+  // Lo del mismo día va seguido: cada cosa empieza donde acaba la anterior (los entrenos, a su hora)
+  const ocupado = new Map();
+  const hueco = (dia, desde, min, clase) => { const k = clase + dia, ini = Math.max(enMin(desde), Math.min(ocupado.get(k) ?? 0, 23 * 60)); ocupado.set(k, ini + min); return enHora(ini); };
   if (opc.plan && a.plan) {
+    const hechas = new Set((await db.todos('entrenos')).map(e => `${semanaDeEntreno(a.plan, e)} ${e.sesion}`));
     for (let n = Math.max(1, semanaActual(a.plan)); ; n++) {
       const sem = sesionesDeSemana(a.plan, n);
       if (sem.lunes > opc.hasta) break;
       for (const s of sem.sesiones) {
-        if (s.saltada || s.fecha < hoy || s.fecha > opc.hasta) continue;
-        ev.push({ uid: `plan-${a.plan.id}-${a.plan.inicio}-${n}-${s.id}`, dia: s.fecha, inicio: opc.horaPlan, min: 75,
-          titulo: `Entreno: ${s.nombre}`, desc: `Semana ${n} del plan. Ábrelo en la app: Físico → Ver el plan.`, aviso: opc.aviso });
+        if (s.saltada || s.fecha < hoy || s.fecha > opc.hasta || hechas.has(`${n} ${s.id}`)) continue;
+        ev.push({ uid: `plan-${a.plan.id}-${a.plan.inicio}-${n}-${s.id}`, dia: s.fecha, inicio: hueco(s.fecha, opc.horaPlan, 75, 'fisico'), min: 75,
+          titulo: `Entreno: ${s.nombre}`, desc: `Semana ${n} del plan. Ábrelo en la app: Físico → Plan de entrenamiento.`, aviso: opc.aviso });
       }
       if (n > 200) break;
     }
@@ -43,14 +49,14 @@ export async function eventos(opc) {
   if (opc.estudio) {
     for (const b of await db.todos('bloques')) {
       if (b.hecho || b.fecha < hoy || b.fecha > opc.hasta) continue;
-      const t = b.tema ? TEMAS.find(x => x.n === b.tema) : null;
-      ev.push({ uid: `bloque-${b._uid || b.id}`, dia: b.fecha, inicio: opc.horaEstudio, min: b.minutos || 60,
+      const t = b.tema ? TEMAS.find(x => x.n === b.tema) : null, min = b.minutos || 60, fisico = b.tipo === 'fisico';
+      ev.push({ uid: `bloque-${b._uid || b.id}`, dia: b.fecha, inicio: hueco(b.fecha, fisico ? opc.horaPlan : opc.horaEstudio, min, fisico ? 'fisico' : 'estudio'), min,
         titulo: `${TIPO_BLOQUE[b.tipo] || 'Estudio'}${t ? `: tema ${t.n} ${t.corto}` : ''}`, desc: b.nota || '', aviso: opc.aviso });
     }
   }
   if (opc.examen && a.fechaExamen && a.fechaExamen >= hoy) {
-    ev.push({ uid: `examen-${a.fechaExamen}`, dia: a.fechaExamen, todoElDia: true, titulo: 'Examen Policía Local: primer ejercicio',
-      desc: 'Fecha que tienes en la app (cámbiala cuando se publique la oficial).', aviso: 24 * 60 });
+    ev.push({ uid: 'examen', dia: a.fechaExamen, todoElDia: true, titulo: 'Examen Policía Local: primer ejercicio',
+      desc: 'Fecha que tienes en la app (cámbiala cuando se publique la oficial).', aviso: 15 * 60 });      // la víspera a las 9 de la mañana
   }
   return ev.sort((x, y) => x.dia.localeCompare(y.dia) || (x.inicio || '').localeCompare(y.inicio || ''));
 }
@@ -71,7 +77,7 @@ export function aICS(lista) {
     }
     l.push(`SUMMARY:${limpio(e.titulo)}`);
     if (e.desc) l.push(`DESCRIPTION:${limpio(e.desc)}`);
-    if (e.aviso != null) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${limpio(e.titulo)}`, `TRIGGER:-PT${e.aviso}M`, 'END:VALARM');
+    if (e.aviso != null) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${limpio(e.titulo)}`, `TRIGGER:${e.aviso < 0 ? '' : '-'}PT${Math.abs(e.aviso)}M`, 'END:VALARM');
     l.push('END:VEVENT');
   }
   l.push('END:VCALENDAR');

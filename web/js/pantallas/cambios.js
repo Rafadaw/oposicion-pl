@@ -27,7 +27,7 @@ const ficha = (c, r, abrir) => {
   </details>`;
 };
 
-export async function pantalla(main, params = []) {
+export async function pantalla(main, params = [], anterior = '', nueva = true) {
   const r = await registro();
   const leyes = leyesSinRecoger();
   main.innerHTML = `
@@ -50,7 +50,7 @@ export async function pantalla(main, params = []) {
     p.className = `estado-mini ${x.checked ? 'good' : 'warn'}`;
     avisar(x.checked ? 'Marcado como corregido' : 'Marcado como pendiente');
   });
-  if (params[0]) main.querySelector(`[data-tema="${Number(params[0])}"]`)?.scrollIntoView();
+  if (params[0] && nueva) main.querySelector(`[data-tema="${Number(params[0])}"]`)?.scrollIntoView();
 }
 
 // Hoja para guardar con los temas impresos: todos los cambios, con una casilla para ir marcándolos a mano
@@ -60,7 +60,7 @@ export async function hoja(main) {
   document.title = 'Cambios en los temas - Oposición PL';
   main.innerHTML = `
     <div class="no-imprimir">
-      <p><a href="#cambios">‹ Volver</a></p>
+      <p class="volver"><a href="#cambios">‹ Volver</a></p>
       <section class="tarjeta">
         <h1 style="font-size:1.3rem;margin-top:0">Hoja de cambios</h1>
         <p class="peq">Se abre la ventana de imprimir: elige tu impresora, o «Guardar como PDF».</p>

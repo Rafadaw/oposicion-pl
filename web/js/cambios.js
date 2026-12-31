@@ -19,11 +19,11 @@ export const revisadoEn = n => versiones().find(v => v.temas.some(c => c.tema ==
 // «Ya lo he corregido»: se guarda con los ajustes, así que pasa del PC al móvil
 export const corregido = c => (estado.ajustes.corregidos || []).includes(c.id);
 export const porCorregir = n => cambios(n).filter(c => !corregido(c));
-export function marcarCorregido(id, si) {
-  const ids = new Set(estado.ajustes.corregidos || []);
+export const marcarCorregido = (id, si) => cambiarAjustes(a => {
+  const ids = new Set(a.corregidos || []);
   si ? ids.add(id) : ids.delete(id);
-  return cambiarAjustes({ corregidos: [...ids] });
-}
+  return { corregidos: [...ids] };
+});
 
 // El texto como se ve en el papel: sin negritas, guiones de lista, barras de tabla ni direcciones de enlaces
 const sinFormato = t => t.split('\n').map(l => l.replace(/^\s*(?:[->]|\d+\.|#{2,3})\s+/, '').replace(/^\||\|\s*$/g, '').replace(/\s*\|\s*/g, ' · ')

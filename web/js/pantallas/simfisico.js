@@ -2,8 +2,8 @@
 // Decreto 179/2021, anexo V, C): apto solo si se es apto en cada uno de los cuatro ejercicios.
 // El decreto numera las pruebas 60 m, balón, 1.000 m y natación, pero no fija descansos: se eligen aquí.
 import { db } from '../db.js';
-import { esc, estado, minimaDe, hoyISO, fechaCorta, avisar, confirmar } from '../util.js';
-import { PRUEBAS, pruebaPorId, parsearMarca, formatearMarca, estadoMarca, mejorDe } from '../pruebas.js';
+import { esc, estado, minimaDe, hoyISO, fechaCorta, avisar, confirmar, preguntar } from '../util.js';
+import { PRUEBAS, pruebaPorId, parsearMarca, marcaValida, formatearMarca, estadoMarca, mejorDe } from '../pruebas.js';
 import { pitido } from './entreno.js';
 
 const CLAVE = 'simulacroFisico';
@@ -45,7 +45,7 @@ function intro(main) {
   const cfg = { descanso: 10, nadoAparte: false };
   const pintar = () => {
     main.innerHTML = `
-      <p><a href="#fisico">‹ Físico</a></p>
+      <p class="volver"><a href="#fisico">‹ Físico</a></p>
       <h1>Simulacro físico</h1>
       <p class="sub">Las cuatro pruebas seguidas, con sus intentos y nulos, como el día del examen. Al final sabrás si serías apto.</p>
       <section class="tarjeta">
@@ -77,7 +77,7 @@ async function cargarHistorial(main) {
   const sims = (await db.todos('entrenos')).filter(e => e.origen === 'simulacro').sort((a, b) => b.fecha.localeCompare(a.fecha));
   const el = main.querySelector('#sim-hist');
   if (!el || !sims.length) return;
-  el.innerHTML = `<h2>Simulacros hechos</h2><ul class="lista">${sims.map(e => `<li class="fila entre"><span>${fechaCorta(e.fecha)} · ${e.resultados.map(r => { const p = pruebaPorId(r.prueba); return `${esc(p.corto)} ${r.valor != null ? formatearMarca(p, r.valor) : 'nulo'}`; }).join(' · ')}</span>
+  el.innerHTML = `<h2>Simulacros hechos</h2><ul class="lista">${sims.map(e => `<li class="fila entre"><span>${fechaCorta(e.fecha)} · ${e.resultados.map(r => { const p = pruebaPorId(r.prueba); return `${esc(p.corto)} ${r.valor != null ? formatearMarca(p, r.valor) : r.intentos?.length ? 'nulo' : 'sin hacer'}`; }).join(' · ')}</span>
     <span class="estado" style="font-weight:700;color:var(${e.apto ? '--bien' : '--mal'})">${e.apto ? 'APTO' : 'NO APTO'}</span></li>`).join('')}</ul>`;
 }
 
@@ -88,10 +88,15 @@ function cabecera(s) {
 function botonSalir(main) {
   main.querySelector('#salir').onclick = async () => {
     const s = leer();
-    const hay = s.intentos.some(x => x.length);
-    if (!await confirmar(hay ? '¿Dejar el simulacro? Se guarda como no terminado con lo que llevas; las pruebas sin hacer cuentan como no apto.' : '¿Dejar el simulacro sin empezar?', hay ? 'Guardar y salir' : 'Salir')) return;
-    if (hay) { s.fase = 'fin'; s.abandonado = true; guardar(s); return pantalla(main); }
-    guardar(null); location.hash = '#fisico';
+    if (!s.intentos.some(x => x.length)) { clearInterval(reloj); guardar(null); location.hash = '#fisico'; return; }      // aún no hay nada apuntado
+    const r = await preguntar('¿Salir del simulacro?', 'Puedes seguirlo luego, o terminarlo aquí: las pruebas sin hacer cuentan como no apto.',
+      [['luego', 'Dejarlo a medias'], ['terminar', 'Terminarlo aquí'], ['descartar', 'Descartarlo']]);
+    if (r === 'luego') location.hash = '#fisico';
+    if (r === 'terminar') { clearInterval(reloj); s.fase = 'fin'; s.abandonado = true; guardar(s); pantalla(main); }
+    if (r === 'descartar') {
+      clearInterval(reloj); guardar(null); location.hash = '#fisico';
+      avisar('Simulacro descartado', () => { guardar(s); window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    }
   };
 }
 
@@ -99,7 +104,7 @@ function prueba(main, s) {
   const p = PRUEBAS[s.i], ints = s.intentos[s.i];
   const ev = evaluarPrueba(p.id, ints);
   const min = minimaDe(p.id);
-  const unidad = { seg: 'segundos, p. ej. 9,8', min: 'minutos:segundos, p. ej. 3:45', m: 'metros, p. ej. 6,10' }[p.formato];
+  const unidad = { seg: 'segundos, p. ej. 9,8', min: 'minutos y segundos, p. ej. 3:45 o 3,45', m: 'metros, p. ej. 6,10' }[p.formato];
   const ultimo = s.i === PRUEBAS.length - 1;
   main.innerHTML = `
     ${cabecera(s)}
@@ -125,14 +130,13 @@ function prueba(main, s) {
     </section>`;
   botonSalir(main);
   const inp = main.querySelector('#v'), fb = main.querySelector('#fb');
-  const anotar = x => { s.intentos[s.i].push(x); guardar(s); pantalla(main); };
+  const anotar = x => { s.intentos[s.i].push(x); (s.fechas ||= [])[s.i] = hoyISO(); guardar(s); pantalla(main); };      // cada prueba, con su día
   if (inp) {
     setTimeout(() => inp.focus(), 50);
     inp.onkeydown = e => { if (e.key === 'Enter') main.querySelector('#anotar').click(); };
     main.querySelector('#anotar').onclick = () => {
       const v = parsearMarca(p, inp.value);
-      const lim = p.tipo === 'distancia' ? [1, 30] : p.formato === 'min' ? [120, 900] : [4, 300];
-      if (isNaN(v) || v < lim[0] || v > lim[1]) { fb.innerHTML = `<div class="aviso-caja mal">Escribe una marca válida (${unidad}).</div>`; inp.focus(); return; }
+      if (!marcaValida(p, v)) { fb.innerHTML = `<div class="aviso-caja mal">Escribe una marca válida (${unidad}).</div>`; inp.focus(); return; }
       anotar(v);
     };
     main.querySelector('#nulo').onclick = () => anotar('nulo');
@@ -165,15 +169,19 @@ function descanso(main, s) {
     <div class="fila entre"><a class="btn" href="#fisico">${aparte ? 'Volver a Físico' : 'Minimizar'}</a><button class="btn principal" id="ok">${aparte ? 'Estoy en la piscina: seguir' : 'Saltar descanso ›'}</button></div>
     ${aparte ? '' : '<p class="peq">Mantén la pantalla encendida; sonará y vibrará al acabar.</p>'}`;
   botonSalir(main);
-  const ir = () => { clearInterval(reloj); s.fase = 'prueba'; delete s.finDescanso; guardar(s); pantalla(main); };
+  const vale = () => leer()?.finDescanso === s.finDescanso;      // no, si mientras se ha seguido en otra ventana, se ha descartado o se ha borrado todo
+  const ir = () => {
+    clearInterval(reloj);
+    if (vale()) { s.fase = 'prueba'; delete s.finDescanso; guardar(s); if (!main.isConnected) avisar('Fin del descanso: toca la siguiente prueba del simulacro'); }
+    if (main.isConnected) pantalla(main);
+  };
   main.querySelector('#ok').onclick = ir;
   if (!aparte) {
     const el = main.querySelector('#cuenta');
-    reloj = setInterval(() => {
-      if (!document.body.contains(el)) { clearInterval(reloj); return; }
+    reloj = setInterval(() => {      // sigue aunque se minimice, para avisar al acabar
       const r = Math.max(0, Math.ceil((s.finDescanso - Date.now()) / 1000));
       el.textContent = fmt(r);
-      if (r <= 0) { clearInterval(reloj); pitido(); ir(); }
+      if (r <= 0) { if (vale()) pitido(); ir(); }
     }, 250);
   }
 }
@@ -182,7 +190,7 @@ async function fin(main, s) {
   const res = PRUEBAS.map((p, k) => ({ prueba: p.id, intentos: s.intentos[k], ...evaluarPrueba(p.id, s.intentos[k]) }));
   const apto = res.every(r => r.apto);
   main.innerHTML = `
-    <p><a href="#fisico">‹ Físico</a></p>
+    <p class="volver"><a href="#fisico">‹ Físico</a></p>
     <h1>Resultado del simulacro</h1>
     <section class="tarjeta" style="text-align:center">
       <div class="cifra" style="font-size:2.6rem;color:var(${apto ? '--bien' : '--mal'})">${apto ? 'APTO' : 'NO APTO'}</div>
@@ -193,15 +201,17 @@ async function fin(main, s) {
         return `<tr><td>${esc(p.corto)}</td><td>${r.valida != null ? formatearMarca(p, r.valida) : r.intentos.length ? 'nulo' : 'sin hacer'}${r.nulos ? ` <span class="peq">(${r.nulos} nulo${r.nulos > 1 ? 's' : ''})</span>` : ''}</td><td>${formatearMarca(p, min)}</td><td><span class="sema ${est}" role="img" aria-label="${r.apto ? 'apto' : 'no apto'}"></span></td></tr>`; }).join('')}
     </tbody></table>
     <p class="peq">Al guardar, cada marca válida se añade a su prueba como «Test (como el examen)» y el simulacro aparece en el historial de entrenos.</p>
-    <div class="fila entre"><button class="btn" id="descartar">Descartar</button><button class="btn principal" id="guardar">Guardar</button></div>`;
+    <div class="fila entre"><button class="btn" id="descartar">Descartar</button>${s.abandonado ? '<button class="btn" id="retomar">Seguir con él</button>' : ''}<button class="btn principal" id="guardar">Guardar</button></div>`;
+  main.querySelector('#retomar')?.addEventListener('click', () => { s.fase = s.finDescanso ? 'descanso' : 'prueba'; delete s.abandonado; guardar(s); window.scrollTo(0, 0); pantalla(main); });
   main.querySelector('#descartar').onclick = async () => {
     if (!await confirmar('¿Descartar este simulacro? No se guardará nada.', 'Descartar')) return;
     guardar(null); location.hash = '#fisico';
   };
   main.querySelector('#guardar').onclick = async () => {
-    const fecha = hoyISO();
+    if (!leer()) { avisar('Ya lo has guardado o descartado en otra ventana de la app'); location.replace('#fisico'); return; }
+    const deCada = PRUEBAS.map((p, k) => s.fechas?.[k] || s.inicio || hoyISO()), fecha = s.fechas?.filter(Boolean).sort().at(-1) || hoyISO();
     const marcas = [];
-    for (const r of res) if (r.valida != null) marcas.push(await db.guardar('marcas', { prueba: r.prueba, fecha, valor: r.valida, tipo: 'test', nota: 'Simulacro físico' }));
+    for (const [k, r] of res.entries()) if (r.valida != null) marcas.push(await db.guardar('marcas', { prueba: r.prueba, fecha: deCada[k], valor: r.valida, tipo: 'test', nota: 'Simulacro físico' }));
     await db.guardar('entrenos', {
       fecha, origen: 'simulacro', deporte: 'otro', nombre: 'Simulacro físico', apto, abandonado: !!s.abandonado, descanso: s.descanso,
       resultados: res.map(r => ({ prueba: r.prueba, valor: r.valida, intentos: r.intentos, apto: r.apto })),

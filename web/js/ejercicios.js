@@ -82,10 +82,12 @@ export const EJERCICIOS = [
   { id: 'test-nado', nombre: 'Test de 50 m nado', tipo: 'test', pruebas: ['nado'], prueba: 'nado', desc: 'Como el examen, con gorro.', como: ['Calienta en el agua.', 'Nada 50 m a tope y apunta el tiempo.'] },
 ];
 
-// Ejercicios creados por el usuario (se guardan en los ajustes)
-export const ejerciciosPropios = () => estado.ajustes?.ejerciciosPropios || [];
+// Ejercicios creados por el usuario (se guardan en los ajustes). Los que se borran llevan «borrado»: salen de la biblioteca, pero las
+// sesiones que ya los tenían siguen sabiendo cómo se llaman
+const propios = () => estado.ajustes?.ejerciciosPropios || [];
+export const ejerciciosPropios = () => propios().filter(e => !e.borrado);
 export const todosEjercicios = () => [...EJERCICIOS, ...ejerciciosPropios()];
-export const ejercicioPorId = id => EJERCICIOS.find(e => e.id === id) || ejerciciosPropios().find(e => e.id === id)
+export const ejercicioPorId = id => EJERCICIOS.find(e => e.id === id) || propios().find(e => e.id === id)
   || { id, nombre: 'Ejercicio borrado', tipo: 'series', pruebas: [], desc: 'Este ejercicio ya no está en la biblioteca.', como: [], borrado: true };
 
 // Valores de partida al añadir un ejercicio a una sesión

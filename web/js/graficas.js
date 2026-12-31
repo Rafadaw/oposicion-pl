@@ -1,13 +1,13 @@
 // Gráficas en SVG hechas a mano (sin librerías, funcionan sin conexión).
 // Cada punto lleva data-info: al tocarlo, su dato aparece en la línea .g-info de debajo de la gráfica.
-import { esc, deISO, sumarDias } from './util.js';
+import { esc, deISO, sumarDias, hoyISO } from './util.js';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const diaMes = iso => { const d = deISO(iso); return `${d.getDate()} ${MESES[d.getMonth()]}`; };
 export const diaMesLargo = iso => { const d = deISO(iso); return `${d.getDate()} de ${MESES_LARGOS[d.getMonth()]}`; };
 export const dias = (desde, hasta) => Math.round((deISO(hasta) - deISO(desde)) / 864e5);
-export const coma = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: d });
+export const coma = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d + 0).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: d });
 
 // Recta de regresión y = a + b·x (null si no hay al menos 2 puntos distintos)
 export function regresion(xs, ys) {
@@ -21,7 +21,7 @@ export function regresion(xs, ys) {
 }
 
 // Tendencia de una serie con fecha: cuánto cambia al día. Pide al menos 3 datos que ocupen 7 días o más.
-// fechaPara(v): cuándo llegaría a v siguiendo la tendencia (null si va en la otra dirección o ya está)
+// fechaPara(v): cuándo llegaría a v siguiendo la tendencia (null si va en la otra dirección, ya está o la fecha ya ha pasado)
 export function tendenciaFechas(serie, { ventana = 56 } = {}) {
   if (!serie.length) return null;
   const fin = serie.at(-1).fecha, desde = sumarDias(fin, -ventana);
@@ -34,8 +34,8 @@ export function tendenciaFechas(serie, { ventana = 56 } = {}) {
   const fechaPara = v => {
     if (!r.b) return null;
     const x = (v - r.a) / r.b;
-    const hoy = dias(ref, fin);
-    return x > hoy ? sumarDias(ref, Math.ceil(x)) : null;
+    const f = x > dias(ref, fin) ? sumarDias(ref, Math.ceil(x)) : '';
+    return f >= hoyISO() ? f : null;
   };
   return { porDia: r.b, porSemana: r.b * 7, valorEn, fechaPara, desde: p[0].fecha, hasta: fin };
 }

@@ -9,6 +9,9 @@ function enLinea(t) {
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, txt, url) => `<a href="${url}" target="_blank" rel="noopener">${txt}</a>`);
 }
 
+const PUNTO = /^(\s*)(-|\d+\.)\s+(.*)$/;      // punto de una lista: sangría, guion o número, y texto
+const lista = ({ tag, puntos }) => `<${tag}>${puntos.map(p => `<li>${enLinea(p.txt)}${p.dentro.map(lista).join('')}</li>`).join('')}</${tag}>`;
+
 export function markdownAHtml(md) {
   const lineas = md.replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '').split('\n');
   const out = [];
@@ -43,22 +46,25 @@ export function markdownAHtml(md) {
       out.push(`<div style="overflow-x:auto"><table class="tabla"><thead><tr>${cab.map(c => `<th>${enLinea(c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${enLinea(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
       continue;
     }
-    if (/^\s*(-|\d+\.)\s+/.test(l)) {
+    if (PUNTO.test(l)) {
       cerrarParrafo();
-      const ordenada = /^\s*\d+\./.test(l);
-      const items = [];
-      while (i < lineas.length && /^\s*(-|\d+\.)\s+/.test(lineas[i])) {
-        const sub = /^\s{2,}/.test(lineas[i]);
-        const txt = lineas[i].replace(/^\s*(-|\d+\.)\s+/, '');
+      const listas = [], abiertas = [];      // abiertas: la lista de cada nivel, de fuera adentro
+      while (i < lineas.length && (m = lineas[i].match(PUNTO))) {
+        const sangria = m[1].length, tag = m[2] === '-' ? 'ul' : 'ol';
+        let txt = m[3];
         i++;
-        // continuación de la línea (sangrada, sin marcador)
-        let cont = txt;
-        while (i < lineas.length && /^\s{2,}\S/.test(lineas[i]) && !/^\s*(-|\d+\.)\s+/.test(lineas[i])) cont += ' ' + lineas[i++].trim();
-        if (sub && items.length) (items.at(-1).hijos ||= []).push(cont);
-        else items.push({ txt: cont });
+        while (i < lineas.length && /^\s{2,}\S/.test(lineas[i]) && !PUNTO.test(lineas[i])) txt += ' ' + lineas[i++].trim();      // la línea sigue abajo, sangrada
+        while (abiertas.length && sangria < abiertas.at(-1).sangria) abiertas.pop();
+        const actual = abiertas.at(-1), dentro = actual && sangria >= actual.sangria + 2;
+        if (!actual || dentro || actual.tag !== tag) {      // más sangrado, va dentro del punto anterior; de números a guiones, es otra lista
+          const sitio = dentro ? actual.puntos.at(-1).dentro : actual ? actual.sitio : listas;
+          if (actual && !dentro) abiertas.pop();
+          abiertas.push({ tag, sangria, puntos: [], sitio });
+          sitio.push(abiertas.at(-1));
+        }
+        abiertas.at(-1).puntos.push({ txt, dentro: [] });
       }
-      const tag = ordenada ? 'ol' : 'ul';
-      out.push(`<${tag}>${items.map(it => `<li>${enLinea(it.txt)}${it.hijos ? `<ul>${it.hijos.map(h => `<li>${enLinea(h)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</${tag}>`);
+      out.push(...listas.map(lista));
       continue;
     }
     parrafo.push(l.trim());

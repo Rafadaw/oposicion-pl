@@ -76,27 +76,26 @@ export const PRUEBAS = [
 
 export const pruebaPorId = id => PRUEBAS.find(p => p.id === id);
 
-// Convierte el texto que escribe el usuario a número. Acepta "10,3", "10.3", "3:55", "3'55", "3'55''".
+// Convierte el texto que escribe el usuario a número (NaN si no se entiende): «10,3», «10.3», «3:55», «3'55» o «3'55''». En las pruebas con
+// minutos, «3,55» también son 3 minutos y 55 segundos (el teclado de números del móvil no trae «:»). «3,5» no vale: podrían ser 5 o 50.
 export function parsearMarca(prueba, texto) {
-  if (texto == null) return NaN;
-  let s = String(texto).trim().replace(/''|"|″/g, '').replace(/[´`’]/g, "'");
-  if (!s) return NaN;
-  if (prueba.formato === 'min' || /[:']/.test(s)) {
-    const m = s.match(/^(\d+)\s*[:']\s*(\d{1,2}(?:[.,]\d+)?)$/);
-    if (m) return Number(m[1]) * 60 + Number(m[2].replace(',', '.'));
-    const sec = Number(s.replace(',', '.'));
-    if (!isNaN(sec)) return prueba.formato === 'min' && sec < 20 ? sec * 60 : sec;
-    return NaN;
-  }
-  return Number(s.replace(',', '.'));
+  const s = String(texto ?? '').trim().replace(/[´`’‘′]/g, "'").replace(/''|["“”″]/g, '').replace(/,/g, '.').replace(/\s*[sm]$/i, '')
+    .replace("'", prueba.formato === 'm' ? '.' : "'");      // «6'10» en el balón son 6,10 m
+  const m = /^(\d+)\s*[:']\s*(\d{1,2}(?:\.\d+)?)$/.exec(s) || (prueba.formato === 'min' ? /^(\d{1,2})\.(\d{2})$/.exec(s) : null);
+  if (m) return Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  const v = Number(s);
+  return prueba.formato !== 'min' || v >= 20 ? v : Number.isInteger(v) ? v * 60 : NaN;
 }
+// Lo que se acepta al apuntar una marca, para descartar lo mal tecleado
+export const limitesDe = p => ({ m: [1, 30], min: [120, 900], seg: [4, 300] }[p.formato]);
+export const marcaValida = (p, v) => v >= limitesDe(p)[0] && v <= limitesDe(p)[1];
 
 export function formatearMarca(prueba, v) {
   if (v == null || isNaN(v)) return '—';
   if (prueba.formato === 'min') {
-    const m = Math.floor(v / 60), s = v - m * 60;
-    const ss = s.toFixed(s % 1 ? 1 : 0).replace('.', ',');
-    return `${m}'${s < 10 ? '0' : ''}${ss}''`;
+    const d = Math.round(v * 10), s = (d % 600) / 10;      // en décimas: que 3'59,96 no salga como 3'60
+    return `${Math.floor(d / 600)}'${s < 10 ? '0' : ''}${s.toFixed(s % 1 ? 1 : 0).replace('.', ',')}''`;
   }
   if (prueba.tipo === 'distancia') return v.toFixed(2).replace('.', ',') + ' m';
   const dec = Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? 1 : 2;

@@ -3,6 +3,7 @@ import { esc, hoyISO, sumarDias, fechaLarga, mayus } from '../util.js';
 import { cabecera, pastilla } from '../vista.js';
 import { novedades, comprobar, paraMi, sinVer, marcarVistas, cuando, diasParado, PAGINA_ROBOT } from '../novedades.js';
 import { actualizarTodo } from '../actualizar.js';
+import { todas as todasConv } from './convocatorias.js';
 
 // Categoría: nombre y tono
 export const CATEGORIAS = {
@@ -16,14 +17,14 @@ let filtro = '', cuantas = POR_PAGINA;
 
 const dia = f => f === hoyISO() ? 'Hoy' : f === sumarDias(hoyISO(), -1) ? 'Ayer' : mayus(fechaLarga(f)) + (f.slice(0, 4) === hoyISO().slice(0, 4) ? '' : ` de ${f.slice(0, 4)}`);
 
-const noticia = n => {
+const noticia = (n, conocidas) => {
   const [nombre, tono] = CATEGORIAS[n.cat] || CATEGORIAS.sector;
   return `<li class="noticia ${tono}">
     <div class="fila"><span class="chip-serie"><i></i>${nombre}</span>${nuevas.has(n.id) ? '<span class="estado-mini good">Nueva</span>' : ''}</div>
     <h3><a href="${esc(n.enlace)}" target="_blank" rel="noopener">${esc(n.titulo)}</a></h3>
     ${n.texto ? `<p>${esc(n.texto)}</p>` : ''}
     ${n.temas?.length ? `<div class="chips">${n.temas.map(t => `<a class="chip" href="#tema/${Number(t)}">Tema ${Number(t)}</a>`).join('')}</div>` : ''}
-    <p class="peq"><a href="${esc(n.enlace)}" target="_blank" rel="noopener">${esc(n.fuente || 'Fuente oficial')} ↗</a>${n.conv ? ` · <a href="#convocatorias/${esc(encodeURIComponent(n.conv))}">Ver la convocatoria</a>` : ''}</p>
+    <p class="peq"><a href="${esc(n.enlace)}" target="_blank" rel="noopener">${esc(n.fuente || 'Fuente oficial')} ↗</a>${conocidas.has(n.conv) ? ` · <a href="#convocatorias/${esc(encodeURIComponent(n.conv))}">Ver la convocatoria</a>` : ''}</p>
   </li>`;
 };
 
@@ -51,6 +52,7 @@ export async function pantalla(main) {
     return;
   }
 
+  const conocidas = new Set([...d.convocatorias, ...await todasConv(), ...await todasConv({ quitadas: true })].map(c => c.id));
   sinVer().forEach(n => nuevas.add(n.id));
   marcarVistas();
   const todas = paraMi();
@@ -63,7 +65,7 @@ export async function pantalla(main) {
       <button class="chip" data-cat="" aria-pressed="${!filtro}">Todas</button>
       ${Object.entries(CATEGORIAS).filter(([k]) => todas.some(n => n.cat === k)).map(([k, [nombre]]) => `<button class="chip" data-cat="${k}" aria-pressed="${filtro === k}">${nombre}</button>`).join('')}
     </div>
-    ${[...porDia].map(([f, ns]) => `<p class="titulo-grupo">${dia(f)}</p><section class="tarjeta"><ul class="noticias">${ns.map(noticia).join('')}</ul></section>`).join('')
+    ${[...porDia].map(([f, ns]) => `<p class="titulo-grupo">${dia(f)}</p><section class="tarjeta"><ul class="noticias">${ns.map(n => noticia(n, conocidas)).join('')}</ul></section>`).join('')
       || '<p class="vacio">No hay noticias de los últimos tres meses.</p>'}
     ${vis.length > cuantas ? '<p><button class="btn ancho" id="mas">Ver más antiguas</button></p>' : ''}
     <p class="peq">De otros ayuntamientos solo salen las bases y los plazos. Si marcas «Me interesa» en una convocatoria, también verás aquí sus listas, tribunales y fechas de examen.</p>

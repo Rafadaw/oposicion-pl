@@ -1,11 +1,11 @@
 // Bloque físico: «Mis pruebas» (marcas, récords, gráfica con la zona de apto y cuándo llegarás) y apuntar marcas
 import { db } from '../db.js';
 import { esc, estado, minimaDe, hoyISO, fechaCorta, fechaLarga, mayus, abrirDialogo, avisar, cambiarAjustes, sumarDias, diasHasta } from '../util.js';
-import { PRUEBAS, pruebaPorId, parsearMarca, formatearMarca, estadoMarca, mejorDe, textoDiferencia, faltaPara } from '../pruebas.js';
+import { PRUEBAS, pruebaPorId, parsearMarca, limitesDe, marcaValida, formatearMarca, estadoMarca, mejorDe, textoDiferencia, faltaPara } from '../pruebas.js';
 import { marcasDe } from '../datos.js';
 import { etiquetaSema } from './hoy.js';
 import { ico } from '../iconos.js';
-import { cabecera, pastilla, paso, enlazarPaso, fechaRapida, enlazarFecha, segmento } from '../vista.js';
+import { cabecera, pastilla, paso, enlazarPaso, fechaRapida, enlazarFecha, SIN_LLEGAR, segmento } from '../vista.js';
 import { lienzo, rango as rangoY, marcasEje, rejillaY, ejeFechas, lineaH, polilinea, toque, marco, enlazarGraficas, tendenciaFechas, diaMes, diaMesLargo, dias } from '../graficas.js';
 
 let ultimaVista = 'p60';
@@ -14,7 +14,7 @@ export async function pruebas(main) { return detalle(main, [ultimaVista]); }
 
 export async function detalle(main, [id]) {
   const p = pruebaPorId(id);
-  if (!p) { location.hash = '#fisico'; return; }
+  if (!p) { location.replace('#fisico'); return; }
   ultimaVista = id;
   const a = estado.ajustes;
   const min = minimaDe(id), obj = a.objetivos[id];
@@ -28,8 +28,9 @@ export async function detalle(main, [id]) {
   const mejorM = todas.find(m => m.valor === mejor);
   const falta = faltaPara(p, ult?.valor, min);
   const tend = tendenciaFechas(todas.map(m => ({ fecha: m.fecha, valor: m.valor })));
-  const g = marcas.length ? grafica(p, marcas, min, obj, tend, falta) : null;
-  const conNotas = todas.some(m => m.nota);
+  // Hacia dónde vas: ni con marcas de hace más de tres semanas ni si están estables
+  const hacia = tend && dias(ult.fecha, hoyISO()) <= 21 && !estable(tend, ult) ? tend : null;
+  const g = marcas.length ? grafica(p, marcas, min, obj, hacia, falta) : null;
 
   main.innerHTML = `
     ${cabecera({ titulo: 'Mis pruebas', sub: `Mínimas de ${a.sexo === 'H' ? 'hombres' : 'mujeres'}: hay que ser apto en las cuatro`, volver: '#fisico', textoVolver: 'Volver a Físico', s: 'fisico',
@@ -59,10 +60,10 @@ export async function detalle(main, [id]) {
     </section>
     <section class="tarjeta">
       <h2>Historial</h2>
-      ${todas.length ? `<table class="tabla"><thead><tr><th>Fecha</th><th>Marca</th><th>Tipo</th>${conNotas ? '<th>Nota</th>' : ''}<th></th></tr></thead><tbody>
-        ${[...todas].reverse().map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td><strong>${formatearMarca(p, m.valor)}</strong>${m.valor === mejor ? ` <span class="estado-mini good">Récord</span>` : ''}</td>
-          <td>${m.tipo === 'test' ? 'Test' : 'Entreno'}</td>${conNotas ? `<td class="peq">${esc(m.nota || '')}</td>` : ''}
-          <td><button class="btn-txt" data-editar="${m.id}" aria-label="Editar">Editar</button></td></tr>`).join('')}
+      ${todas.length ? `<table class="tabla"><thead><tr><th>Fecha</th><th>Marca</th><th></th></tr></thead><tbody>
+        ${[...todas].reverse().map(m => `<tr><td>${fechaCorta(m.fecha)}<br><span class="peq">${m.tipo === 'test' ? 'Test' : 'Entreno'}</span></td>
+          <td><strong>${formatearMarca(p, m.valor)}</strong>${m.valor === mejor ? ` <span class="estado-mini good">Récord</span>` : ''}${m.nota ? `<br><span class="peq parte">${esc(m.nota)}</span>` : ''}</td>
+          <td class="fin"><button class="btn-txt" data-editar="${m.id}" aria-label="Editar la marca del ${fechaCorta(m.fecha)}">Editar</button></td></tr>`).join('')}
         </tbody></table>` : '<p class="vacio">Sin marcas todavía.</p>'}
     </section>
     <section class="tarjeta">
@@ -83,28 +84,30 @@ export async function detalle(main, [id]) {
   });
 }
 
+const estable = (tend, ult) => Math.abs(tend.porSemana) < Math.abs(ult.valor) * 0.002;
+
 // Una frase que resume hacia dónde vas: ritmo por semana y cuándo serás apto (si vas hacia la mínima)
 function idea(p, todas, min, obj, tend) {
   const a = estado.ajustes, ult = todas.at(-1);
   if (!ult) return 'Apunta tu primera marca y aquí verás cómo evolucionas y cuándo serás apto.';
-  const falta = faltaPara(p, ult.valor, min);
-  if (!tend) {
+  const falta = faltaPara(p, ult.valor, min), vieja = dias(ult.fecha, hoyISO()) > 21;
+  if (!tend || vieja) {
     return (falta ? `Te faltan ${textoDiferencia(p, falta)} para la mínima. ` : `Pasas la mínima por ${textoDiferencia(p, Math.abs(ult.valor - min))}. `)
-      + 'Con 3 marcas en al menos una semana verás a qué ritmo mejoras y cuándo serás apto.';
+      + (vieja ? `Tu última marca es del ${fechaCorta(ult.fecha)}: haz un test para saber cómo vas ahora.` : 'Con 3 marcas en al menos una semana verás a qué ritmo mejoras y cuándo serás apto.');
   }
   const mejora = p.tipo === 'tiempo' ? -tend.porSemana : tend.porSemana;   // positivo = va a mejor
   const cambio = textoDiferencia(p, tend.porSemana);
-  const ritmo = Math.abs(tend.porSemana) < Math.abs(ult.valor) * 0.002 ? 'Tus marcas están estables.'
+  const quieta = estable(tend, ult), ritmo = quieta ? 'Tus marcas están estables.'
     : mejora > 0 ? `${p.tipo === 'tiempo' ? 'Bajas' : 'Ganas'} unos ${cambio} por semana.`
     : `Tus últimas marcas van a peor (unos ${cambio} por semana).`;
   const examen = f => { const d = diasHasta(a.fechaExamen); return d != null && d >= 0 ? (f <= a.fechaExamen ? ', antes del examen' : ', después del examen') : ''; };
   if (falta) {
-    const f = mejora > 0 ? tend.fechaPara(min) : null;
+    const f = mejora > 0 && !quieta ? tend.fechaPara(min) : null;
     return f && dias(hoyISO(), f) <= 365 ? `${ritmo} A este ritmo serás apto hacia el ${diaMesLargo(f)}${examen(f)}.`
       : `${ritmo} Te faltan ${textoDiferencia(p, falta)} para la mínima.`;
   }
   const faltaObj = obj ? faltaPara(p, ult.valor, obj) : null;
-  const fObj = faltaObj && mejora > 0 ? tend.fechaPara(obj) : null;
+  const fObj = faltaObj && mejora > 0 && !quieta ? tend.fechaPara(obj) : null;
   return `${ritmo} Ya pasas la mínima por ${textoDiferencia(p, Math.abs(ult.valor - min))}.`
     + (fObj && dias(hoyISO(), fObj) <= 365 ? ` Llegarías a tu objetivo (${formatearMarca(p, obj)}) hacia el ${diaMesLargo(fObj)}.` : '');
 }
@@ -147,18 +150,23 @@ function grafica(p, marcas, min, obj, tend, falta) {
 // ---------- Apuntar o corregir una marca: hoja que sube desde abajo ----------
 // Número grande con − y + (empieza en tu última marca), Hoy / Ayer / fecha y Entreno / Test.
 // Avisa al momento si es récord y lo que falta para la mínima. Devuelve el id guardado (true si se ha borrado; null si se cierra).
+// como: con qué tipo se abre una marca nueva ('entreno' o 'test')
 const SALTO = { seg: 0.1, m: 0.05, min: 1 };
-const LIMITES = p => p.tipo === 'distancia' ? [1, 30] : p.formato === 'min' ? [120, 900] : [4, 300];
 const enCaja = (p, v) => formatearMarca(p, v).replace(/ (s|m)$/, '');
 const UNIDAD = { seg: 's', m: 'm', min: '' };
 
-export async function registrarMarca(idPrueba, existente) {
+export async function registrarMarca(idPrueba, existente, como = 'entreno') {
   const a = estado.ajustes;
   let sel = existente?.prueba || idPrueba || 'p60';
-  let tipo = existente?.tipo || 'entreno';
+  let tipo = existente?.tipo || como;
   const todas = (await db.todos('marcas')).filter(m => m.id !== existente?.id).sort((x, y) => x.fecha.localeCompare(y.fecha) || x.id - y.id);
   const ultimaDe = id => todas.filter(m => m.prueba === id).at(-1);
   const inicial = id => existente && id === existente.prueba ? existente.valor : ultimaDe(id)?.valor ?? minimaDe(id);
+  // La mejor que tenías, si esta la supera. Corregir solo la nota o la fecha de una marca no es un récord nuevo
+  const mejoraA = (p, v) => {
+    const antes = existente && existente.prueba === p.id && existente.valor === v ? null : mejorDe(p, todas.filter(m => m.prueba === p.id).map(m => m.valor));
+    return antes != null && (p.tipo === 'tiempo' ? v < antes : v > antes) ? antes : null;
+  };
   const cuerpo = `
     <div class="chips" role="group" aria-label="Prueba" style="margin:.5rem 0 .2rem">${PRUEBAS.map(p =>
       `<button type="button" class="chip" data-p="${p.id}" aria-pressed="${p.id === sel}">${esc(p.corto)}</button>`).join('')}</div>
@@ -184,19 +192,16 @@ export async function registrarMarca(idPrueba, existente) {
       el.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === sel));
       el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tipo));
       el.querySelector('.paso .valor > span[aria-hidden]').textContent = UNIDAD[p.formato];
-      el.querySelector('#ayuda-v').textContent = `Toca el número para escribirlo${p.formato === 'min' ? " (minutos'segundos, p. ej. 3'55)" : ''} · mínima ${formatearMarca(p, min)}`;
+      el.querySelector('#ayuda-v').textContent = `Toca el número para escribirlo${p.formato === 'min' ? ' (3,55 son 3 minutos y 55 segundos)' : ''} · mínima ${formatearMarca(p, min)}`;
       if (!inp.value.trim() || isNaN(v)) { fb.innerHTML = ''; return; }
-      const anteriores = todas.filter(m => m.prueba === sel).map(m => m.valor);
-      const mejorAntes = mejorDe(p, anteriores);
-      const record = mejorAntes != null && (p.tipo === 'tiempo' ? v < mejorAntes : v > mejorAntes);
-      const falta = faltaPara(p, v, min);
-      fb.innerHTML = `${record ? `<div class="aviso-caja bien con-ico">${ico('trofeo')}<span><strong>¡Nuevo récord!</strong> Mejora tu ${formatearMarca(p, mejorAntes)}.</span></div>` : ''}
+      const mejorAntes = mejoraA(p, v), falta = faltaPara(p, v, min);
+      fb.innerHTML = `${mejorAntes != null ? `<div class="aviso-caja bien con-ico">${ico('trofeo')}<span><strong>¡Nuevo récord!</strong> Mejora tu ${formatearMarca(p, mejorAntes)}.</span></div>` : ''}
         ${falta ? `<div class="aviso-caja mal">Te faltan ${textoDiferencia(p, falta)} para la mínima (${formatearMarca(p, min)}).</div>`
           : `<div class="aviso-caja ${estadoMarca(p, v, min, a.margenSemaforo) === 'good' ? 'bien' : ''}">Pasas la mínima por ${textoDiferencia(p, v - min)}.</div>`}`;
     };
     const inp = enlazarPaso(el, {
       leer: t => parsearMarca(prueba(), t), escribir: v => enCaja(prueba(), v),
-      salto: () => SALTO[prueba().formato], min: () => LIMITES(prueba())[0], max: () => LIMITES(prueba())[1],
+      salto: () => SALTO[prueba().formato], min: () => limitesDe(prueba())[0], max: () => limitesDe(prueba())[1],
       inicial: () => inicial(sel), alCambiar: () => refrescar(),
     });
     const fecha = enlazarFecha(el);
@@ -207,13 +212,11 @@ export async function registrarMarca(idPrueba, existente) {
     el.querySelector('#guardar').onclick = async () => {
       const p = prueba();
       const v = parsearMarca(p, inp.value);
-      const [lo, hi] = LIMITES(p);
-      if (isNaN(v) || v < lo || v > hi) { fb.innerHTML = `<div class="aviso-caja mal">Escribe una marca válida (p. ej. ${enCaja(p, p.minima[a.sexo])}).</div>`; inp.focus(); return; }
-      const anteriores = todas.filter(m => m.prueba === sel).map(m => m.valor);
-      const mejorAntes = mejorDe(p, anteriores);
+      if (!marcaValida(p, v)) { fb.innerHTML = `<div class="aviso-caja mal">Escribe una marca válida (p. ej. ${enCaja(p, p.minima[a.sexo])}).</div>`; inp.focus(); return; }
+      if (fecha() > hoyISO()) { fb.innerHTML = `<div class="aviso-caja mal">${SIN_LLEGAR}</div>`; return; }
+      const esMejor = mejoraA(p, v) != null;
       const reg = { ...(existente || {}), prueba: sel, fecha: fecha(), valor: v, tipo, nota: el.querySelector('#n').value.trim() };
       const idGuardado = await db.guardar('marcas', reg);
-      const esMejor = mejorAntes != null && (p.tipo === 'tiempo' ? v < mejorAntes : v > mejorAntes);
       avisar(esMejor ? `¡Nuevo récord en ${p.corto}: ${formatearMarca(p, v)}!` : 'Marca guardada');
       cerrar(idGuardado ?? true);   // devuelve el id de la marca (para enlazarla con el entreno)
     };
@@ -231,16 +234,17 @@ async function fijarObjetivo(p) {
   return abrirDialogo('Objetivo de ' + p.corto, `
     <p class="peq">Pon una marca algo mejor que la mínima (${formatearMarca(p, min)}) para ir con margen el día del examen.</p>
     <label class="campo"><span>Objetivo</span><input class="grande" id="o" inputmode="decimal" value="${actual ? esc(formatearMarca(p, actual).replace(/ (s|m)$/, '')) : ''}"></label>
-    <div class="fila entre"><button class="btn" id="quitar">Quitar objetivo</button><button class="btn principal" id="ok">Guardar</button></div>`,
+    <div id="fb" aria-live="polite"></div>
+    <div class="fila entre">${actual ? '<button class="btn" id="quitar">Quitar objetivo</button>' : '<span></span>'}<button class="btn principal" id="ok">Guardar</button></div>`,
     (el, cerrar) => {
+      el.querySelector('#o').onkeydown = e => { if (e.key === 'Enter') el.querySelector('#ok').click(); };
       el.querySelector('#ok').onclick = async () => {
         const v = parsearMarca(p, el.querySelector('#o').value);
-        if (isNaN(v)) return;
-        await cambiarAjustes({ objetivos: { ...a.objetivos, [p.id]: v } }); cerrar(true);
+        if (!marcaValida(p, v)) { el.querySelector('#fb').innerHTML = `<div class="aviso-caja mal">Escribe una marca válida (p. ej. ${enCaja(p, min)}).</div>`; el.querySelector('#o').focus(); return; }
+        await cambiarAjustes(x => ({ objetivos: { ...x.objetivos, [p.id]: v } })); cerrar(true);
       };
-      el.querySelector('#quitar').onclick = async () => {
-        const o = { ...a.objetivos }; delete o[p.id];
-        await cambiarAjustes({ objetivos: o }); cerrar(true);
-      };
+      el.querySelector('#quitar')?.addEventListener('click', async () => {
+        await cambiarAjustes(x => { const { [p.id]: fuera, ...objetivos } = x.objetivos; return { objetivos }; }); cerrar(true);
+      });
     }, { clase: 'hoja s-fisico' });
 }

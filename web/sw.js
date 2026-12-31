@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que funcione sin conexión.
 // Al cambiar cualquier archivo, sube VERSION para que los dispositivos descarguen la nueva.
-const VERSION = 'v21-2026-12-31';
+const VERSION = 'v22-2026-12-31';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/util.js', 'js/datos.js', 'js/temario.js', 'js/pruebas.js', 'js/preguntas.js',
@@ -13,7 +13,8 @@ const ARCHIVOS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  // no-cache: que no entre en la versión nueva una copia vieja de las que guarda el navegador
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -36,18 +37,31 @@ self.addEventListener('fetch', e => {
   }
 });
 
-// Primero la red (para recibir cambios), y si no hay conexión, lo guardado.
+// Primero la red (para recibir cambios), y si no hay conexión o el servidor da un error, lo guardado.
 // cache: 'no-cache' pregunta siempre al servidor (GitHub Pages deja que el navegador guarde 10 minutos
 // los archivos y, sin esto, tras publicar se mezclaban pantallas viejas y nuevas).
+// Si al abrir la app la red no contesta en 4 segundos, esa ventana sale entera de lo guardado: ni se espera otra vez por cada archivo
+// ni se mezclan los de dos versiones. Con la app ya abierta, los textos (contenido/) también tienen ese límite.
+const ESPERA = 4000;
+const conLoGuardado = new Set();      // ventanas que se han abierto así
+async function servir(e) {
+  const abre = e.request.mode === 'navigate', conLimite = abre || e.request.url.includes('/contenido/');
+  const guardado = async () => await caches.match(e.request, { ignoreSearch: true }) || (abre ? caches.match('index.html') : undefined);
+  if (!abre && conLoGuardado.has(e.clientId)) { const g = await guardado(); if (g) return g; }
+  const red = fetch(e.request, { cache: 'no-cache' }).then(r => {
+    if (r.ok) { const copia = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copia)); }      // un error no se guarda nunca
+    return r;
+  });
+  const r = await Promise.race(conLimite ? [red, new Promise(ok => setTimeout(ok, ESPERA))] : [red]).catch(() => null);
+  if (r?.ok) return r;
+  const g = await guardado();
+  if (g && abre) conLoGuardado.add(e.resultingClientId);
+  red.catch(() => {});
+  return g || r || red;
+}
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (/\/(novedades\.json|sw\.js)$/.test(url.pathname)) return;      // para saber si hay algo nuevo hay que preguntar de verdad: sin conexión no vale lo guardado
-  e.respondWith(
-    fetch(e.request, { cache: 'no-cache' }).then(r => {
-      const copia = r.clone();
-      caches.open(VERSION).then(c => c.put(e.request, copia));
-      return r;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
-  );
+  e.respondWith(servir(e));
 });

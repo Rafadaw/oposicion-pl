@@ -40,9 +40,14 @@ function validarSupuesto(c, n) {
   })).filter(p => p.texto);
   if (!caso) return `«${titulo}»: falta el caso`;
   if (!preguntas.length) return `«${titulo}»: no tiene preguntas`;
-  // Si los puntos no suman 50, se reparten proporcionalmente (o a partes iguales si no hay)
+  // Si los puntos no suman 50, se reparten en proporción (o a partes iguales si no hay), de medio en medio punto
   const suma = preguntas.reduce((s, p) => s + p.puntos, 0);
-  preguntas.forEach(p => { p.puntos = suma > 0 ? Math.round(p.puntos / suma * 50 * 2) / 2 : Math.round(50 / preguntas.length * 2) / 2; });
+  if (suma !== 50) {
+    const partes = preguntas.map((p, i) => { const x = (suma > 0 ? p.puntos / suma : 1 / preguntas.length) * 100; return { i, n: Math.floor(x), resto: x % 1 }; });
+    const faltan = 100 - partes.reduce((s, x) => s + x.n, 0);
+    [...partes].sort((a, b) => b.resto - a.resto).slice(0, faltan).forEach(x => x.n++);
+    partes.forEach(x => { preguntas[x.i].puntos = x.n / 2; });
+  }
   const temas = lista(c.temas, /[|,\s]+/).map(Number).filter(t => t >= 1 && t <= 40);
   return { tipo: 'supuesto', titulo, caso, temas, preguntas };
 }

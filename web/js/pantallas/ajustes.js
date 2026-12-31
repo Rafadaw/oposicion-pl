@@ -2,14 +2,20 @@
 import { borrarFotos } from '../salud.js';
 import { db, exportarTodo, importarTodo, AJUSTES_DEFECTO, ALMACENES } from '../db.js';
 import * as sincro from '../sincro.js';
-import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, fechaCorta, cargarAjustes, aplicarApariencia, fondoDe, colorDe, contrasteDe } from '../util.js';
-import { PRUEBAS, formatearMarca, parsearMarca } from '../pruebas.js';
+import { esc, estado, cambiarAjustes, avisar, confirmar, descargar, elegirArchivo, hoyISO, aISO, fechaCorta, cuantos, cargarAjustes, aplicarApariencia, fondoDe, colorDe, contrasteDe } from '../util.js';
+import { PRUEBAS, formatearMarca, parsearMarca, marcaValida } from '../pruebas.js';
 import { ico } from '../iconos.js';
 import { fila, cabecera } from '../vista.js';
 import { reponerPreguntasApp } from '../preguntas.js';
 import { actualizarTodo, versionInstalada } from '../actualizar.js';
 import { misDatos } from './salud.js';
 import * as S from '../salud.js';
+
+// Lo que se escribe en una casilla de números, dentro de lo que se admite. Si no se entiende, se queda lo que había
+function numeroDe(e, min, max, antes) {
+  const n = e.value.trim() === '' ? NaN : Math.round(Number(e.value));
+  return e.value = isNaN(n) ? antes : Math.min(max, Math.max(min, n));
+}
 
 const TAMANOS = [[90, 'Pequeño'], [100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']];
 // Fondos: [id, nombre, fondo de la muestra, colores de muestra]
@@ -23,6 +29,8 @@ const FONDOS = [
 ];
 const COLORES = [['lavanda', 'Lavanda', '#6A5FD8'], ['menta', 'Menta', '#2C9A6A'], ['melocoton', 'Melocotón', '#D46A3C'], ['cielo', 'Cielo', '#3A86D6'], ['rosa', 'Rosa', '#D2517E']];
 export const nombreApariencia = a => `${(FONDOS.find(f => f[0] === fondoDe(a)) || FONDOS[0])[1]} · ${(COLORES.find(c => c[0] === colorDe(a)) || COLORES[0])[1]}`;
+
+const sinUnidad = (p, v) => formatearMarca(p, v).replace(/ (s|m)$/, '');
 
 function bloqueApariencia(a) {
   const i = TAMANOS.findIndex(t => t[0] === a.tamano);
@@ -108,8 +116,8 @@ export async function bienvenida(main) {
   pintarMin(); pintarAp();
   main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); pintarMin(); });
   main.querySelector('#empezar').onclick = async () => {
-    await cambiarAjustes({ fechaExamen: main.querySelector('#fecha').value, horasSemana: Number(main.querySelector('#horas').value) || 10, nombre: main.querySelector('#nombre').value.trim(), configurado: true });
-    location.hash = '#hoy';
+    await cambiarAjustes({ fechaExamen: main.querySelector('#fecha').value, horasSemana: numeroDe(main.querySelector('#horas'), 1, 60, 10), nombre: main.querySelector('#nombre').value.trim(), configurado: true });
+    location.replace('#hoy');      // «atrás» ya no vuelve a la bienvenida
   };
   main.querySelector('#restaurar').onclick = restaurar;
 }
@@ -130,14 +138,14 @@ export async function pantalla(main, params) {
     ${cabecera({ titulo: APARTADOS[apartado], volver: '#ajustes', textoVolver: 'Volver a Ajustes', s: 'ajustes' })}
     <section class="tarjeta" data-sub="datos">
       <h2 style="margin-top:0">Tú, el examen y el estudio</h2>
-      <label class="campo"><span>Tu nombre (opcional, para saludarte en Inicio)</span><input id="nombre" maxlength="30" autocomplete="given-name" value="${esc(a.nombre || '')}"></label>
+      <label class="campo"><span>Tu nombre (opcional, para saludarte en Inicio)</span><input id="nombre" data-solo maxlength="30" autocomplete="given-name" value="${esc(a.nombre || '')}"></label>
       <span class="peq">Marcas mínimas de</span>
       <div class="chips" role="group" aria-label="Marcas de" style="margin:.3rem 0">
         <button class="chip" data-sexo="H" aria-pressed="${a.sexo === 'H'}">Hombres</button>
         <button class="chip" data-sexo="M" aria-pressed="${a.sexo === 'M'}">Mujeres</button></div>
       <div class="fila">
-        <label class="campo" style="flex:1 1 12rem"><span>Fecha del examen</span><input type="date" id="fecha" value="${a.fechaExamen}"></label>
-        <label class="campo" style="flex:1 1 9rem"><span>Horas de estudio a la semana</span><input type="number" id="horas" min="1" max="60" value="${a.horasSemana}"></label>
+        <label class="campo" style="flex:1 1 12rem"><span>Fecha del examen</span><input type="date" id="fecha" data-solo value="${a.fechaExamen}"></label>
+        <label class="campo" style="flex:1 1 9rem"><span>Horas de estudio a la semana</span><input type="number" id="horas" data-solo min="1" max="60" value="${a.horasSemana}"></label>
       </div>
     </section>
     <section class="tarjeta" data-sub="datos">
@@ -148,12 +156,12 @@ export async function pantalla(main, params) {
     <section class="tarjeta" data-sub="pruebas">
       <h2 style="margin-top:0">Semáforo y marcas mínimas</h2>
       <label class="campo"><span>Semáforo ámbar si pasas la mínima por menos de</span>
-        <div class="fila"><input type="number" id="margen" min="0" max="30" value="${a.margenSemaforo}" style="max-width:6rem"> %</div></label>
+        <div class="fila"><input type="number" id="margen" data-solo min="0" max="30" value="${a.margenSemaforo}" style="max-width:6rem"> %</div></label>
       <details><summary style="cursor:pointer">Marcas mínimas (por si cambian en una convocatoria)</summary>
         <table class="tabla" style="margin-top:.5rem"><thead><tr><th>Prueba</th><th>Hombres</th><th>Mujeres</th></tr></thead><tbody>
         ${PRUEBAS.map(p => { const m = (a.minimas && a.minimas[p.id]) || p.minima; return `<tr><td>${esc(p.corto)}</td>
-          <td><input data-min="${p.id}" data-s="H" value="${esc(formatearMarca(p, m.H).replace(/ (s|m)$/, ''))}" inputmode="decimal"></td>
-          <td><input data-min="${p.id}" data-s="M" value="${esc(formatearMarca(p, m.M).replace(/ (s|m)$/, ''))}" inputmode="decimal"></td></tr>`; }).join('')}
+          <td><input data-min="${p.id}" data-s="H" aria-label="${esc(p.corto)}, hombres" value="${esc(sinUnidad(p, m.H))}" inputmode="decimal"></td>
+          <td><input data-min="${p.id}" data-s="M" aria-label="${esc(p.corto)}, mujeres" value="${esc(sinUnidad(p, m.M))}" inputmode="decimal"></td></tr>`; }).join('')}
         </tbody></table>
         <div class="fila" style="margin-top:.5rem"><button class="btn" id="guardar-min">Guardar mínimas</button><button class="btn-txt" id="oficiales">Volver a las oficiales</button></div>
         <p class="peq">Oficiales: Decreto 179/2021, anexo V, verificadas con las bases de València (BOP núm. 204, 23/10/2026).</p>
@@ -190,17 +198,19 @@ export async function pantalla(main, params) {
   main.querySelectorAll('[data-sexo]').forEach(b => b.onclick = async () => { await cambiarAjustes({ sexo: b.dataset.sexo }); avisar('Guardado'); pantalla(main); });
   main.querySelector('#fecha').onchange = async e => { await cambiarAjustes({ fechaExamen: e.target.value }); avisar('Fecha guardada'); };
   main.querySelector('#nombre').onchange = async e => { await cambiarAjustes({ nombre: e.target.value.trim() }); avisar(e.target.value.trim() ? 'Nombre guardado' : 'Nombre quitado'); };
-  main.querySelector('#horas').onchange = async e => { await cambiarAjustes({ horasSemana: Number(e.target.value) || 10 }); avisar('Guardado'); };
-  main.querySelector('#margen').onchange = async e => { await cambiarAjustes({ margenSemaforo: Math.max(0, Number(e.target.value) || 0) }); avisar('Guardado'); };
+  main.querySelector('#horas').onchange = async e => { await cambiarAjustes({ horasSemana: numeroDe(e.target, 1, 60, estado.ajustes.horasSemana) }); avisar('Guardado'); };
+  main.querySelector('#margen').onchange = async e => { await cambiarAjustes({ margenSemaforo: numeroDe(e.target, 0, 30, estado.ajustes.margenSemaforo) }); avisar('Guardado'); };
   main.querySelector('#guardar-min').onclick = async () => {
     const minimas = {};
     for (const p of PRUEBAS) {
       const v = s => parsearMarca(p, main.querySelector(`[data-min="${p.id}"][data-s="${s}"]`).value);
       const H = v('H'), M = v('M');
-      if (isNaN(H) || isNaN(M)) { avisar(`Revisa la marca de ${p.corto}`); return; }
+      const mal = !marcaValida(p, H) ? 'H' : !marcaValida(p, M) ? 'M' : '';
+      if (mal) { avisar(`Revisa la marca de ${p.corto}${p.formato === 'min' ? ': escríbela con minutos y segundos, por ejemplo 3:50' : ''}`); main.querySelector(`[data-min="${p.id}"][data-s="${mal}"]`).focus(); return; }
       minimas[p.id] = { H, M };
     }
     await cambiarAjustes({ minimas }); avisar('Marcas mínimas guardadas');
+    PRUEBAS.forEach(p => ['H', 'M'].forEach(s => { const e = main.querySelector(`[data-min="${p.id}"][data-s="${s}"]`); e.value = e.defaultValue = sinUnidad(p, minimas[p.id][s]); }));      // «3:50» queda como 3'50'', y ya guardado
   };
   main.querySelector('#oficiales').onclick = async () => { await cambiarAjustes({ minimas: null }); avisar('Marcas oficiales restauradas'); pantalla(main); };
   main.querySelector('#exportar').onclick = async () => {
@@ -213,13 +223,13 @@ export async function pantalla(main, params) {
   main.querySelector('#borrar-todo').onclick = async () => {
     if (!(await confirmar('Se borrarán todas las marcas, apuntes, preguntas, tests, entrenos, pesos, dieta, fotos y el calendario de este dispositivo. No se puede deshacer. Haz antes una copia si la necesitas. Si sincronizabas con una carpeta, este aparato deja de hacerlo (el archivo de la carpeta no se toca).', 'Borrar todo'))) return;
     for (const s of ALMACENES) await db.vaciar(s);
-    for (const k of ['sesionGuiada', 'simulacroFisico', 'practicaEnCurso']) localStorage.removeItem(k);      // lo que hubiera a medias
+    olvidarAMedias();
     await reponerPreguntasApp();
-    await sincro.olvidarCarpeta();
+    await sincro.olvidarTodo();
     await borrarFotos().catch(() => {});
     estado.ajustes = { ...AJUSTES_DEFECTO };
     aplicarApariencia();
-    location.hash = '#bienvenida';
+    location.replace('#bienvenida');
   };
 }
 
@@ -246,28 +256,45 @@ async function portada(main) {
     </ul>`;
 }
 
+// Lo que hubiera a medias: sesión guiada, simulacro, supuesto o test
+const olvidarAMedias = () => ['sesionGuiada', 'simulacroFisico', 'practicaEnCurso', 'testEnCurso'].forEach(k => localStorage.removeItem(k));
+
+// Lo que se perdería al restaurar una copia de cuando la app aún no lo tenía
+const NOMBRES = { marcas: 'marcas', temas: 'apuntes de los temas', bloques: 'calendario', intentos: 'tests', entrenos: 'entrenos', practicas: 'supuestos hechos', casos: 'supuestos importados',
+  medidas: 'pesos y medidas', comidas: 'comidas', alimentos: 'alimentos propios', convocatorias: 'convocatorias propias' };
+async function noTrae(datos) {
+  const sal = [];
+  for (const [n, nombre] of Object.entries(NOMBRES)) if (!Array.isArray(datos[n]) && (await db.todos(n)).length) sal.push(nombre);
+  return sal;
+}
+
 async function restaurar() {
   const f = await elegirArchivo('.json,application/json');
   if (!f) return;
   let datos;
   try { datos = JSON.parse(await f.text()); } catch { avisar('El archivo no es una copia válida'); return; }
-  if (datos.app !== 'oposicion-pl') { avisar('El archivo no es una copia de esta app'); return; }
-  const fecha = datos.fecha ? fechaCorta(datos.fecha.slice(0, 10)) : '¿?';
-  if (!(await confirmar(`Copia del ${fecha}: ${datos.marcas?.length || 0} marcas, ${datos.preguntas?.length || 0} preguntas, ${datos.intentos?.length || 0} tests. Sustituirá TODO lo que hay ahora en este dispositivo.`, 'Restaurar'))) return;
+  if (datos?.app !== 'oposicion-pl') { avisar('El archivo no es una copia de esta app'); return; }
+  // En un aparato nuevo (desde la bienvenida) la copia se junta luego con lo del otro; en uno que ya se sincronizaba, manda la copia
+  const manda = estado.ajustes.configurado && !!(await sincro.carpeta() || await sincro.ultimaSincro());
+  const falta = await noTrae(datos), n = k => datos[k]?.length || 0;
+  if (!(await confirmar(`Copia del ${cuando(datos.fecha) || '¿?'}: ${cuantos(n('marcas'), 'marca')}, ${cuantos(n('preguntas'), 'pregunta')}, ${cuantos(n('intentos'), 'test')}. Sustituirá TODO lo que hay ahora en este dispositivo.${
+    falta.length ? ` Es antigua y no trae ${falta.join(', ').replace(/, ([^,]*)$/, ' ni $1')}: lo que tengas de eso se borrará.` : ''}${
+    manda ? ' Como este aparato se sincroniza con otro, la próxima vez también cambiará allí.' : ''}`, 'Restaurar'))) return;
   try {
-    await importarTodo(datos);
+    await importarTodo(datos, { manda });
+    olvidarAMedias();
     await reponerPreguntasApp();
     await cargarAjustes();
     if (!estado.ajustes.configurado) await cambiarAjustes({ configurado: true });
     aplicarApariencia();
     avisar('Copia restaurada');
-    location.hash = '#hoy';
+    location.replace('#hoy');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
-  } catch (e) { avisar('No se ha podido restaurar: ' + e.message); }
+  } catch (e) { console.warn('Restaurar:', e); avisar('No se ha podido restaurar: la copia está dañada. No ha cambiado nada'); }
 }
 
 // ---------- Sincronizar PC y móvil ----------
-const cuando = iso => { if (!iso) return ''; const d = new Date(iso); return `${fechaCorta(iso.slice(0, 10))} a las ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const cuando = iso => { const d = new Date(iso || NaN); return isNaN(d) ? '' : `${fechaCorta(aISO(d))} a las ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 const recibidos = n => n === 1 ? '1 cambio recibido' : `${n} cambios recibidos`;
 
@@ -282,7 +309,7 @@ async function pintarSincro(el) {
     ${sincro.hayCarpetas() ? `
       <h3>En este ordenador: automática</h3>
       ${h ? `<p>Carpeta: <strong>${esc(h.name)}</strong>${permiso === 'granted' ? ' · se sincroniza al abrir la app, al cambiar algo y al salir.' : ''}</p>
-        ${permiso !== 'granted' ? '<div class="aviso-caja">El navegador pide permiso de nuevo para usar la carpeta. Pulsa «Sincronizar ahora».</div>' : ''}
+        ${permiso !== 'granted' ? `<div class="aviso-caja">${permiso === 'denied' ? 'El navegador no deja usar la carpeta. Pulsa «Cambiar carpeta» y elígela otra vez.' : 'El navegador pide permiso de nuevo para usar la carpeta. Pulsa «Sincronizar ahora».'}</div>` : ''}
         <div class="fila"><button class="btn principal" id="s-ahora">Sincronizar ahora</button><button class="btn" id="s-elegir">Cambiar carpeta</button><button class="btn-txt" id="s-olvidar">Dejar de sincronizar</button></div>`
       : `<p>Elige una carpeta que tu nube sincronice en este PC, por ejemplo <em>Google Drive\\Oposicion</em> u <em>OneDrive\\Oposicion</em>. La app guardará ahí <strong>oposicion-pl-sincro.json</strong> y leerá lo que dejes desde el móvil.</p>
         <button class="btn principal" id="s-elegir">Elegir carpeta</button>`}
@@ -301,7 +328,7 @@ async function pintarSincro(el) {
   });
   el.querySelector('#s-ahora')?.addEventListener('click', async () => {
     est.textContent = 'Sincronizando…';
-    try { const r = await sincro.sincronizarCarpeta({ pedirPermiso: true }); if (r.estado === 'ok') hecho(r); else { est.textContent = 'Sin permiso para usar la carpeta.'; } } catch (e) { fallo(e); }
+    try { const r = await sincro.sincronizarCarpeta({ pedirPermiso: true }); if (r.estado === 'ok') hecho(r); else await pintarSincro(el); } catch (e) { fallo(e); }
   });
   el.querySelector('#s-olvidar')?.addEventListener('click', async () => {
     if (!await confirmar('Este ordenador dejará de sincronizar. No se borra nada, ni aquí ni en la carpeta.', 'Dejar de sincronizar')) return;

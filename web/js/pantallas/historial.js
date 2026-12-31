@@ -1,6 +1,7 @@
 // Historial de entrenos: lista, editar, borrar (con sus marcas) y añadir a mano
 import { db } from '../db.js';
-import { esc, estado, hoyISO, fechaCorta, fechaLarga, mayus, nombreMes, abrirDialogo, avisar } from '../util.js';
+import { esc, estado, hoyISO, fechaCorta, fechaLarga, mayus, nombreMes, abrirDialogo, avisar, cuantos } from '../util.js';
+import { SIN_LLEGAR } from '../vista.js';
 import { pruebaPorId, formatearMarca } from '../pruebas.js';
 import { semanaActual, sesionesDeSemana, semanaDeEntreno } from '../planificacion.js';
 
@@ -57,9 +58,9 @@ export async function pantalla(main) {
   ].filter(Boolean).join(' · ');
 
   main.innerHTML = `
-    <p><a href="#fisico">‹ Físico</a></p>
+    <p class="volver"><a href="#fisico">‹ Físico</a></p>
     <div class="fila entre"><h1>Historial de entrenos</h1><button class="btn principal" id="nuevo">+ Añadir entreno</button></div>
-    <p class="sub">${entrenos.length ? `${entrenos.length} entreno${entrenos.length > 1 ? 's' : ''} guardado${entrenos.length > 1 ? 's' : ''}. Toca uno para editarlo o borrarlo.` : 'Aún no hay entrenos. Se guardan al acabar una sesión guiada, al importar del reloj o añadiéndolos a mano.'}</p>
+    <p class="sub">${entrenos.length ? `${cuantos(entrenos.length, 'entreno guardado', 'entrenos guardados')}. Toca uno para editarlo o borrarlo.` : 'Aún no hay entrenos. Se guardan al acabar una sesión guiada, al importar del reloj o añadiéndolos a mano.'}</p>
     ${[...porMes].map(([k, lista]) => `<section class="tarjeta">
       <h2 style="margin-top:0">${mayus(nombreMes(Number(k.slice(5)) - 1))} ${k.slice(0, 4)} <span class="peq">· ${lista.length}</span></h2>
       <ul class="lista">${lista.map(e => `<li><a href="#" data-id="${e.id}">
@@ -99,8 +100,10 @@ function editarEntreno(e, marcas = new Map()) {
     <div class="chips" role="group" aria-label="Sensación" style="margin:.3rem 0 .6rem">${SENSACIONES.map((s, i) => `<button type="button" class="chip" data-sen="${i + 1}" aria-pressed="${x.sensacion === i + 1}">${s}</button>`).join('')}</div>
     <label class="campo"><span>Nota</span><input id="dlg-nota" maxlength="160" value="${esc(x.nota || '')}"></label>
     <label class="campo"><span>Sesión del plan</span><select id="dlg-enlace"></select></label>
+    <p class="peq" id="dlg-toca"></p>
     ${x.items?.length ? `<details style="margin:.4rem 0"><summary style="cursor:pointer">Qué se hizo</summary><ol>${x.items.map(it => `<li>${esc(it.nombreEj)}${it.texto ? ` <span class="peq">· ${esc(it.texto)}</span>` : ''}</li>`).join('')}</ol></details>` : ''}
     ${ligadas.length ? `<p class="peq">Marcas guardadas en este entreno: ${ligadas.map(m => esc(`${pruebaPorId(m.prueba).corto} ${formatearMarca(pruebaPorId(m.prueba), m.valor)}`)).join(', ')}</p>` : ''}
+    <div id="dlg-fb" aria-live="polite"></div>
     <div class="fila entre" style="margin-top:1rem">
       ${nuevo ? '<button class="btn" data-cerrar>Cancelar</button>' : '<button class="btn peligro" id="dlg-borrar">Borrar</button>'}
       <button class="btn principal" id="dlg-ok">Guardar</button></div>`,
@@ -109,10 +112,10 @@ function editarEntreno(e, marcas = new Map()) {
     const pintarEnlace = (fecha, valor) => {
       sel.innerHTML = selectorEnlace(fecha, valor, x.nombre);
       sel.disabled = sel.options.length === 1;
+      el.querySelector('#dlg-toca').textContent = nuevo && fecha && sesionesParaEnlazar(fecha).prevista ? 'Ese día tocaba una sesión del plan: elígela si este entreno la sustituye.' : '';
     };
-    const prevista = () => sesionesParaEnlazar(el.querySelector('#dlg-f').value).prevista?.valor || '';
     pintarEnlace(x.fecha, nuevo ? '' : enlace);
-    el.querySelector('#dlg-f').onchange = ev => pintarEnlace(ev.target.value, nuevo ? '' : sel.value);
+    el.querySelector('#dlg-f').onchange = ev => { if (ev.target.value) pintarEnlace(ev.target.value, nuevo ? '' : sel.value); };
     el.querySelectorAll('[data-dep]').forEach(b => b.onclick = () => {
       x.deporte = b.dataset.dep;
       el.querySelectorAll('[data-dep]').forEach(y => y.setAttribute('aria-pressed', y === b));
@@ -122,15 +125,16 @@ function editarEntreno(e, marcas = new Map()) {
       x.sensacion = x.sensacion === v ? undefined : v;
       el.querySelectorAll('[data-sen]').forEach(y => y.setAttribute('aria-pressed', Number(y.dataset.sen) === x.sensacion));
     });
-    if (nuevo && prevista()) el.querySelector('#dlg-enlace').insertAdjacentHTML('afterend', `<p class="peq">Ese día tocaba una sesión del plan: elígela arriba si este entreno la sustituye.</p>`);
     el.querySelector('#dlg-borrar')?.addEventListener('click', () => cerrar('borrar'));
+    const kmIni = el.querySelector('#dlg-km').value;
     el.querySelector('#dlg-ok').onclick = async () => {
+      if (el.querySelector('#dlg-f').value > hoyISO()) { el.querySelector('#dlg-fb').innerHTML = `<div class="aviso-caja mal">${SIN_LLEGAR}</div>`; return; }
       const num = id => Number(String(el.querySelector(id)?.value ?? '').replace(',', '.')) || 0;
       x.fecha = el.querySelector('#dlg-f').value || hoyISO();
       x.nombre = el.querySelector('#dlg-n').value.trim() || (nuevo ? DEPORTES[x.deporte] : x.nombre);
       const dIni = x.duracion ? String(Math.round(x.duracion / 60)) : '';
       if (el.querySelector('#dlg-d').value !== dIni) x.duracion = num('#dlg-d') * 60 || undefined;
-      x.distancia = Math.round(num('#dlg-km') * 1000) || undefined;
+      if (el.querySelector('#dlg-km').value !== kmIni) x.distancia = Math.round(num('#dlg-km') * 1000) || undefined;      // la del reloj es más exacta que lo que se ve
       if (x.total) x.hechos = Math.min(x.total, Math.max(0, Math.round(num('#dlg-p'))));
       x.nota = el.querySelector('#dlg-nota').value.trim() || undefined;
       if (sel.value !== enlace) aplicarEnlace(x, sel.value);

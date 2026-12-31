@@ -20,10 +20,11 @@ const nota = it => `${it.n - it.fallos}/${it.n}`;
 export async function portada(main) {
   const [preguntas, hechos, yo] = await Promise.all([banco(), intentos(), mio()]);
   const aptos = EXAMENES.filter(e => yo.examenes[e.id].apto).length, sim = hechos.find(esSimulacro);
+  const ultimo = aptos < 3 && EXAMENES.findLast(e => yo.examenes[e.id].apto);      // el plazo cuenta desde el último aprobado, mientras falte alguno
   const caja = e => {
     const x = yo.examenes[e.id], falta = x.fecha && !x.apto ? enDias(x.fecha) : '';
     return `<button type="button" class="caja" data-examen="${e.id}"><span class="suave">${e.corto}</span><b>${x.apto ? 'Aprobado' : x.fecha ? fechaCorta(x.fecha) : 'Pendiente'}</b>
-      <span class="estado-mini ${x.apto ? 'good' : falta ? 'warn' : ''}">${x.apto ? (x.fecha && e !== EXAMENES.at(-1) ? `Caduca ${fechaCorta(valeHasta(x.fecha))}` : 'Hecho') : falta || (x.fecha ? 'Apunta el resultado' : 'Sin fecha')}</span></button>`;
+      <span class="estado-mini ${x.apto ? 'good' : falta ? 'warn' : ''}">${x.apto ? (x.fecha && e === ultimo ? `Caduca ${fechaCorta(valeHasta(x.fecha))}` : 'Hecho') : falta || (x.fecha ? 'Apunta el resultado' : 'Sin fecha')}</span></button>`;
   };
   main.innerHTML = `
     ${cabecera({ titulo: 'Carnet A2 (moto)', sub: 'Solo lo que te falta si ya tienes otro permiso', volver: '#estudiar', textoVolver: 'Volver a Estudiar', s: 'estudiar',
@@ -46,12 +47,12 @@ export async function portada(main) {
     <p class="peq">El teórico común, el del coche, no lo repites. Los tests del A2 van aparte: no cambian tus estadísticas de la oposición.</p>`;
   main.querySelectorAll('[data-examen]').forEach(b => b.onclick = async () => {
     const e = EXAMENES.find(x => x.id === b.dataset.examen);
-    if (await editarExamen(e, yo.examenes[e.id])) portada(main);
+    const sig = EXAMENES[EXAMENES.indexOf(e) + 1];
+    if (await editarExamen(e, yo.examenes[e.id], sig && !yo.examenes[sig.id].apto ? sig : null)) portada(main);
   });
 }
 
-function editarExamen(e, x) {
-  const siguiente = EXAMENES[EXAMENES.indexOf(e) + 1];
+function editarExamen(e, x, siguiente) {      // siguiente: el que toca aprobar después, si falta
   return abrirDialogo(e.nombre, `
     <label class="campo"><span>Fecha del examen</span><input type="date" id="fecha" value="${x.fecha || ''}"></label>
     <label class="fila" style="flex-wrap:nowrap"><input type="checkbox" id="apto" ${x.apto ? 'checked' : ''}> <span>Aprobado</span></label>
@@ -109,7 +110,7 @@ async function quienLoPide() {
     <ul class="lista">${lista.map(c => {
       const f = c.fechas?.inscripcionHasta;
       return `<li><a href="#convocatorias/${encodeURIComponent(c.id)}"><span class="espacio"><strong>${esc(c.organismo)}</strong><br><span class="peq">${esc(c.titulo)}</span></span>
-        <span class="peq" style="text-align:right">${f ? `Plazo hasta<br>${fechaCorta(f)}` : estadoDe(c) === 'abierta' ? 'Plazo abierto' : 'Mira las bases'}</span></a></li>`;
+        <span class="peq" style="text-align:right">${f ? `Plazo ${f < hoyISO() ? 'cerrado el' : 'hasta'}<br>${fechaCorta(f)}` : estadoDe(c) === 'abierta' ? 'Plazo abierto' : 'Mira las bases'}</span></a></li>`;
     }).join('')}</ul>
     <p class="peq">Lo normal es que haya que tener el permiso el último día del plazo. Compruébalo en las bases de cada una.</p></section>`;
 }
@@ -126,11 +127,13 @@ const NOMBRE = { simulacro: 'Simulacro del A2', falladas: 'Falladas del A2' };
 async function lanzar(clase) {
   const donde = location.hash, preguntas = elegirPreguntas(clase, await banco(), await intentos());
   if (location.hash !== donde) return;      // mientras cargaba se ha ido a otra pantalla
-  empezar({ preguntas, modo: NOMBRE[clase] || nBloque(clase), tiempo: clase === 'simulacro', limite: SIMULACRO.minutos * 60, aparte: {
-    etiqueta: p => `Bloque ${p.bloque} · ${nBloque(p.bloque)}`, enBlanco: 'cuentan como fallo', volver: '#a2-test',
-    guardar: async hecho => `#a2-resultado/${await guardarIntento(hecho, clase)}`,
-  } });
+  empezar({ preguntas, modo: NOMBRE[clase] || nBloque(clase), tiempo: clase === 'simulacro', limite: SIMULACRO.minutos * 60, aparte: aparte(clase) });
 }
+// Lo que cambia respecto a un test de la oposición
+export const aparte = clase => ({
+  clase, etiqueta: p => `Bloque ${p.bloque} · ${nBloque(p.bloque)}`, enBlanco: 'cuentan como fallo', volver: '#a2-test',
+  guardar: async hecho => `#a2-resultado/${await guardarIntento(hecho, clase)}`,
+});
 
 // Fallos de los simulacros, con la raya de los que se permiten
 function grafica(sims) {
@@ -172,9 +175,11 @@ export async function test(main) {
   enlazarGraficas(main);
 }
 
+let filtroR = {};      // qué preguntas se están repasando, y de qué test
 export async function resultado(main, [id]) {
   const it = await db.uno('practicas', Number(id));
   if (it?.tipo !== 'a2') { location.replace('#a2-test'); return; }
+  if (filtroR.id !== id) filtroR = { id, que: it.fallos ? 'falladas' : 'todas' };
   const porId = new Map((await banco()).map(p => [p.id, p])), bien = aprobado(it);
   const filas = it.respuestas.map((r, i) => ({ r, i, p: porId.get(r.pid) })).filter(x => x.p);
   const bloques = BLOQUES.map(b => ({ b, rs: it.respuestas.filter(r => r.bloque === b.n) })).filter(x => x.rs.length);
@@ -190,12 +195,13 @@ export async function resultado(main, [id]) {
     ${bloques.length > 1 ? `<section class="tarjeta"><h2 style="margin-top:0">Por bloques</h2><ul class="lista">${bloques.map(({ b, rs }) => `<li><a href="#a2-tema/${b.n}"><span class="espacio">${b.n}. ${b.nombre}</span><strong>${rs.filter(r => r.ok).length}/${rs.length}</strong></a></li>`).join('')}</ul></section>` : ''}
     <section class="tarjeta"><div class="fila entre"><h2 style="margin:0">Repasar</h2>
       <div class="chips">${[['falladas', 'Falladas'], ['todas', 'Todas']].map(([k, v]) => `<button class="chip" data-ver="${k}">${v}</button>`).join('')}</div></div><div id="lista"></div></section>`;
-  const pintar = que => {
+  const pintar = () => {
+    const { que } = filtroR;
     main.querySelectorAll('[data-ver]').forEach(c => c.setAttribute('aria-pressed', c.dataset.ver === que));
     main.querySelector('#lista').innerHTML = filas.filter(x => que === 'todas' || !x.r.ok).map(({ r, i, p }) => corregida(p, r.elegida, `${i + 1} · Bloque ${p.bloque}${r.elegida == null ? ' · en blanco' : ''}`)).join('');
   };
-  main.querySelectorAll('[data-ver]').forEach(c => c.onclick = () => pintar(c.dataset.ver));
-  pintar(it.fallos ? 'falladas' : 'todas');
+  main.querySelectorAll('[data-ver]').forEach(c => c.onclick = () => { filtroR.que = c.dataset.ver; pintar(); });
+  pintar();
   main.querySelector('#repasar')?.addEventListener('click', () => lanzar('falladas'));
 }
 
@@ -212,7 +218,7 @@ export async function hojaA2(main, que, instrucciones) {
   document.title = `${titulo} - Oposición PL`;
   main.innerHTML = `
     <div class="no-imprimir">
-      <p><a href="${una ? (que === 'pista' ? '#a2-pista' : `#a2-tema/${que}`) : '#a2'}">‹ Volver</a></p>
+      <p class="volver"><a href="${una ? (que === 'pista' ? '#a2-pista' : `#a2-tema/${que}`) : '#a2'}">‹ Volver</a></p>
       <section class="tarjeta"><h1 style="font-size:1.3rem;margin-top:0">${titulo}</h1>
         <p class="peq">${instrucciones}</p>
         <div class="fila"><button class="btn principal" id="imprimir">Guardar como PDF</button>${una ? '<a class="btn" href="#imprimir/a2">Todo lo del A2</a>' : ''}</div></section>

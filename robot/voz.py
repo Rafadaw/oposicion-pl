@@ -162,7 +162,12 @@ SIGLAS = {
 ABREVIADO = [(r'\bp\. ?ej\.', 'por ejemplo'), (r'\bCap\. (?=[IVX])', 'Capítulo '), (r'\bL\. (?=\d)', 'Ley '), (r'\bRes\. (?=\d)', 'Resolución '),
              (r'\bnúm\. (?=\d)', 'número '), (r'\bpárr\. (?=\d)', 'párrafo '), (r'\bOrden INT/', 'Orden de Interior '), (r'\bCosta/ENEL\b', 'Costa contra Enel'),
              (r'\blas DA\b', 'las disposiciones adicionales'), (r'\bTBC(?= (?:de )?\d)', 'TBC,'), (r'\b(al|el|teléfono) 112\b', r'\1 uno uno dos'),
-             (r'\by/o\b', 'y o'), (r'\bReglamento \(?UE\b\)?', 'Reglamento europeo'), (r'\bDirectiva \(?UE\b\)?', 'Directiva europea'), (r'\betc\.', 'etcétera'), (r'\by ss\.', 'y siguientes'), (r"\bD'Hondt\b", 'Dont'), (r'\b60/40\b', 'sesenta cuarenta')]
+             (r'\by/o\b', 'y o'), (r'\bReglamento \(?UE\b\)?', 'Reglamento europeo'), (r'\bDirectiva \(?UE\b\)?', 'Directiva europea'),
+             (r'\betc\.(?=\s+[A-ZÁÉÍÓÚÑ])', 'etcétera.'), (r'\betc\.', 'etcétera'), (r'\by ss\.(?=\s+[A-ZÁÉÍÓÚÑ])', 'y siguientes.'), (r'\by ss\.', 'y siguientes'),
+             (r'\bn\.º ?(?=\d)', 'número '), (r'\bL\.O\.?(?= \d)', 'LO'), (r'\bS\. M\. ', 'Su Majestad '), (r'\bC\. Valenciana\b', 'Comunitat Valenciana'),
+             (r'\b1 (?=Diputad|Senador|Concejal)', 'un '), (r'\bno UE\b', 'de fuera de la UE'),
+             (r'\bI\+D\+[Ii]\b', 'investigación, desarrollo e innovación'), (r'(?<=[:,y] )([A-D])\. (?=[A-ZÁÉÍÓÚÑ])', r'\1, '),  # «A. Ética, B. Estatuto y C. Guerra»
+             (r'\b(bis|ter|quater|quinquies)\.(?=\d)', r'\1 punto '), (r'\b(?:Recomendación )?Rec\((\d{4})\)(\d+)', r'Recomendación \1, número \2'), (r"\bD'Hondt\b", 'Dont'), (r'\b60/40\b', 'sesenta cuarenta')]
 UNIDADES = {'h': ('hora', 'horas'), 'min': ('minuto', 'minutos'), 'kg': ('kilo', 'kilos'), 'km': ('kilómetro', 'kilómetros'),
             'm': ('metro', 'metros'), 'cm': ('centímetro', 'centímetros'), 'cm³': ('centímetro cúbico', 'centímetros cúbicos'),
             't': ('tonelada', 'toneladas'), '€': ('euro', 'euros'), '%': ('por ciento', 'por ciento'), 'hab': ('habitante', 'habitantes'),
@@ -176,7 +181,7 @@ COMO_SUENA = [(r'\b([Hh])abeas\b', r'\1ábeas')]
 # ---------- Una línea ----------
 ROMANO = r'(?:X{1,3}(?:IX|IV|V?I{0,3})|IX|IV|V?I{1,3}|V)'
 ENLACES = {'Ley': 'de la', 'Orden': 'de la', 'Directiva': 'de la', 'Decreto': 'del', 'Real Decreto': 'del', 'Reglamento': 'del', 'Código': 'del', 'Estatuto': 'del'}
-TRAS_ARTICULO = (r'\b[Aa]rtículos?\b[^;:()]{0,70}?(\d|[ºª]|\bbis|\bter|\bquater|letra (' + '|'.join(LETRAS.values()) + r'))\)? $'
+TRAS_ARTICULO = (r'\b[Aa]rtículos?\b[^;:()]{0,70}?(\d|[ºª]|\bbis|\bter|\bquater|letras? (?:\w+ y )?(' + '|'.join(LETRAS.values()) + r'))\)? $'
                  r'|\b([Tt]ítulo|[Cc]apítulo|[Ll]ibro|[Ss]ección|[Aa]nexo)s?((,| y| a)? [IVX]+)+ $')
 NUMERO = r'\d{1,3}(?:\.\d{3})+(?:,\d+)?(?![\d.]\d)|\d+(?:,\d+)?'
 UNIDAD = '|'.join(map(re.escape, sorted(UNIDADES, key=len, reverse=True)))
@@ -225,7 +230,7 @@ def decir(t, vistas=None):
 
     # Lo demás
     t = re.sub(r'(?<=\w)/(?=\w)', ' o ', t)
-    t = re.sub(rf'\b(letra (?:{"|".join(LETRAS.values())})) (?=del? )', r'\1, ', t)
+    t = re.sub(rf'\b(letra (?:{"|".join(LETRAS.values())})|letras \w+ y \w+) (?=del? )', r'\1, ', t)
     t = re.sub(r'\s*\+\s*', ' más ', t)
     t = re.sub(r'\s*…', ', etcétera', t)
     for _ in range(3):
@@ -233,6 +238,7 @@ def decir(t, vistas=None):
     t = re.sub(r'\s+([,.;:?!])', r'\1', t)
     t = re.sub(r'[,\s]*,(?=[.;:?!,])', '', t)
     t = re.sub(r'([;:]),', r'\1', t)
+    t = re.sub(r'\.(?=:)|(?<=\.),(?= [A-ZÁÉÍÓÚÑ])', '', t)
     t = re.sub(r'^[\s,]+|[\s,]+$', '', t)
     for viejo, nuevo in COMO_SUENA:
         t = re.sub(viejo, nuevo, t)
@@ -244,12 +250,15 @@ def decir(t, vistas=None):
 def letras(t):
     """«a) guardar silencio», «art. 3.d», «de la letra a) a la j)», «letras a–q» y clases como «C1+E» o «L1e»"""
     t = re.sub(r'^([a-zñ])\)\s+', lambda m: f'Letra {LETRAS[m[1]]}: ', t)
+    t = re.sub(r'(?<=\d)[. ]([a-zñ])(\)?) y ([a-zñ])\2(?=[ ,;.)])', lambda m: f', letras {LETRAS[m[1]]} y {LETRAS[m[3]]}', t)  # «art. 77 c y d»
+    t = re.sub(r'(?<=\d) (?=[a-zñ]\), [a-zñ]\))', ', letras ', t)
+    t = re.sub(r' ?\(([a-zñ])\)', lambda m: f', letra {LETRAS[m[1]]},', t)
     t = re.sub(r'(?<=\d)\.([a-zñ])\b(\))?', lambda m: f', letra {LETRAS[m[1]]}' + suyo(m, 2), t)
     t = re.sub(r'\b(letras |(?<=\())([a-zñ])(?:–| a )([a-zñ]{1,2})\b', lambda m: f'letras de la {LETRAS[m[2]]} a la {deletrea(m[3])}', t)
     t = re.sub(r'(?<![\w/])([a-zñ])(\))(?=(\s+a\b)?)', lambda m: m[0] if es_unidad(m) else LETRAS[m[1]] + suyo(m, 2) + (',' if m[3] else ''), t)
     t = re.sub(r'\b([A-Z]{1,2})(\d)([a-z]?)(?:-([A-Z]))?(?![\w/])', lambda m: ('categoría ' if m[1] == 'O' else '') + ' '.join(x for x in (deletrea(m[1]), cifra(int(m[2])), deletrea(m[3]), deletrea(m[4] or '')) if x), t)
     t = re.sub(r'\b([A-Z]{1,2})-(\d{1,3})\b', lambda m: f'{deletrea(m[1])} {cifra(int(m[2]))}', t)  # señales: «S-3»
-    return re.sub(r'(?<![\w./-])(?<!\d )([B-DF-HJ-NP-TWZ])(?![\w./)\']|\) )', lambda m: LETRAS[m[1].lower()], t)
+    return re.sub(r'(?<![\w./-])(?<!\d )([B-DF-HJ-NP-TWZ])(?![\w/)\']|\.\w)', lambda m: LETRAS[m[1].lower()], t)
 
 
 def es_unidad(m):
@@ -366,9 +375,11 @@ def guion(n):
                 cabecera = celdas
                 continue
             celdas = [re.sub(r'^(\W*)([a-z]\))(\W*)$', r'letra \2', c) for c in celdas]
+            if len(celdas) == 2 and re.fullmatch(r'\*{0,2}\d+\*{0,2}', celdas[1]):
+                celdas[1] += ' ' + cabecera[1].lower()  # «Puntos | 6» → «seis puntos»
             resto = [c if len(celdas) == 2 else f'{h}: {c}' for h, c in zip(cabecera[1:], celdas[1:]) if c not in ('', '—')]
             # «C1» se entiende mejor como «Clase C1»
-            clase = cabecera[0] + ' ' if re.match(r'(AM|[A-Z]\d?e?(\+E)?)(?=$|,| \()', celdas[0]) and re.match('Clase|Categor|Vehíc', cabecera[0]) else ''
+            clase = cabecera[0] + ' ' if re.match(r'(AM|[A-Z]\d?e?(\+E)?|\d(\.\d)?)(?=$|,| \()', celdas[0]) and re.match('Clase|Categor|Vehíc', cabecera[0]) else ''
             pon('fila', decir(f'{clase}{celdas[0]}: ' + '; '.join(resto), vistas), 1)
         elif m := re.match(r'(\s*)(-|\d+\.)\s+(.*)', linea):
             nivel = len(m[1]) // 2 + 1
@@ -409,6 +420,10 @@ CASOS = [
     ('línea anterior → grado → varón; art. 99 → investidura', 'Línea anterior, grado, varón; artículo noventa y nueve: investidura.'),
     ('Se señaliza con S-3; el B y el C1+E', 'Se señaliza con ese tres; el be y el ce uno más E.'),
     ('a las 15:00 horas, en el Boletín Oficial del Estado (BOE) del 19-05-2026', 'A las quince horas, en el Boletín Oficial del Estado, Boe, del diecinueve de mayo de dos mil veintiséis.'),
+    ('hermanos, etc. Pena del art. 172 ter.5 (arts. 326 y ss.). Rec(2001)10', 'Hermanos, etcétera. Pena del artículo ciento setenta y dos ter punto cinco, artículos trescientos veintiséis y siguientes. Recomendación dos mil uno, número diez.'),
+    ('competencias propias (art. 25.2.f y g LBRL)', 'Competencias propias, artículo veinticinco punto dos, letras efe y ge, de la Ley de Bases del Régimen Local.'),
+    ('En la C. Valenciana, permiso B. Muy graves del art. 77 a), c) e i). Falsear informes (i).', 'En la Comunitat Valenciana, permiso be. Muy graves del artículo setenta y siete, letras a, ce e i. Falsear informes, letra i.'),
+    ('> 5.000 hab.: además, 1 Diputado y un extranjero no UE', 'Más de cinco mil habitantes: además, un Diputado y un extranjero de fuera de la Unión Europea.'),
     ('la masa máxima autorizada (MMA) del camión', 'La masa máxima autorizada del camión.'),
     ('Particulares: **pueden** detener (art. 490). Agentes: no', 'Particulares: pueden detener, artículo cuatrocientos noventa. Agentes: no.'),
 ]

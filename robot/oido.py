@@ -12,13 +12,14 @@ from pathlib import Path
 
 import numpy as np
 
-from voz import SIGLAS, decir, guion
+from voz import SIGLAS, decir, guion, ordinal
 
 LETRAS = dict(zip('bcdfghjklmnñpqrstvxz', 'be ce de efe ge hache jota ka ele eme ene eñe pe cu erre ese te uve equis zeta'.split()))
 
 
 def suena(t):
     """El texto más o menos como suena, sin espacios: así no cuentan las faltas de ortografía del programa que escucha"""
+    t = re.sub(r'(?i)\b(cap[ií]tulo|t[ií]tulo|libro|(secci[oó]n)) (\d{1,2})\b', lambda m: f'{m[1]} {ordinal(int(m[3]), bool(m[2]))}', t)  # lo que oye como «capítulo primero» lo escribe a veces «capítulo 1»
     t = ''.join(LETRAS.get(p, p) for p in re.sub(r'[^\w ]', ' ', decir(t, set(SIGLAS)).lower()).split())
     t = re.sub(r'(?<!c)h', '', t.translate(str.maketrans('áéíóúü', 'aeiouu')))
     for de, a in (('gu(?=[ei])', 'g'), ('j', 'g'), ('ll', 'y'), ('qu|k', 'c'), ('v', 'b'), ('n(?=[pbm])', 'm'), ('y', 'i'), (r'(.)\1+', r'\1')):

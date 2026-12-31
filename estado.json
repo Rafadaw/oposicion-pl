@@ -5045,7 +5045,7 @@
     "titulo": "Resolución de 29 de abril de 2026, del Ayuntamiento de Tavernes Blanques (Valencia/València), referente a la convocatoria para proveer varias plazas."
    }
   },
-  "hasta": "2026-12-30"
+  "hasta": "2026-12-31"
  },
  "bopc": {
   "anuncios": {
@@ -5208,7 +5208,8 @@
    "131/2026",
    "130/2026",
    "129/2026",
-   "128/2026"
+   "128/2026",
+   "158/2026"
   ]
  },
  "bopv": {
@@ -8796,6 +8797,34 @@
     "solo_bolsa": false,
     "titulo": "Anuncio del Ayuntamiento de Marines sobre la aprobación definitiva de la relación de personas admitidas y excluidas de la convocatoria para la provisión en propiedad de una plaza de agente de la Policía Local, mediante sistema de oposición libre."
    },
+   "2026/15960": {
+    "bolsa": false,
+    "clase": "nombramiento",
+    "estabilizacion": false,
+    "examen": false,
+    "fecha": "2026-12-31",
+    "n": null,
+    "num": 251,
+    "org": "Ayuntamiento de Alfara del Patriarca",
+    "puesto": "agente",
+    "sistema": null,
+    "solo_bolsa": false,
+    "titulo": "Anuncio del Ayuntamiento de Alfara del Patriarca sobre el nombramiento de funcionario de carrera en la categoría de agente de la Policía Local, escala administración especial, subescala servicios especiales, grupo C, subgrupo C1."
+   },
+   "2026/15961": {
+    "bolsa": false,
+    "clase": "nombramiento",
+    "estabilizacion": false,
+    "examen": false,
+    "fecha": "2026-12-31",
+    "n": null,
+    "num": 251,
+    "org": "Ayuntamiento de Alfara del Patriarca",
+    "puesto": "agente",
+    "sistema": null,
+    "solo_bolsa": false,
+    "titulo": "Anuncio del Ayuntamiento de Alfara del Patriarca sobre el nombramiento de funcionario/a de carrera en la categoría de agente de la Policía Local, escala administración especial, subescala servicios especiales, grupo C, subgrupo C1."
+   },
    "2026/16164": {
     "bolsa": false,
     "clase": "lista",
@@ -8811,7 +8840,7 @@
     "titulo": "Anuncio del Ayuntamiento de Guadassuar sobre la aprobación definitiva de la relación de personas admitidas y excluidas para la convocatoria de dos plazas de agente de la Policía Local. Convocatoria de la oferta de empleo público de 2024."
    }
   },
-  "hasta": "2026-12-30"
+  "hasta": "2026-12-31"
  },
  "dogv": {
   "anuncios": {
@@ -11981,7 +12010,7 @@
     "titulo": "RESOLUCIÓN de 9 de diciembre de 2026, de la Dirección General de Relaciones con Les Corts, por la que se publica el convenio de encomienda de gestión por el que la Agencia Valenciana de Seguridad y Respuesta a las Emergencias (AVSRE) encarga al Ayuntamiento de Picanya la actividad de instrucción policial en los cursos de acceso a las distintas escalas y categorías de policía local organizados por el Instituto Valenciano de Seguridad Pública y Emergencias (IVASPE)."
    }
   },
-  "hasta": "2026-12-30"
+  "hasta": "2026-12-31"
  },
  "ficha": {
   "cambios": [],
@@ -12062,7 +12091,7 @@
   {
    "enlace": "https://www.boe.es/",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "boe",
    "nombre": "BOE: apertura de plazos",
    "ok": true
@@ -12070,7 +12099,7 @@
   {
    "enlace": "https://dogv.gva.es/es/",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "dogv",
    "nombre": "DOGV: bases y normas",
    "ok": true
@@ -12078,7 +12107,7 @@
   {
    "enlace": "https://bop.dival.es/bop/",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "bopv",
    "nombre": "Boletín de la provincia de València",
    "ok": true
@@ -12086,7 +12115,7 @@
   {
    "enlace": "https://bop.dipcas.es/PortalBOP/",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "bopc",
    "nombre": "Boletín de la provincia de Castellón",
    "ok": true
@@ -12094,7 +12123,7 @@
   {
    "enlace": "https://www.valencia.es/cas/tramites/seguimiento-de-oposiciones?p_p_id=FrontOposiciones_INSTANCE_2eirpTaJ4QHi&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_esConcurso=false&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_jspPage=%2Ffront_ver_ficha_oposicion.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_valueVolver=%2Ffront_oposiciones.jsp&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicion=328&_FrontOposiciones_INSTANCE_2eirpTaJ4QHi_oposicionTipo=O",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "ficha",
    "nombre": "Ajuntament de València: ficha de tu oposición",
    "ok": true
@@ -12102,7 +12131,7 @@
   {
    "enlace": "https://www.boe.es/legislacion/",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "leyes",
    "nombre": "BOE: leyes del temario",
    "ok": true
@@ -12110,7 +12139,7 @@
   {
    "enlace": "https://www.valencia.es/cas/actualidad",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "ajuntament",
    "nombre": "Ajuntament de València: noticias",
    "ok": true
@@ -12118,7 +12147,7 @@
   {
    "enlace": "https://avsre.gva.es/es/web/ivaspe/actualidad",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "ivaspe",
    "nombre": "IVASPE (escuela de policía): noticias",
    "ok": true
@@ -12126,7 +12155,7 @@
   {
    "enlace": "https://spplb.org/actualidad",
    "error": null,
-   "fecha": "2026-12-30T22:08:38Z",
+   "fecha": "2026-12-31T14:03:13Z",
    "id": "spplb",
    "nombre": "SPPLB (sindicato de policías locales)",
    "ok": true

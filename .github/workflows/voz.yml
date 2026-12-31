@@ -1,0 +1,126 @@
+# Graba los temas para escucharlos en la app, con una voz de ordenador libre y gratis, y los guarda en la rama «audio».
+# Se pone en marcha solo cuando cambia el texto de algún tema, y graba únicamente los que han cambiado. No usa claves.
+# Para repetir alguno a mano: en GitHub, pestaña Actions, «Grabar temas», Run workflow, y se escriben sus números.
+name: Grabar temas
+on:
+  push:
+    branches: [main]
+    paths: ['web/contenido/tema-*.md', 'robot/voz.py']
+  workflow_dispatch:
+    inputs:
+      temas:
+        description: 'Temas que grabar otra vez aunque no hayan cambiado (por ejemplo: 3 17)'
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: grabar-temas
+defaults:
+  run:
+    shell: bash
+env:
+  PROGRAMAS: supertonic==1.3.1 soundfile imageio-ffmpeg faster-whisper==1.2.1
+  VOCES: voces-supertonic-1.3.1-whisper-1.2.1 # con qué nombre se guardan ya descargadas; al cambiar de versión, cambiarlo también
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    outputs:
+      temas: ${{ steps.mira.outputs.temas }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Comprobar las reglas de lectura
+        run: python3 robot/voz.py probar
+      - id: mira
+        name: Ver qué temas hay que grabar
+        env:
+          PEDIDOS: ${{ inputs.temas }}
+        run: |
+          mkdir "$RUNNER_TEMP/audio"
+          if git fetch --depth 1 origin audio; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/audio"; fi
+          echo "temas=$(python3 robot/audios.py faltan "$RUNNER_TEMP/audio" "$PEDIDOS")" | tee -a "$GITHUB_OUTPUT"
+  # Descarga una sola vez la voz y el programa que escucha, para no pedirlos en cada tema
+  preparar:
+    needs: mirar
+    if: needs.mirar.outputs.temas != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - id: hay
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache
+          key: ${{ env.VOCES }}
+      - if: steps.hay.outputs.cache-hit != 'true'
+        run: |
+          pip install -q $PROGRAMAS
+          python robot/graba.py
+  # Aquí se ejecutan programas de otros (los de las voces), así que no tiene permiso para escribir en el repositorio
+  grabar:
+    needs: [mirar, preparar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tema: ${{ fromJson(needs.mirar.outputs.temas) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache
+          key: ${{ env.VOCES }}
+      - run: pip install -q $PROGRAMAS
+      - name: Grabar
+        run: |
+          mkdir grabado
+          python robot/graba.py ${{ matrix.tema }} --toma ${{ github.run_number }} | tee grabado/registro.txt
+      - name: Repasar el resultado
+        run: python robot/oido.py grabado/*.mp3 | tee grabado/repaso.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tema-${{ matrix.tema }}
+          path: grabado
+          retention-days: 14
+  # Guarda lo que haya salido bien, aunque falle algún tema: ese se vuelve a intentar la próxima vez
+  guardar:
+    needs: [mirar, grabar]
+    if: ${{ !cancelled() && needs.mirar.result == 'success' && needs.mirar.outputs.temas != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # guardar en la rama «audio»
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tema-*
+          path: ${{ runner.temp }}/recien
+      - name: Juntar con los demás y guardar # siempre un solo cambio sin historia: así la rama no crece con cada grabación
+        run: |
+          mkdir -p "$RUNNER_TEMP/audio" "$RUNNER_TEMP/recien"
+          if git fetch --depth 1 origin audio; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/audio"; fi
+          python3 robot/audios.py guarda "$RUNNER_TEMP/recien" "$RUNNER_TEMP/audio"
+          export GIT_DIR="$PWD/.git" GIT_WORK_TREE="$RUNNER_TEMP/audio" GIT_INDEX_FILE="$RUNNER_TEMP/lista"
+          cd "$RUNNER_TEMP/audio"
+          git add -A .
+          cambio=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$(git write-tree)" -m "Temas grabados el $(TZ=Europe/Madrid date '+%d/%m/%Y a las %H:%M')")
+          git push --force origin "$cambio:refs/heads/audio"
+  publicar:
+    needs: guardar
+    if: ${{ !cancelled() && needs.guardar.result == 'success' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

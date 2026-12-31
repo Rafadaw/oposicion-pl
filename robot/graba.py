@@ -24,7 +24,8 @@ VOCES = {'hombre': 'M1', 'mujer': 'F1'}
 # Segundos de silencio antes de cada cosa, para que se note de oído dónde acaba una y empieza otra
 PAUSAS = {'portada': 0.6, 'apartado': 1.4, 'subapartado': 1.0, 'parrafo': 0.7, 'fila': 0.6, 'cierre': 1.4}
 PUNTO = {1: 0.65, 2: 0.45, 3: 0.35}
-TRAS_TITULO, ENTRE_FRASES = 0.7, 0.38
+TRAS_TITULO, ENTRE_FRASES, ENTRE_TROZOS = 0.7, 0.38, 0.22
+LARGA, CORTA = 240, 40  # letras: en las frases más largas la voz corre y se come palabras, y se leen en trozos no más cortos que eso
 VUELTAS, PASABLE = 5, 1  # veces que se intenta cada frase y letras distintas que se dan por buenas (al segundo intento)
 
 
@@ -48,8 +49,20 @@ def recorta(x, sr, margen=0.04):
     return x[max(0, hay[0] - m):hay[-1] + m] if len(hay) else x[:0]
 
 
+def trocea(t):
+    """Una frase muy larga, partida por el «;» o los dos puntos más cercanos a la mitad y, si no hay, por una coma"""
+    if len(t) <= LARGA:
+        return [t]
+    for signo in ('[;:]', ','):
+        cortes = [m.end() for m in re.finditer(signo + r'(?=\s)', t) if CORTA <= m.end() <= len(t) - CORTA]
+        if cortes:
+            c = min(cortes, key=lambda c: abs(c - len(t) / 2))
+            return [*trocea(t[:c]), *trocea(t[c:].strip())]
+    return [t]
+
+
 def frases(partes):
-    """Cada frase con el silencio que lleva delante y, si empieza un apartado, su título"""
+    """Cada frase (o trozo) con el silencio que lleva delante y, si empieza un apartado, su título"""
     sale, antes = [], ''
     for p in partes:
         pausa = PUNTO.get(p['nivel'], 0.35) if p['tipo'] == 'punto' else PAUSAS[p['tipo']]
@@ -57,7 +70,8 @@ def frases(partes):
             pausa = TRAS_TITULO
         for i, t in enumerate(re.split(r'(?<=[.;?!])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])', p['texto'])):
             titulo = '' if i else p['titulo'] if p['tipo'] == 'apartado' else 'Título del tema' if p['tipo'] == 'portada' and not sale else ''
-            sale.append({'texto': t, 'pausa': ENTRE_FRASES if i else pausa, 'titulo': titulo})
+            for k, x in enumerate(trocea(t)):
+                sale.append({'texto': x, 'pausa': ENTRE_TROZOS if k else ENTRE_FRASES if i else pausa, 'titulo': '' if k else titulo})
         antes = p['tipo']
     return sale
 
